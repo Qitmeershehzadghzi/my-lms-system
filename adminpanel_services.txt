@@ -1,0 +1,945 @@
+
+
+--- FILE: apiClient.js ---
+/**
+ * Shared API client for the admin panel.
+ * Mock services import `ok()` and `apiPath()` from here today; when the backend
+ * is ready, replace mock implementations with fetch(apiPath('/…')) in each service
+ * file — the base URL comes from VITE_API_BASE_URL in .env.
+ */
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5000/api";
+/** Builds a fully-qualified API path from the configured base URL. */
+export function apiPath(path) {
+  const base = API_BASE_URL.replace(/\/$/, "");
+  const segment = path.replace(/^\//, "");
+  return `${base}/${segment}`;
+}
+/** Simulated network latency. */
+export const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
+export async function ok(data, message = "OK", ms) {
+  await delay(ms);
+  return { success: true, data, message };
+}
+
+
+--- FILE: attendanceApi.js ---
+/** Attendance resource — scans, dashboard stats, reports and trends. */
+import { apiPath, ok } from "./apiClient";
+const ATTENDANCE_BASE = apiPath("/attendance");
+import { attendance, classes, staff, students, teachers, activity } from "@/utils/seedData";
+import { percent, toISODate } from "@/utils/formatters";
+const today = () => toISODate(new Date());
+const nameOf = (r) =>
+  (r.personType === "student"
+    ? students.find((s) => s.id === r.personId)?.name
+    : r.personType === "teacher"
+      ? teachers.find((t) => t.id === r.personId)?.name
+      : staff.find((s) => s.id === r.personId)?.name) ?? "Unknown";
+const classNameOf = (id) => classes.find((c) => c.id === id)?.name ?? "All staff";
+const toRow = (r) => ({
+  id: r.id,
+  personId: r.personId,
+  personName: nameOf(r),
+  personType: r.personType,
+  className: classNameOf(r.classId),
+  date: r.date,
+  time: r.time,
+  status: r.status,
+});
+export const attendanceApi = {
+  /** Aggregate numbers for the dashboard stat cards. */
+  async getDashboardStats() {
+    const t = today();
+    const todays = attendance.filter((a) => a.date === t && a.personType === "student");
+    const present = todays.filter((a) => a.status !== "absent").length;
+    return ok(
+      {
+        totalStudents: students.length,
+        totalTeachers: teachers.length,
+        totalClasses: classes.length,
+        totalStaff: staff.length,
+        todayAttendancePct: percent(present, todays.length),
+        todayScans: todays.length,
+        pendingApprovals: 0,
+      },
+      "Stats loaded",
+    );
+  },
+  /** Attendance percentage per day for the last `days` days. */
+  async getWeeklyTrend(days = 7) {
+    const out = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = toISODate(d);
+      const recs = attendance.filter((a) => a.date === key && a.personType === "student");
+      const present = recs.filter((a) => a.status !== "absent").length;
+      out.push({
+        day: d.toLocaleDateString("en-GB", { weekday: "short" }),
+        present,
+        absent: recs.length - present,
+        pct: percent(present, recs.length),
+      });
+    }
+    return ok(out, "Trend loaded");
+  },
+  /** Attendance percentage per class over the whole history. */
+  async getClassComparison() {
+    const data = classes.map((c) => {
+      const recs = attendance.filter((a) => a.classId === c.id && a.personType === "student");
+      const present = recs.filter((a) => a.status !== "absent").length;
+      return { name: c.name, pct: percent(present, recs.length) };
+    });
+    return ok(data, "Comparison loaded");
+  },
+  /** Overall present/late/absent split for donut charts. */
+  async getStatusBreakdown() {
+    const total = attendance.length;
+    const of = (s) => attendance.filter((a) => a.status === s).length;
+    return ok(
+      [
+        { name: "Present", value: of("present"), pct: percent(of("present"), total) },
+        { name: "Late", value: of("late"), pct: percent(of("late"), total) },
+        { name: "Absent", value: of("absent"), pct: percent(of("absent"), total) },
+      ],
+      "Breakdown loaded",
+    );
+  },
+  async getRecords(filters) {
+    let list = [...attendance];
+    if (filters?.classId && filters.classId !== "all")
+      list = list.filter((a) => a.classId === filters.classId);
+    if (filters?.status && filters.status !== "all")
+      list = list.filter((a) => a.status === filters.status);
+    if (filters?.personType && filters.personType !== "all")
+      list = list.filter((a) => a.personType === filters.personType);
+    if (filters?.personId && filters.personId !== "all")
+      list = list.filter((a) => a.personId === filters.personId);
+    if (filters?.from) list = list.filter((a) => a.date >= filters.from);
+    if (filters?.to) list = list.filter((a) => a.date <= filters.to);
+    list.sort((a, b) => (a.time < b.time ? 1 : -1));
+    return ok(list.slice(0, 400).map(toRow), "Records loaded");
+  },
+  /** Mark attendance from a scanned QR payload (person id). */
+  async markAttendance(personId, personType) {
+    const t = today();
+    const existing = attendance.find(
+      (a) => a.personId === personId && a.date === t && a.personType === personType,
+    );
+    const person =
+      personType === "student"
+        ? students.find((s) => s.id === personId)
+        : personType === "teacher"
+          ? teachers.find((x) => x.id === personId)
+          : staff.find((x) => x.id === personId);
+    if (!person) {
+      return {
+        success: false,
+        data: { duplicate: false, record: null, personName: "", className: "" },
+        message: "Unknown QR code",
+      };
+    }
+    const classId =
+      personType === "student"
+        ? person.classId
+        : personType === "teacher"
+          ? person.classIds[0]
+          : "c0";
+    if (existing) {
+      return ok(
+        {
+          duplicate: true,
+          record: existing,
+          personName: person.name,
+          className: classNameOf(classId),
+        },
+        `${person.name} is already marked today`,
+        200,
+      );
+    }
+    const now = new Date();
+    const record = {
+      id: `a${Date.now()}`,
+      personId,
+      personType,
+      classId,
+      date: t,
+      time: now.toISOString(),
+      status: now.getHours() >= 9 ? "late" : "present",
+    };
+    attendance.push(record);
+    activity.unshift({
+      id: `ac${Date.now()}`,
+      kind: "scan",
+      message: `${person.name} marked ${record.status} in ${classNameOf(classId)}`,
+      at: now.toISOString(),
+    });
+    return ok(
+      { duplicate: false, record, personName: person.name, className: classNameOf(classId) },
+      `${person.name} marked ${record.status}`,
+      200,
+    );
+  },
+  async getRecentActivity() {
+    return ok(activity.slice(0, 8), "Activity loaded");
+  },
+};
+
+
+--- FILE: authApi.js ---
+/** Mock auth service — any credentials succeed. Session persists in localStorage. */
+import { apiPath, ok } from "./apiClient";
+const AUTH_BASE = apiPath("/auth");
+const STORAGE_KEY = "school.admin.session";
+const ROLE_DEFAULTS = {
+  "Super Admin": {
+    id: "u1",
+    name: "Daniel Wright",
+    email: "superadmin@school.edu",
+    role: "Super Admin",
+  },
+  Admin: { id: "u2", name: "Priya Sharma", email: "admin@school.edu", role: "Admin" },
+  Principal: { id: "u3", name: "Marcus Lee", email: "principal@school.edu", role: "Principal" },
+};
+export const authApi = {
+  async login(email, _password, role = "Super Admin") {
+    const session = {
+      ...(ROLE_DEFAULTS[role] ?? ROLE_DEFAULTS["Super Admin"]),
+      email: email || ROLE_DEFAULTS[role]?.email || "superadmin@school.edu",
+    };
+    if (typeof window !== "undefined") localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    return ok(session, `Signed in as ${role}`, 600);
+  },
+  async logout() {
+    if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY);
+    return ok(null, "Signed out", 100);
+  },
+  /** Synchronous read used on hydration to restore an existing session. */
+  getStoredSession() {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  },
+};
+
+
+--- FILE: classApi.js ---
+/** Classes resource — CRUD over mock data with roster support. */
+import { apiPath, ok } from "./apiClient";
+const CLASSES_BASE = apiPath("/classes");
+import { classes, students, teachers, nextId } from "@/utils/seedData";
+const decorate = (c) => ({
+  ...c,
+  studentCount: students.filter((s) => s.classId === c.id).length,
+  teacherNames: c.teacherIds.map((id) => teachers.find((t) => t.id === id)?.name).filter(Boolean),
+});
+export const classApi = {
+  async getClasses() {
+    return ok(classes.map(decorate), "Classes loaded");
+  },
+  async getClass(id) {
+    const c = classes.find((x) => x.id === id);
+    return ok(c ? decorate(c) : null, c ? "Class loaded" : "Class not found");
+  },
+  /** Students enrolled in a class (for rosters). */
+  async getRoster(classId) {
+    return ok(
+      students.filter((s) => s.classId === classId),
+      "Roster loaded",
+    );
+  },
+  async createClass(payload) {
+    const record = {
+      ...payload,
+      id: nextId("c"),
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    classes.push(record);
+    return ok(record, "Class created");
+  },
+  async updateClass(id, patch) {
+    const idx = classes.findIndex((c) => c.id === id);
+    if (idx === -1) return ok(null, "Class not found");
+    classes[idx] = { ...classes[idx], ...patch };
+    return ok(classes[idx], "Class updated");
+  },
+  async deleteClass(id) {
+    const idx = classes.findIndex((c) => c.id === id);
+    if (idx > -1) classes.splice(idx, 1);
+    return ok(id, "Class deleted");
+  },
+};
+
+
+--- FILE: contentApi.js ---
+/** Content library resource — notes/papers/books with approval workflow. */
+import { apiPath, ok } from "./apiClient";
+const CONTENT_BASE = apiPath("/content");
+import { classes, contentFiles, activity, nextId } from "@/utils/seedData";
+const decorate = (f) => ({
+  ...f,
+  className: classes.find((c) => c.id === f.classId)?.name ?? "—",
+});
+export const contentApi = {
+  async getContent(filters) {
+    let list = contentFiles.map(decorate);
+    if (filters?.classId && filters.classId !== "all")
+      list = list.filter((f) => f.classId === filters.classId);
+    if (filters?.type && filters.type !== "all") list = list.filter((f) => f.type === filters.type);
+    if (filters?.approval && filters.approval !== "all")
+      list = list.filter((f) => f.approval === filters.approval);
+    if (filters?.search) {
+      const q = filters.search.toLowerCase();
+      list = list.filter((f) => f.title.toLowerCase().includes(q));
+    }
+    list.sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : -1));
+    return ok(list, "Content loaded");
+  },
+  async createContent(payload) {
+    const record = {
+      ...payload,
+      id: nextId("f"),
+      uploadedAt: new Date().toISOString(),
+    };
+    contentFiles.unshift(record);
+    activity.unshift({
+      id: `ac${Date.now()}`,
+      kind: "upload",
+      message: `New content added: "${record.title}"`,
+      at: record.uploadedAt,
+    });
+    return ok(record, "Content added");
+  },
+  async updateContent(id, patch) {
+    const idx = contentFiles.findIndex((f) => f.id === id);
+    if (idx === -1) return ok(null, "File not found");
+    contentFiles[idx] = { ...contentFiles[idx], ...patch };
+    return ok(contentFiles[idx], "Content updated");
+  },
+  async setApproval(id, approval) {
+    return contentApi.updateContent(id, { approval });
+  },
+  async deleteContent(id) {
+    const idx = contentFiles.findIndex((f) => f.id === id);
+    if (idx > -1) contentFiles.splice(idx, 1);
+    return ok(id, "Content deleted");
+  },
+};
+
+
+--- FILE: examApi.js ---
+/** Exams resource — schedules, results overview, publish toggle and merit lists. */
+import { apiPath, ok } from "./apiClient";
+const EXAMS_BASE = apiPath("/exams");
+import { exams, examResults, students, classes, nextId } from "@/utils/seedData";
+import { percent } from "@/utils/formatters";
+import { gradeForPercentage, pointsForGrade } from "@/utils/constants";
+const decorateExam = (e) => ({
+  ...e,
+  resultCount: examResults.filter((r) => r.examId === e.id).length,
+  classNames: classes.map((c) => c.name),
+});
+const decorateResult = (r) => {
+  const s = students.find((x) => x.id === r.studentId);
+  return {
+    ...r,
+    studentName: s?.name ?? "Unknown",
+    rollNo: s?.rollNo ?? "—",
+    className: classes.find((c) => c.id === s?.classId)?.name ?? "—",
+    pct: percent(r.marks, r.maxMarks),
+    grade: gradeForPercentage(percent(r.marks, r.maxMarks)),
+  };
+};
+export const examApi = {
+  async getExams() {
+    return ok(exams.map(decorateExam), "Exams loaded");
+  },
+  async createExam(payload) {
+    const record = { ...payload, id: nextId("e") };
+    exams.push(record);
+    return ok(record, "Exam created");
+  },
+  async updateExam(id, patch) {
+    const idx = exams.findIndex((e) => e.id === id);
+    if (idx === -1) return ok(null, "Exam not found");
+    exams[idx] = { ...exams[idx], ...patch };
+    return ok(exams[idx], "Exam updated");
+  },
+  async deleteExam(id) {
+    const idx = exams.findIndex((e) => e.id === id);
+    if (idx > -1) exams.splice(idx, 1);
+    return ok(id, "Exam deleted");
+  },
+  async setPublished(id, published) {
+    return examApi.updateExam(id, { published });
+  },
+  /** All result rows for an exam, optionally filtered by class. */
+  async getResults(examId, classId) {
+    let list = examResults.filter((r) => r.examId === examId).map(decorateResult);
+    if (classId && classId !== "all")
+      list = list.filter((r) => r.className === classes.find((c) => c.id === classId)?.name);
+    return ok(list, "Results loaded");
+  },
+  /** Subjects with marks for a single student across an exam (report card). */
+  async getStudentReport(examId, studentId) {
+    return ok(
+      examResults
+        .filter((r) => r.examId === examId && r.studentId === studentId)
+        .map(decorateResult),
+      "Report loaded",
+    );
+  },
+  async updateResult(id, marks) {
+    const idx = examResults.findIndex((r) => r.id === id);
+    if (idx === -1) return ok(null, "Result not found");
+    examResults[idx] = { ...examResults[idx], marks };
+    return ok(decorateResult(examResults[idx]), "Marks updated");
+  },
+  /** Ranked list of students for a class + exam by average percentage. */
+  async getMeritList(examId, classId) {
+    const rows = await this.getResults(examId, classId);
+    const byStudent = new Map();
+    rows.data.forEach((r) => {
+      byStudent.set(r.studentId, [...(byStudent.get(r.studentId) ?? []), r]);
+    });
+    const ranked = [...byStudent.entries()].map(([studentId, list]) => {
+      const avgPct = Math.round(list.reduce((s, r) => s + r.pct, 0) / Math.max(1, list.length));
+      const grade = gradeForPercentage(avgPct);
+      const s = students.find((x) => x.id === studentId);
+      return {
+        studentId,
+        name: s?.name ?? "Unknown",
+        rollNo: s?.rollNo ?? "—",
+        className: classes.find((c) => c.id === s?.classId)?.name ?? "—",
+        avgPct,
+        grade,
+        gpa: Math.round(pointsForGrade(grade) * 100) / 100,
+      };
+    });
+    ranked.sort((a, b) => b.avgPct - a.avgPct);
+    return ok(
+      ranked.map((r, i) => ({ ...r, rank: i + 1 })),
+      "Merit list loaded",
+    );
+  },
+};
+
+
+--- FILE: feeApi.js ---
+/** Fees resource — structure, collection, challans and due reports. */
+import { apiPath, ok } from "./apiClient";
+const FEES_BASE = apiPath("/fees");
+import { classes, feeRecords, feeStructure, students, nextId } from "@/utils/seedData";
+import { FEE_TERMS } from "@/utils/constants";
+import { formatMoney, toISODate } from "@/utils/formatters";
+const decorateStructure = (f) => ({
+  ...f,
+  className: classes.find((c) => c.id === f.classId)?.name ?? "—",
+});
+const decorateRecord = (r) => {
+  const s = students.find((x) => x.id === r.studentId);
+  return {
+    ...r,
+    studentName: s?.name ?? "Unknown",
+    rollNo: s?.rollNo ?? "—",
+    className: classes.find((c) => c.id === s?.classId)?.name ?? "—",
+    balance: Math.max(0, r.total - r.paid),
+  };
+};
+export const feeApi = {
+  async getStructure() {
+    return ok(feeStructure.map(decorateStructure), "Fee structure loaded");
+  },
+  async updateStructure(id, amount) {
+    const idx = feeStructure.findIndex((f) => f.id === id);
+    if (idx === -1) return ok(null, "Structure item not found");
+    feeStructure[idx] = { ...feeStructure[idx], amount };
+    return ok(feeStructure[idx], "Fee amount updated");
+  },
+  async getRecords(filters) {
+    let list = feeRecords.map(decorateRecord);
+    if (filters?.classId && filters.classId !== "all")
+      list = list.filter(
+        (r) => r.className === classes.find((c) => c.id === filters.classId)?.name,
+      );
+    if (filters?.term && filters.term !== "all") list = list.filter((r) => r.term === filters.term);
+    if (filters?.status && filters.status !== "all")
+      list = list.filter((r) => r.status === filters.status);
+    if (filters?.search) {
+      const q = filters.search.toLowerCase();
+      list = list.filter(
+        (r) => r.studentName.toLowerCase().includes(q) || r.rollNo.toLowerCase().includes(q),
+      );
+    }
+    list.sort((a, b) => b.balance - a.balance);
+    return ok(list, "Fee records loaded");
+  },
+  /** Record a payment against a student's fee record. */
+  async recordPayment(recordId, amount, method) {
+    const idx = feeRecords.findIndex((r) => r.id === recordId);
+    if (idx === -1) return ok(null, "Record not found");
+    const rec = feeRecords[idx];
+    const payment = {
+      id: nextId("pay"),
+      amount,
+      date: toISODate(new Date()),
+      method,
+      reference: `CHL-${Math.floor(1000 + Math.random() * 9000)}`,
+    };
+    rec.payments.push(payment);
+    rec.paid = Math.min(rec.total, rec.paid + amount);
+    rec.status = rec.paid >= rec.total ? "paid" : rec.paid > 0 ? "partial" : "due";
+    return ok(decorateRecord(rec), `Payment of ${formatMoney(amount)} recorded`);
+  },
+  /** Students with outstanding balances for due reports. */
+  async getDueList(filters) {
+    let list = feeRecords.filter((r) => r.paid < r.total).map(decorateRecord);
+    if (filters?.classId && filters.classId !== "all")
+      list = list.filter(
+        (r) => r.className === classes.find((c) => c.id === filters.classId)?.name,
+      );
+    if (filters?.term && filters.term !== "all") list = list.filter((r) => r.term === filters.term);
+    return ok(list, "Due list loaded");
+  },
+  /** Daily fee collection trend for the dashboard chart. */
+  async getCollectionTrend(days = 7) {
+    const out = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = toISODate(d);
+      const amount = feeRecords.reduce(
+        (sum, r) =>
+          sum + r.payments.filter((p) => p.date === key).reduce((s, p) => s + p.amount, 0),
+        0,
+      );
+      out.push({
+        day: d.toLocaleDateString("en-GB", { weekday: "short" }),
+        amount,
+      });
+    }
+    return ok(out, "Collection trend loaded");
+  },
+  async getTermOptions() {
+    return ok([...FEE_TERMS], "Terms loaded");
+  },
+};
+
+
+--- FILE: noticeApi.js ---
+/** Notices resource — create/manage school-wide and class-specific announcements. */
+import { apiPath, ok } from "./apiClient";
+const NOTICES_BASE = apiPath("/notices");
+import { classes, notices, nextId } from "@/utils/seedData";
+import { NOTICE_CATEGORIES } from "@/utils/constants";
+const decorate = (n) => ({
+  ...n,
+  audienceLabel:
+    n.audience === "all"
+      ? "All school"
+      : (classes.find((c) => c.id === n.audience)?.name ?? "All school"),
+});
+export const noticeApi = {
+  async getNotices(filters) {
+    let list = notices.map(decorate);
+    if (filters?.category && filters.category !== "all")
+      list = list.filter((n) => n.category === filters.category);
+    if (filters?.audience && filters.audience !== "all")
+      list = list.filter((n) => n.audience === filters.audience);
+    list.sort(
+      (a, b) => Number(b.pinned) - Number(a.pinned) || (a.createdAt < b.createdAt ? 1 : -1),
+    );
+    return ok(list, "Notices loaded");
+  },
+  async createNotice(payload) {
+    const record = {
+      ...payload,
+      id: nextId("n"),
+      createdAt: new Date().toISOString(),
+      pinned: false,
+    };
+    notices.unshift(record);
+    return ok(record, "Notice published");
+  },
+  async updateNotice(id, patch) {
+    const idx = notices.findIndex((n) => n.id === id);
+    if (idx === -1) return ok(null, "Notice not found");
+    notices[idx] = { ...notices[idx], ...patch };
+    return ok(notices[idx], "Notice updated");
+  },
+  async deleteNotice(id) {
+    const idx = notices.findIndex((n) => n.id === id);
+    if (idx > -1) notices.splice(idx, 1);
+    return ok(id, "Notice deleted");
+  },
+  async getCategoryOptions() {
+    return ok([...NOTICE_CATEGORIES], "Categories loaded");
+  },
+};
+
+
+--- FILE: parentApi.js ---
+/** Parents resource — list/filter/CRUD over mock data with child links. */
+import { apiPath, ok } from "./apiClient";
+const PARENTS_BASE = apiPath("/parents");
+import { parents, students, nextId } from "@/utils/seedData";
+const decorate = (p) => ({
+  ...p,
+  children: p.childIds
+    .map((id) => students.find((s) => s.id === id))
+    .filter(Boolean)
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      rollNo: s.rollNo,
+      className: s.classId,
+    })),
+});
+export const parentApi = {
+  async getParents(filters) {
+    let list = parents.map(decorate);
+    if (filters?.search) {
+      const q = filters.search.toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.email.toLowerCase().includes(q) ||
+          p.children.some((c) => c.name.toLowerCase().includes(q)),
+      );
+    }
+    return ok(list, "Parents loaded");
+  },
+  async createParent(payload) {
+    const record = { ...payload, id: nextId("p"), childIds: [], status: "active" };
+    parents.push(record);
+    return ok(record, "Parent added");
+  },
+  async updateParent(id, patch) {
+    const idx = parents.findIndex((p) => p.id === id);
+    if (idx === -1) return ok(null, "Parent not found");
+    parents[idx] = { ...parents[idx], ...patch };
+    return ok(parents[idx], "Parent updated");
+  },
+  async deleteParent(id) {
+    const idx = parents.findIndex((p) => p.id === id);
+    if (idx > -1) parents.splice(idx, 1);
+    return ok(id, "Parent removed");
+  },
+};
+
+
+--- FILE: schoolApi.js ---
+/** School resource — multi-branch schools (super admin) + academic years. */
+import { apiPath, ok } from "./apiClient";
+const SCHOOLS_BASE = apiPath("/schools");
+import { academicYears, nextId } from "@/utils/seedData";
+export const schools = [
+  {
+    id: "sc1",
+    name: "Main Campus",
+    city: "Springfield",
+    students: 320,
+    teachers: 18,
+    status: "active",
+    joinedAt: "2024-09-01",
+  },
+  {
+    id: "sc2",
+    name: "North Branch",
+    city: "Riverside",
+    students: 145,
+    teachers: 9,
+    status: "active",
+    joinedAt: "2025-01-10",
+  },
+  {
+    id: "sc3",
+    name: "West Campus",
+    city: "Lakeview",
+    students: 98,
+    teachers: 6,
+    status: "active",
+    joinedAt: "2025-09-01",
+  },
+];
+export const schoolApi = {
+  async getSchools() {
+    return ok([...schools], "Schools loaded");
+  },
+  async createSchool(payload) {
+    const record = {
+      ...payload,
+      id: nextId("sc"),
+      joinedAt: new Date().toISOString().slice(0, 10),
+    };
+    schools.push(record);
+    return ok(record, "School added");
+  },
+  async getAcademicYears() {
+    return ok([...academicYears], "Academic years loaded");
+  },
+  async setCurrentYear(id) {
+    const target = academicYears.find((y) => y.id === id);
+    if (!target) return ok(null, "Year not found");
+    academicYears.forEach((y) => (y.current = y.id === id));
+    return ok(target, "Academic year updated");
+  },
+};
+
+
+--- FILE: settingsApi.js ---
+/** Settings resource — institute profile, admin user management and academic year. */
+import { apiPath, ok } from "./apiClient";
+const SETTINGS_BASE = apiPath("/settings");
+import { academicYears, adminUsers, nextId } from "@/utils/seedData";
+import { INSTITUTE } from "@/utils/constants";
+let profile = { ...INSTITUTE, logoUrl: null };
+export const settingsApi = {
+  async getProfile() {
+    return ok(profile, "Profile loaded");
+  },
+  async updateProfile(patch) {
+    profile = { ...profile, ...patch };
+    return ok(profile, "Institute profile saved");
+  },
+  async getAdmins() {
+    return ok([...adminUsers], "Admins loaded");
+  },
+  async addAdmin(payload) {
+    const record = {
+      ...payload,
+      id: nextId("u"),
+      addedAt: new Date().toISOString().slice(0, 10),
+    };
+    adminUsers.push(record);
+    return ok(record, "Admin user added");
+  },
+  async removeAdmin(id) {
+    const idx = adminUsers.findIndex((u) => u.id === id);
+    if (idx > -1) adminUsers.splice(idx, 1);
+    return ok(id, "Admin user removed");
+  },
+  async getAcademicYears() {
+    return ok([...academicYears], "Academic years loaded");
+  },
+  async setCurrentYear(id) {
+    const target = academicYears.find((y) => y.id === id);
+    if (!target) return ok(null, "Year not found");
+    academicYears.forEach((y) => (y.current = y.id === id));
+    return ok(target, "Academic year updated");
+  },
+};
+
+
+--- FILE: staffApi.js ---
+/** Staff resource — staff records, attendance and leave approvals. */
+import { apiPath, ok } from "./apiClient";
+const STAFF_BASE = apiPath("/staff");
+import { staff, leaveRequests, attendance, teachers, nextId } from "@/utils/seedData";
+import { LEAVE_STATUS, LEAVE_TYPES } from "@/utils/constants";
+import { toISODate } from "@/utils/formatters";
+export const staffApi = {
+  async getStaff() {
+    return ok([...staff], "Staff loaded");
+  },
+  async getStaffAttendance(filters) {
+    const ids = new Set(staff.map((s) => s.id));
+    let list = attendance
+      .filter((a) => ids.has(a.personId))
+      .map((a) => {
+        const s = staff.find((x) => x.id === a.personId);
+        return {
+          id: a.id,
+          staffId: a.personId,
+          name: s?.name ?? "Unknown",
+          position: s?.position ?? "—",
+          date: a.date,
+          status: a.status,
+        };
+      });
+    if (filters?.from) list = list.filter((r) => r.date >= filters.from);
+    if (filters?.to) list = list.filter((r) => r.date <= filters.to);
+    if (filters?.status && filters.status !== "all")
+      list = list.filter((r) => r.status === filters.status);
+    list.sort((a, b) => (a.date < b.date ? 1 : -1));
+    return ok(list.slice(0, 300), "Staff attendance loaded");
+  },
+  async getLeaveRequests() {
+    const all = [...leaveRequests].sort((a, b) => (a.appliedAt < b.appliedAt ? 1 : -1));
+    return ok(all, "Leave requests loaded");
+  },
+  async setLeaveStatus(id, status) {
+    const idx = leaveRequests.findIndex((l) => l.id === id);
+    if (idx === -1) return ok(null, "Request not found");
+    leaveRequests[idx] = { ...leaveRequests[idx], status };
+    return ok(leaveRequests[idx], `Leave ${status}`);
+  },
+  async createLeave(payload) {
+    const record = {
+      ...payload,
+      id: nextId("lv"),
+      appliedAt: toISODate(new Date()),
+      status: "pending",
+    };
+    leaveRequests.unshift(record);
+    return ok(record, "Leave request submitted");
+  },
+  async getLeaveTypeOptions() {
+    return ok([...LEAVE_TYPES], "Leave types loaded");
+  },
+  async getLeaveStatusOptions() {
+    return ok([...LEAVE_STATUS], "Statuses loaded");
+  },
+  async getLeaveCandidates() {
+    return ok(
+      [
+        ...teachers.map((t) => ({ id: t.id, name: t.name, type: "teacher" })),
+        ...staff.map((s) => ({ id: s.id, name: s.name, type: "staff" })),
+      ],
+      "Candidates loaded",
+    );
+  },
+};
+
+
+--- FILE: studentApi.js ---
+/** Students resource — list/filter/CRUD over mock data. */
+import { apiPath, ok } from "./apiClient";
+const STUDENTS_BASE = apiPath("/students");
+import { classes, parents, students, nextId } from "@/utils/seedData";
+const decorate = (s) => ({
+  ...s,
+  className: classes.find((c) => c.id === s.classId)?.name ?? "Unassigned",
+  parentName: parents.find((p) => p.id === s.parentId)?.name ?? s.guardian,
+});
+export const studentApi = {
+  async getStudents(filters) {
+    let list = students.map(decorate);
+    if (filters?.classId && filters.classId !== "all")
+      list = list.filter((s) => s.classId === filters.classId);
+    if (filters?.status && filters.status !== "all")
+      list = list.filter((s) => s.status === filters.status);
+    if (filters?.search) {
+      const q = filters.search.toLowerCase();
+      list = list.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.rollNo.toLowerCase().includes(q) ||
+          s.guardian.toLowerCase().includes(q),
+      );
+    }
+    return ok(list, "Students loaded");
+  },
+  async getStudent(id) {
+    const s = students.find((x) => x.id === id);
+    return ok(s ? decorate(s) : null, s ? "Student loaded" : "Student not found");
+  },
+  async createStudent(payload) {
+    const record = {
+      ...payload,
+      id: nextId("s"),
+      joinedAt: new Date().toISOString().slice(0, 10),
+      photo: null,
+    };
+    students.push(record);
+    return ok(record, "Student added");
+  },
+  async updateStudent(id, patch) {
+    const idx = students.findIndex((s) => s.id === id);
+    if (idx === -1) return ok(null, "Student not found");
+    students[idx] = { ...students[idx], ...patch };
+    return ok(students[idx], "Student updated");
+  },
+  async deleteStudent(id) {
+    const idx = students.findIndex((s) => s.id === id);
+    if (idx > -1) students.splice(idx, 1);
+    return ok(id, "Student removed");
+  },
+};
+
+
+--- FILE: teacherApi.js ---
+/** Teachers resource — list/filter/CRUD over mock data. */
+import { apiPath, ok } from "./apiClient";
+const TEACHERS_BASE = apiPath("/teachers");
+import { classes, teachers, nextId } from "@/utils/seedData";
+const decorate = (t) => ({
+  ...t,
+  classNames: t.classIds.map((id) => classes.find((c) => c.id === id)?.name ?? "—"),
+});
+export const teacherApi = {
+  async getTeachers(filters) {
+    let list = teachers.map(decorate);
+    if (filters?.classId && filters.classId !== "all")
+      list = list.filter((t) => t.classIds.includes(filters.classId));
+    if (filters?.status && filters.status !== "all")
+      list = list.filter((t) => t.status === filters.status);
+    if (filters?.search) {
+      const q = filters.search.toLowerCase();
+      list = list.filter(
+        (t) => t.name.toLowerCase().includes(q) || t.employeeNo.toLowerCase().includes(q),
+      );
+    }
+    return ok(list, "Teachers loaded");
+  },
+  async createTeacher(payload) {
+    const record = {
+      ...payload,
+      id: nextId("t"),
+      joinedAt: new Date().toISOString().slice(0, 10),
+      photo: null,
+    };
+    teachers.push(record);
+    return ok(record, "Teacher added");
+  },
+  async updateTeacher(id, patch) {
+    const idx = teachers.findIndex((t) => t.id === id);
+    if (idx === -1) return ok(null, "Teacher not found");
+    teachers[idx] = { ...teachers[idx], ...patch };
+    return ok(teachers[idx], "Teacher updated");
+  },
+  async deleteTeacher(id) {
+    const idx = teachers.findIndex((t) => t.id === id);
+    if (idx > -1) teachers.splice(idx, 1);
+    return ok(id, "Teacher removed");
+  },
+};
+
+
+--- FILE: timetableApi.js ---
+/** Timetable resource — weekly schedule builder per class. */
+import { apiPath, ok } from "./apiClient";
+const TIMETABLE_BASE = apiPath("/timetable");
+import { timetable, teachers, nextId } from "@/utils/seedData";
+import { SUBJECTS, WEEK_DAYS } from "@/utils/constants";
+const decorate = (s) => ({
+  ...s,
+  teacherName: teachers.find((t) => t.id === s.teacherId)?.name ?? "—",
+});
+export const timetableApi = {
+  async getTimetable(classId) {
+    let list = timetable.map(decorate);
+    if (classId && classId !== "all") list = list.filter((t) => t.classId === classId);
+    list.sort((a, b) => WEEK_DAYS.indexOf(a.day) - WEEK_DAYS.indexOf(b.day) || a.period - b.period);
+    return ok(list, "Timetable loaded");
+  },
+  async saveSlot(payload) {
+    const existing = timetable.find(
+      (t) => t.classId === payload.classId && t.day === payload.day && t.period === payload.period,
+    );
+    if (existing) {
+      Object.assign(existing, payload);
+      return ok(existing, "Slot updated");
+    }
+    const record = { ...payload, id: nextId("tt") };
+    timetable.push(record);
+    return ok(record, "Slot added");
+  },
+  async getSubjectOptions() {
+    return ok([...SUBJECTS], "Subjects loaded");
+  },
+};

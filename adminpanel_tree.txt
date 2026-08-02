@@ -1,0 +1,200 @@
+├── .env
+├── .env.example
+├── .gitignore
+├── .prettierignore
+├── .prettierrc
+├── AGENTS.md
+├── bunfig.toml
+├── components.json
+├── eslint.config.js
+├── package-lock.json
+├── package.json
+├── public
+│   ├── favicon.svg
+│   └── robots.txt
+├── README.md
+├── src
+│   ├── components
+│   │   ├── charts
+│   │   │   └── Charts.jsx
+│   │   ├── classes
+│   │   │   ├── ClassFormDialog.jsx
+│   │   │   └── ClassRosterSheet.jsx
+│   │   ├── common
+│   │   │   ├── ActivityFeed.jsx
+│   │   │   ├── ConfirmDialog.jsx
+│   │   │   ├── DataTable.jsx
+│   │   │   ├── EmptyState.jsx
+│   │   │   ├── IdCard.jsx
+│   │   │   ├── IdCardDialog.jsx
+│   │   │   ├── Loader.jsx
+│   │   │   ├── Logo.jsx
+│   │   │   ├── Modal.jsx
+│   │   │   ├── PageHeader.jsx
+│   │   │   ├── QRCodeImage.jsx
+│   │   │   ├── StatCard.jsx
+│   │   │   └── StatusBadge.jsx
+│   │   ├── content
+│   │   │   └── ContentFormDialog.jsx
+│   │   ├── dashboard
+│   │   ├── exams
+│   │   │   └── ExamFormDialog.jsx
+│   │   ├── layout
+│   │   │   ├── AppSidebar.jsx
+│   │   │   ├── DashboardLayout.jsx
+│   │   │   ├── Footer.jsx
+│   │   │   ├── ProtectedRoute.jsx
+│   │   │   └── Topbar.jsx
+│   │   ├── notices
+│   │   │   └── NoticeFormDialog.jsx
+│   │   ├── parents
+│   │   │   └── ParentFormDialog.jsx
+│   │   ├── reports
+│   │   │   └── ReportFilters.jsx
+│   │   ├── scanner
+│   │   │   ├── QRScanner.jsx
+│   │   │   └── ScanFeed.jsx
+│   │   ├── settings
+│   │   │   ├── AcademicYearCard.jsx
+│   │   │   ├── AdminUsersCard.jsx
+│   │   │   ├── BrandingPreviewCard.jsx
+│   │   │   └── InstituteProfileCard.jsx
+│   │   ├── students
+│   │   │   └── StudentFormDialog.jsx
+│   │   ├── tables
+│   │   ├── teachers
+│   │   │   └── TeacherFormDialog.jsx
+│   │   ├── timetable
+│   │   │   └── TimetableSlotDialog.jsx
+│   │   └── ui
+│   │       ├── accordion.jsx
+│   │       ├── alert-dialog.jsx
+│   │       ├── alert.jsx
+│   │       ├── aspect-ratio.jsx
+│   │       ├── avatar.jsx
+│   │       ├── badge.jsx
+│   │       ├── breadcrumb.jsx
+│   │       ├── button.jsx
+│   │       ├── calendar.jsx
+│   │       ├── card.jsx
+│   │       ├── carousel.jsx
+│   │       ├── chart.jsx
+│   │       ├── checkbox.jsx
+│   │       ├── collapsible.jsx
+│   │       ├── command.jsx
+│   │       ├── context-menu.jsx
+│   │       ├── dialog.jsx
+│   │       ├── drawer.jsx
+│   │       ├── dropdown-menu.jsx
+│   │       ├── form.jsx
+│   │       ├── hover-card.jsx
+│   │       ├── input-otp.jsx
+│   │       ├── input.jsx
+│   │       ├── label.jsx
+│   │       ├── menubar.jsx
+│   │       ├── navigation-menu.jsx
+│   │       ├── pagination.jsx
+│   │       ├── popover.jsx
+│   │       ├── progress.jsx
+│   │       ├── radio-group.jsx
+│   │       ├── resizable.jsx
+│   │       ├── scroll-area.jsx
+│   │       ├── select.jsx
+│   │       ├── separator.jsx
+│   │       ├── sheet.jsx
+│   │       ├── sidebar.jsx
+│   │       ├── skeleton.jsx
+│   │       ├── slider.jsx
+│   │       ├── sonner.jsx
+│   │       ├── switch.jsx
+│   │       ├── table.jsx
+│   │       ├── tabs.jsx
+│   │       ├── textarea.jsx
+│   │       ├── toggle-group.jsx
+│   │       ├── toggle.jsx
+│   │       └── tooltip.jsx
+│   ├── context
+│   │   └── AuthContext.jsx
+│   ├── hooks
+│   │   ├── use-mobile.jsx
+│   │   ├── useAuth.js
+│   │   └── useFetch.js
+│   ├── lib
+│   │   ├── error-capture.js
+│   │   ├── error-page.js
+│   │   └── utils.js
+│   ├── pages
+│   │   ├── AttendanceReports.jsx
+│   │   ├── auth
+│   │   │   └── Login.jsx
+│   │   ├── Dashboard.jsx
+│   │   ├── DueReports.jsx
+│   │   ├── ExamSchedule.jsx
+│   │   ├── FeeCollection.jsx
+│   │   ├── FeeStructure.jsx
+│   │   ├── ManageClasses.jsx
+│   │   ├── ManageContent.jsx
+│   │   ├── ManageParents.jsx
+│   │   ├── ManageStudents.jsx
+│   │   ├── ManageTeachers.jsx
+│   │   ├── MeritList.jsx
+│   │   ├── Notices.jsx
+│   │   ├── ResultsOverview.jsx
+│   │   ├── ScanAttendance.jsx
+│   │   ├── Settings.jsx
+│   │   ├── StaffAttendance.jsx
+│   │   ├── StaffLeave.jsx
+│   │   └── Timetable.jsx
+│   ├── router.jsx
+│   ├── routes
+│   │   ├── index.jsx
+│   │   ├── README.md
+│   │   ├── sitemap[.]xml.js
+│   │   ├── _app.classes.jsx
+│   │   ├── _app.content.jsx
+│   │   ├── _app.dashboard.jsx
+│   │   ├── _app.exams.jsx
+│   │   ├── _app.fees.collection.jsx
+│   │   ├── _app.fees.due.jsx
+│   │   ├── _app.fees.structure.jsx
+│   │   ├── _app.jsx
+│   │   ├── _app.merit.jsx
+│   │   ├── _app.notices.jsx
+│   │   ├── _app.parents.jsx
+│   │   ├── _app.reports.jsx
+│   │   ├── _app.results.jsx
+│   │   ├── _app.scan.jsx
+│   │   ├── _app.settings.jsx
+│   │   ├── _app.staff.attendance.jsx
+│   │   ├── _app.staff.leave.jsx
+│   │   ├── _app.students.jsx
+│   │   ├── _app.teachers.jsx
+│   │   ├── _app.timetable.jsx
+│   │   └── __root.jsx
+│   ├── routeTree.gen.js
+│   ├── server.js
+│   ├── services
+│   │   ├── apiClient.js
+│   │   ├── attendanceApi.js
+│   │   ├── authApi.js
+│   │   ├── classApi.js
+│   │   ├── contentApi.js
+│   │   ├── examApi.js
+│   │   ├── feeApi.js
+│   │   ├── noticeApi.js
+│   │   ├── parentApi.js
+│   │   ├── schoolApi.js
+│   │   ├── settingsApi.js
+│   │   ├── staffApi.js
+│   │   ├── studentApi.js
+│   │   ├── teacherApi.js
+│   │   └── timetableApi.js
+│   ├── src
+│   │   └── routeTree.gen.js
+│   ├── start.js
+│   ├── styles.css
+│   └── utils
+│       ├── constants.js
+│       ├── formatters.js
+│       └── seedData.js
+└── vite.config.js
