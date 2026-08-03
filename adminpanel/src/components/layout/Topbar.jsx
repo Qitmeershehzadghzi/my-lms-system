@@ -1,5 +1,5 @@
 /** Topbar — sidebar trigger, contextual date and admin profile menu. */
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -20,7 +20,7 @@ export function Topbar() {
   const handleLogout = async () => {
     await logout();
     toast.success("Signed out");
-    navigate({ to: "/", replace: true });
+    navigate("/", { replace: true });
   };
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/90 px-4 backdrop-blur">
@@ -54,10 +54,10 @@ export function Topbar() {
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel className="truncate">{admin?.email}</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => navigate({ to: "/settings" })}>
+          <DropdownMenuItem onClick={() => navigate("/settings")}>
             <UserRound className="size-4" /> Institute profile
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => navigate({ to: "/settings" })}>
+          <DropdownMenuItem onClick={() => navigate("/settings")}>
             <ShieldCheck className="size-4" /> Admin users
           </DropdownMenuItem>
           <DropdownMenuSeparator />

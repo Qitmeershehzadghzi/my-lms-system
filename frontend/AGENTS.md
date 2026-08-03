@@ -2,9 +2,10 @@
 
 ## Project conventions
 
-- Plain JavaScript (ESM) with React 19 and TanStack Start.
+- Plain JavaScript (ESM) with React 19 and Vite.
+- Routing uses `react-router-dom` — all routes are defined in one place:
+  `src/routes/AppRoutes.jsx`. Page components live in `src/pages/` and are
+  organized by role (student / teacher / parent).
 - Start the dev server with `npm run dev` — it runs on http://localhost:5173.
-- The generated route tree lives at `src/routeTree.gen.js`. Do not edit it by
-  hand — the router plugin regenerates it from `src/routes/`.
 - The `@` import alias points to `./src` (configured in `vite.config.js`).
 - Keep commit history linear and avoid force-pushing or rewriting published history.

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { GraduationCap, Users, Presentation, Sparkles } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
@@ -41,7 +41,7 @@ export default function Login() {
         teacher: "/teacher/dashboard",
         parent: "/parent/dashboard",
       }[role];
-      navigate({ to: home });
+      navigate(home);
     } else toast.error("Invalid credentials");
   };
 

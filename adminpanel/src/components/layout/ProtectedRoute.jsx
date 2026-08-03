@@ -1,13 +1,13 @@
 /** ProtectedRoute — redirects to the login page when there is no mock session. */
 import { useEffect } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Loader } from "@/components/common/Loader";
 export function ProtectedRoute({ children }) {
   const { isAuthenticated, ready } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
-    if (ready && !isAuthenticated) navigate({ to: "/", replace: true });
+    if (ready && !isAuthenticated) navigate("/", { replace: true });
   }, [ready, isAuthenticated, navigate]);
   if (!ready || !isAuthenticated) {
     return (

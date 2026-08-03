@@ -6,8 +6,9 @@ fees and notices.
 
 ## Stack
 
-- TanStack Start
+- Vite
 - React
+- react-router-dom
 - Tailwind CSS
 
 ## Development

@@ -1,5 +1,5 @@
 /** AppSidebar — persistent collapsible navigation for the admin panel. */
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useLocation } from "react-router-dom";
 import {
   Award,
   Banknote,
@@ -65,7 +65,7 @@ const GROUPS = [
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
-  const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const { pathname } = useLocation();
   return (
     <Sidebar collapsible="icon" className="border-sidebar-border">
       <SidebarHeader className="border-b border-sidebar-border/60 px-3 py-4">

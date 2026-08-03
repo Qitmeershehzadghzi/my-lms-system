@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   CalendarCheck,
@@ -75,7 +75,7 @@ export function DashboardLayout({ children, role }) {
   const bottomNav = nav.slice(0, 5);
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { pathname } = useLocation();
 
   const Sidebar = (
     <aside className="flex h-full w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">

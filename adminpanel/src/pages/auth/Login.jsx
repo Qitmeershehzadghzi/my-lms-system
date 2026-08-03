@@ -3,7 +3,7 @@
  * Any credentials are accepted; the selected role shapes the session.
  */
 import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { Loader2, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ export function Login() {
   const [password, setPassword] = useState("admin123");
   const [submitting, setSubmitting] = useState(false);
   useEffect(() => {
-    if (ready && isAuthenticated) navigate({ to: "/dashboard", replace: true });
+    if (ready && isAuthenticated) navigate("/dashboard", { replace: true });
   }, [ready, isAuthenticated, navigate]);
   const pickRole = (r) => {
     setRole(r);
@@ -43,7 +43,7 @@ export function Login() {
     try {
       await login(email, password, role);
       toast.success("Welcome back", { description: `Signed in as ${role}` });
-      navigate({ to: "/dashboard", replace: true });
+      navigate("/dashboard", { replace: true });
     } catch {
       toast.error("Could not sign in");
     } finally {

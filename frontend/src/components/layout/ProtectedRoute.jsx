@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { homeForRole } from "@/utils/constants";
 import { Loader } from "@/components/common/Loader";
@@ -14,8 +14,8 @@ export function ProtectedRoute({ role, children }) {
 
   useEffect(() => {
     if (loading) return;
-    if (!user) navigate({ to: "/login" });
-    else if (user.role !== role) navigate({ to: homeForRole(user.role) });
+    if (!user) navigate("/login");
+    else if (user.role !== role) navigate(homeForRole(user.role));
   }, [user, loading, role, navigate]);
 
   if (loading || !user || user.role !== role) {
