@@ -5,7 +5,7 @@ teachers, classes, exams, fees and notices.
 
 ## Stack
 
-- TanStack Start
+- Vite
 - React
 - Tailwind CSS
 

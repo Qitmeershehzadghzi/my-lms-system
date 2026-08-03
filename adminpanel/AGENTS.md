@@ -2,7 +2,7 @@
 
 ## Project conventions
 
-- Plain JavaScript (ESM) with React 19 and TanStack Start.
+- Plain JavaScript (ESM) with React 19 and Vite.
 - Start the dev server with `npm run dev` — it runs on http://localhost:5173.
 - The generated route tree lives at `src/routeTree.gen.js`. Do not edit it by
   hand — the router plugin regenerates it from `src/routes/`.
