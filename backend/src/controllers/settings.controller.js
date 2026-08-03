@@ -4,7 +4,7 @@ const { AcademicYear } = require("../models/AcademicYear.model");
 const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
-const { normalizeRole } = require("../utils/roleMap");
+const { normalizeRole, toAdminPanelRole } = require("../utils/roleMap");
 
 // settingsApi.getProfile()
 const getProfile = asyncHandler(async (req, res) => {
@@ -14,15 +14,34 @@ const getProfile = asyncHandler(async (req, res) => {
 });
 
 // settingsApi.updateProfile(patch)
+// The admin-panel form sends `email`/`phone`; the DB stores contactEmail/contactPhone.
 const updateProfile = asyncHandler(async (req, res) => {
-  const school = await School.findByIdAndUpdate(req.user.schoolId, req.body, { new: true });
+  const patch = { ...req.body };
+  if (patch.email !== undefined) {
+    patch.contactEmail = patch.email;
+    delete patch.email;
+  }
+  if (patch.phone !== undefined) {
+    patch.contactPhone = patch.phone;
+    delete patch.phone;
+  }
+  const school = await School.findByIdAndUpdate(req.user.schoolId, patch, { new: true });
   return success(res, school, "Profile updated");
 });
 
-// settingsApi.getAdmins()
+// settingsApi.getAdmins() — includes superadmin; role shown in admin-panel Title Case
 const getAdmins = asyncHandler(async (req, res) => {
-  const admins = await User.find({ schoolId: req.user.schoolId, role: { $in: ["admin", "principal"] } });
-  return success(res, admins, "Admins fetched");
+  const admins = await User.find({
+    schoolId: req.user.schoolId,
+    role: { $in: ["admin", "principal", "superadmin"] },
+  });
+  const decorated = admins.map((u) => {
+    const obj = u.toJSON ? u.toJSON() : u;
+    obj.role = toAdminPanelRole(u.role);
+    obj.addedAt = u.createdAt;
+    return obj;
+  });
+  return success(res, decorated, "Admins fetched");
 });
 
 // settingsApi.addAdmin(payload)

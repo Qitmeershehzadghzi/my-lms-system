@@ -14,6 +14,8 @@ const noticeSchema = new mongoose.Schema(
     classId: { type: mongoose.Schema.Types.ObjectId, ref: "Class", default: null },
     pinned: { type: Boolean, default: false },
     postedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    category: { type: String, enum: ["general", "exam", "fee", "event"], default: "general" }, // admin-panel Notices
+    author: { type: String, trim: true, default: "School Office" }, // admin-panel Notices
   },
   { timestamps: true }
 );

@@ -1,52 +1,33 @@
 /**
  * Exam API — exam listings, results, marks entry and report-card helpers.
- * Mock data today; endpoints will live under `${API_BASE_URL}/exams`.
  */
-import { apiPath, ok } from "./apiClient";
-import { exams, examResults, teachers } from "@/utils/mockData";
-import { gradeForPercentage, pointsForGrade } from "@/utils/constants";
-
-const EXAMS_BASE = apiPath("/exams");
+import { apiFetch } from "./apiClient";
+import { pointsForGrade } from "@/utils/constants";
 
 export async function listExams() {
-  return ok(exams);
+  return apiFetch("/exams");
 }
 
 /** Subject-wise results for a student, enriched with exam + teacher info. */
 export async function resultsForStudent(studentId) {
-  const rows = examResults
-    .filter((r) => r.studentId === studentId)
-    .map((r) => {
-      const exam = exams.find((e) => e.id === r.examId);
-      const pct = Math.round((r.marks / r.maxMarks) * 100);
-      return {
-        ...r,
-        examName: exam?.name ?? "",
-        examTerm: exam?.term ?? "",
-        examDate: exam?.date ?? "",
-        teacherName: teachers.find((t) => t.id === r.teacherId)?.name ?? "",
-        percentage: pct,
-        grade: gradeForPercentage(pct),
-      };
-    });
-  return ok(rows);
+  return apiFetch(`/exams/results/for-student/${studentId}`);
 }
 
 /** Raw marks rows for a class (marks entry screen) — optionally per exam. */
 export async function forClass(classId, examId) {
-  return ok(examResults.filter((r) => r.classId === classId && (!examId || r.examId === examId)));
+  const params = new URLSearchParams();
+  if (classId) params.append("classId", classId);
+  if (examId) params.append("examId", examId);
+  const query = params.toString();
+  return apiFetch(`/exams/results/for-class${query ? `?${query}` : ""}`);
 }
 
 /** Upsert marks rows from the Enter Marks screen. */
 export async function saveMarks(entries) {
-  entries.forEach((e) => {
-    const idx = examResults.findIndex(
-      (r) => r.examId === e.examId && r.studentId === e.studentId && r.subject === e.subject,
-    );
-    if (idx >= 0) examResults[idx] = { ...examResults[idx], ...e };
-    else examResults.push({ id: `r${examResults.length + 1}`, ...e });
+  return apiFetch("/exams/results", {
+    method: "POST",
+    body: JSON.stringify(entries),
   });
-  return ok(entries.length, `${entries.length} marks saved`);
 }
 
 /**
@@ -61,7 +42,7 @@ export function reportCardFor(rows) {
   });
   return [...byExam.entries()].map(([examId, list]) => {
     const averagePct = Math.round(
-      list.reduce((sum, r) => sum + r.percentage, 0) / (list.length || 1),
+      list.reduce((sum, r) => sum + (r.percentage ?? r.pct ?? 0), 0) / (list.length || 1),
     );
     const gpa = list.reduce((sum, r) => sum + pointsForGrade(r.grade), 0) / (list.length || 1);
     return {

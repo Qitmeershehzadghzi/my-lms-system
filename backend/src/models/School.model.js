@@ -5,6 +5,7 @@ const idTransformPlugin = require("../utils/idTransformPlugin");
 const schoolSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
+    tagline: { type: String, trim: true, default: "Knowledge · Growth · Excellence" }, // admin-panel InstituteProfileCard
     city: { type: String, trim: true },
     address: { type: String, trim: true },
     contactEmail: { type: String, trim: true },
@@ -23,6 +24,14 @@ function schemaAddCounts(schema) {
     return this.createdAt;
   });
 }
+
+// Admin-panel InstituteProfileCard form uses `email` / `phone` field names
+schoolSchema.virtual("email").get(function () {
+  return this.contactEmail;
+});
+schoolSchema.virtual("phone").get(function () {
+  return this.contactPhone;
+});
 
 schoolSchema.plugin(idTransformPlugin);
 

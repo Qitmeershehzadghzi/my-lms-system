@@ -20,7 +20,7 @@ const paymentSchema = new mongoose.Schema(
     method: { type: String, enum: ["cash", "bank_transfer", "jazzcash", "easypaisa", "other"], default: "cash" },
     reference: { type: String, required: true }, // e.g. "CHL-0001"
   },
-  { _id: false }
+  { _id: true } // keep ids so the admin-panel payment history rows have stable keys
 );
 
 // CONTRACT NOTE: frontend/ expects `amount` as the total fee size.
@@ -34,6 +34,7 @@ const feeRecordSchema = new mongoose.Schema(
     totalAmount: { type: Number, required: true },
     paid: { type: Number, default: 0 },
     status: { type: String, enum: ["paid", "partial", "due"], default: "due" },
+    dueDate: { type: String, trim: true }, // admin-panel DueReports column
     payments: [paymentSchema],
   },
   { timestamps: true }

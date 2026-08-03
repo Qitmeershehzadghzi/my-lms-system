@@ -29,6 +29,7 @@ const userSchema = new mongoose.Schema(
     rollNo: { type: String, trim: true },
     classId: { type: mongoose.Schema.Types.ObjectId, ref: "Class", default: null },
     parentId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    guardian: { type: String, trim: true }, // admin-panel StudentFormDialog
 
     // --- Teacher-specific ---
     subject: { type: String, trim: true },
@@ -37,6 +38,7 @@ const userSchema = new mongoose.Schema(
 
     // --- Parent-specific ---
     childIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    occupation: { type: String, trim: true }, // admin-panel ParentFormDialog
 
     // --- Staff-specific (non-teacher) ---
     position: { type: String, trim: true },
@@ -61,6 +63,17 @@ userSchema.pre("save", async function (next) {
 userSchema.methods.comparePassword = async function (enteredPassword) {
   return bcrypt.compare(enteredPassword, this.password);
 };
+
+// Aliases so the admin-panel mock shapes keep working unchanged
+userSchema.virtual("employeeNo").get(function () {
+  return this.employeeId;
+});
+userSchema.virtual("addedAt").get(function () {
+  return this.createdAt;
+});
+userSchema.virtual("joinedAt").get(function () {
+  return this.createdAt;
+});
 
 userSchema.plugin(idTransformPlugin);
 

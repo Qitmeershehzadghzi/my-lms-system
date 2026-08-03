@@ -1,27 +1,40 @@
 /**
  * Class API — class listings and teacher/student associations.
- * Mock data today; endpoints will live under `${API_BASE_URL}/classes`.
  */
-import { apiPath, ok } from "./apiClient";
-
-const CLASSES_BASE = apiPath("/classes");
-import { classes, teachers } from "@/utils/mockData";
+import { apiFetch } from "./apiClient";
 
 export async function listClasses() {
-  return ok(classes);
+  return apiFetch("/classes");
 }
 
 export async function getClass(id) {
-  return ok(classes.find((c) => c.id === id) ?? null);
+  return apiFetch(`/classes/${id}`);
 }
 
 export async function classesForTeacher(teacherId) {
-  const t = teachers.find((t) => t.id === teacherId);
-  const ids = t?.classIds ?? [];
-  return ok(classes.filter((c) => ids.includes(c.id)));
+  return apiFetch(`/classes/for-teacher/${teacherId}`);
 }
 
 export async function teacherFor(classId) {
-  const c = classes.find((c) => c.id === classId);
-  return ok(teachers.find((t) => t.id === c?.teacherId) ?? null);
+  return apiFetch(`/classes/${classId}/teacher`);
+}
+
+export async function createClass(data) {
+  return apiFetch("/classes", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateClass(id, data) {
+  return apiFetch(`/classes/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteClass(id) {
+  return apiFetch(`/classes/${id}`, {
+    method: "DELETE",
+  });
 }

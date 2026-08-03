@@ -1,40 +1,33 @@
 /**
  * Auth API — login, logout, profile persistence for all three roles.
- * Uses localStorage today; swap function bodies for fetch(`${API_BASE_URL}/auth/…`).
  */
-import { apiPath, ok } from "./apiClient";
-import { demoAccounts, students, teachers, parents } from "@/utils/mockData";
+import { apiFetch } from "./apiClient";
 
-const AUTH_BASE = apiPath("/auth");
+const AUTH_BASE = "/auth";
 const STORAGE_KEY = "lms.auth.user";
+const TOKEN_KEY = "lms.auth.token";
 
-/** Returns the correct user pool for a role. */
-function poolFor(role) {
-  if (role === "student") return students;
-  if (role === "teacher") return teachers;
-  if (role === "parent") return parents;
-  return [];
-}
-
-/** Attempts to authenticate against mock accounts (any demo role works). */
 export async function login(email, password, role) {
-  const acc = demoAccounts[role];
-  const pool = poolFor(role);
-  const user = pool.find((u) => u.email.toLowerCase() === email.toLowerCase()) ?? pool[0] ?? null;
+  const res = await apiFetch(`${AUTH_BASE}/login`, {
+    method: "POST",
+    body: JSON.stringify({ email, password, role }),
+  });
 
-  // MOCK-ONLY: any password of length ≥ 4 succeeds. Replace this whole body
-  // with a real endpoint call when the backend is available.
-  const passwordOk = acc && (password === acc.password || password.length >= 4);
-  if (user && passwordOk) {
-    if (typeof window !== "undefined") localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    return ok(user, "Welcome back");
+  if (res.success && res.data) {
+    if (typeof window !== "undefined") {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(res.data.user));
+      localStorage.setItem(TOKEN_KEY, res.data.accessToken);
+    }
   }
-  return { success: false, data: null, message: "Invalid credentials" };
+  return res;
 }
 
 export async function logout() {
-  if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY);
-  return ok(null, "Signed out");
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+  }
+  return { success: true, data: null, message: "Signed out" };
 }
 
 export function getStoredUser() {
@@ -48,9 +41,18 @@ export function getStoredUser() {
 }
 
 export async function updateProfile(patch) {
-  const current = getStoredUser();
-  if (!current) return { success: false, data: null, message: "Not signed in" };
-  const updated = { ...current, ...patch };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  return ok(updated, "Profile updated");
+  const res = await apiFetch(`${AUTH_BASE}/update-profile`, {
+    method: "PUT",
+    body: JSON.stringify(patch),
+  });
+  
+  if (res.success && res.data) {
+    if (typeof window !== "undefined") {
+      const current = getStoredUser() || {};
+      const updated = { ...current, ...res.data };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      res.data = updated;
+    }
+  }
+  return res;
 }

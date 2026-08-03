@@ -1,30 +1,35 @@
-/** Mock auth service — any credentials succeed. Session persists in localStorage. */
-import { apiPath, ok } from "./apiClient";
-const AUTH_BASE = apiPath("/auth");
+/** Real auth service using backend API. Session persists in localStorage. */
+import { apiFetch } from "./apiClient";
+
+const AUTH_BASE = "/auth";
 const STORAGE_KEY = "school.admin.session";
-const ROLE_DEFAULTS = {
-  "Super Admin": {
-    id: "u1",
-    name: "Daniel Wright",
-    email: "superadmin@school.edu",
-    role: "Super Admin",
-  },
-  Admin: { id: "u2", name: "Priya Sharma", email: "admin@school.edu", role: "Admin" },
-  Principal: { id: "u3", name: "Marcus Lee", email: "principal@school.edu", role: "Principal" },
-};
+const TOKEN_KEY = "lms.auth.token";
+
 export const authApi = {
-  async login(email, _password, role = "Super Admin") {
-    const session = {
-      ...(ROLE_DEFAULTS[role] ?? ROLE_DEFAULTS["Super Admin"]),
-      email: email || ROLE_DEFAULTS[role]?.email || "superadmin@school.edu",
-    };
-    if (typeof window !== "undefined") localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    return ok(session, `Signed in as ${role}`, 600);
+  async login(email, password, role = "Super Admin") {
+    const res = await apiFetch(`${AUTH_BASE}/login`, {
+      method: "POST",
+      body: JSON.stringify({ email, password, role }),
+    });
+
+    if (res.success && res.data) {
+      if (typeof window !== "undefined") {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(res.data.user));
+        // Use the same token key as apiClient
+        localStorage.setItem(TOKEN_KEY, res.data.accessToken);
+      }
+    }
+    return res;
   },
+  
   async logout() {
-    if (typeof window !== "undefined") localStorage.removeItem(STORAGE_KEY);
-    return ok(null, "Signed out", 100);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+    }
+    return { success: true, data: null, message: "Signed out" };
   },
+  
   /** Synchronous read used on hydration to restore an existing session. */
   getStoredSession() {
     if (typeof window === "undefined") return null;
