@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+import { jsx as _jsxDEV } from "react/jsx-runtime";
 
 function Skeleton({ className, ...props }) {
   return /*#__PURE__*/ _jsxDEV(

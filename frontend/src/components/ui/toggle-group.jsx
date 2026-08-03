@@ -6,7 +6,7 @@ import "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 import { toggleVariants } from "@/components/ui/toggle";
-import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+import { jsx as _jsxDEV } from "react/jsx-runtime";
 
 const ToggleGroupContext = /*#__PURE__*/ React.createContext({
   size: "default",

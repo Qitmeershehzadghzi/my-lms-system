@@ -4,7 +4,7 @@ import * as React from "react";
 import * as AvatarPrimitive from "@radix-ui/react-avatar";
 
 import { cn } from "@/lib/utils";
-import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+import { jsx as _jsxDEV } from "react/jsx-runtime";
 
 const Avatar = /*#__PURE__*/ React.forwardRef(({ className, ...props }, ref) =>
   /*#__PURE__*/

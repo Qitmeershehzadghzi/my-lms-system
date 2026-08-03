@@ -4,7 +4,7 @@ import * as RechartsPrimitive from "recharts";
 import { cn } from "@/lib/utils";
 
 // Format: { THEME_NAME: CSS_SELECTOR }
-import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime";
+import { jsx as _jsxDEV, Fragment as _Fragment } from "react/jsx-runtime";
 const THEMES = { light: "", dark: ".dark" };
 
 const ChartContext = /*#__PURE__*/ React.createContext(null);

@@ -3,7 +3,7 @@ import { OTPInput, OTPInputContext } from "input-otp";
 import { Minus } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+import { jsx as _jsxDEV } from "react/jsx-runtime";
 
 const InputOTP = /*#__PURE__*/ React.forwardRef(
   ({ className, containerClassName, ...props }, ref) =>

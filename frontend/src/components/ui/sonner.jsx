@@ -1,5 +1,5 @@
 import { Toaster as Sonner } from "sonner";
-import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+import { jsx as _jsxDEV } from "react/jsx-runtime";
 
 const Toaster = ({ ...props }) => {
   return (

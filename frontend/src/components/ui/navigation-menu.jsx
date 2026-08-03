@@ -4,7 +4,7 @@ import { cva } from "class-variance-authority";
 import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+import { jsx as _jsxDEV } from "react/jsx-runtime";
 
 const NavigationMenu = /*#__PURE__*/ React.forwardRef(({ className, children, ...props }, ref) =>
   /*#__PURE__*/
