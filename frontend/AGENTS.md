@@ -1,10 +1,11 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+# AGENTS.md
+
+## Project conventions
+
+- Plain JavaScript (ESM) with React 19 and Vite.
+- Routing uses `react-router-dom` — all routes are defined in one place:
+  `src/routes/AppRoutes.jsx`. Page components live in `src/pages/` and are
+  organized by role (student / teacher / parent).
+- Start the dev server with `npm run dev` — it runs on http://localhost:5173.
+- The `@` import alias points to `./src` (configured in `vite.config.js`).
+- Keep commit history linear and avoid force-pushing or rewriting published history.
