@@ -9,7 +9,7 @@ import {
 /**
  * AuthContext – tracks the currently signed-in user and role.
  * Uses localStorage for persistence so refreshes keep the session.
- */ import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ */ import { jsx as _jsxDEV } from "react/jsx-runtime";
 
 const AuthContext = /*#__PURE__*/ createContext(undefined);
 

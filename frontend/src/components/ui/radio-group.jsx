@@ -3,7 +3,7 @@ import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import { Circle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+import { jsx as _jsxDEV } from "react/jsx-runtime";
 
 const RadioGroup = /*#__PURE__*/ React.forwardRef(({ className, ...props }, ref) => {
   return /*#__PURE__*/ _jsxDEV(

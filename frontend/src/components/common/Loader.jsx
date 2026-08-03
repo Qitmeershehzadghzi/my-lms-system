@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Full-page loader. */ import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+/** Full-page loader. */ import { jsx as _jsxDEV } from "react/jsx-runtime";
 export function Loader({ className }) {
   return (
     /*#__PURE__*/

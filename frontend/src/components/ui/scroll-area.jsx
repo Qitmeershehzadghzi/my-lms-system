@@ -2,7 +2,7 @@ import * as React from "react";
 import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
 
 import { cn } from "@/lib/utils";
-import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+import { jsx as _jsxDEV } from "react/jsx-runtime";
 
 const ScrollArea = /*#__PURE__*/ React.forwardRef(({ className, children, ...props }, ref) =>
   /*#__PURE__*/

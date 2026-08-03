@@ -3,7 +3,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+import { jsx as _jsxDEV } from "react/jsx-runtime";
 
 const Breadcrumb = /*#__PURE__*/ React.forwardRef(({ ...props }, ref) =>
   /*#__PURE__*/ _jsxDEV("nav", { ref: ref, "aria-label": "breadcrumb", ...props }, void 0, false),
