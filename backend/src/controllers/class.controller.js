@@ -5,10 +5,11 @@ const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
 
 const createClass = asyncHandler(async (req, res) => {
-  const { name, section, room, teacherId, teacherIds } = req.body;
+  const { name, section, level, room, teacherId, teacherIds } = req.body;
   const newClass = await Class.create({
     name,
     section,
+    level: level || section,
     room,
     teacherId: teacherId || (teacherIds && teacherIds[0]) || null,
     teacherIds: teacherIds || [],
@@ -17,18 +18,32 @@ const createClass = asyncHandler(async (req, res) => {
   return success(res, newClass, "Class created", 201);
 });
 
-// classApi.listClasses()
+// Adds the admin-panel table fields: studentCount + teacherNames
+const decorateClass = async (cls, schoolId) => {
+  const obj = cls.toJSON ? cls.toJSON() : cls;
+  const teacherIds = obj.teacherIds || [];
+  const [studentCount, teachers] = await Promise.all([
+    User.countDocuments({ schoolId, classId: obj.id, role: "student" }),
+    teacherIds.length ? User.find({ _id: { $in: teacherIds } }).select("name") : [],
+  ]);
+  obj.studentCount = studentCount;
+  obj.teacherNames = teachers.map((t) => t.name).filter(Boolean);
+  return obj;
+};
+
+// classApi.listClasses() / admin-panel classApi.getClasses()
 const getClasses = asyncHandler(async (req, res) => {
   const filter = { schoolId: req.user.schoolId };
   if (req.user.role === "teacher") filter.teacherIds = req.user.id;
   const classes = await Class.find(filter).sort({ createdAt: -1 });
-  return success(res, classes, "Classes fetched");
+  const decorated = await Promise.all(classes.map((c) => decorateClass(c, req.user.schoolId)));
+  return success(res, decorated, "Classes fetched");
 });
 
 const getClassById = asyncHandler(async (req, res) => {
   const cls = await Class.findOne({ _id: req.params.id, schoolId: req.user.schoolId });
   if (!cls) throw new ApiError(404, "Class not found");
-  return success(res, cls, "Class fetched");
+  return success(res, await decorateClass(cls, req.user.schoolId), "Class fetched");
 });
 
 // classApi.classesForTeacher(teacherId)

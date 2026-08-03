@@ -1,19 +1,37 @@
 /**
  * Parent API — parent profiles and their linked children.
- * Mock data today; endpoints will live under `${API_BASE_URL}/parents`.
  */
-import { apiPath, ok } from "./apiClient";
-import { parents, students } from "@/utils/mockData";
+import { apiFetch } from "./apiClient";
 
-const PARENTS_BASE = apiPath("/parents");
+export async function listParents() {
+  return apiFetch("/parents");
+}
 
 export async function getParent(id) {
-  return ok(parents.find((p) => p.id === id) ?? null);
+  return apiFetch(`/parents/${id}`);
 }
 
 /** All students linked to a parent (a parent may have multiple children). */
 export async function childrenOf(parentId) {
-  const parent = parents.find((p) => p.id === parentId);
-  const ids = parent?.childIds ?? [];
-  return ok(students.filter((s) => ids.includes(s.id)));
+  return apiFetch(`/parents/${parentId}/children`);
+}
+
+export async function createParent(data) {
+  return apiFetch("/parents", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateParent(id, data) {
+  return apiFetch(`/parents/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteParent(id) {
+  return apiFetch(`/parents/${id}`, {
+    method: "DELETE",
+  });
 }

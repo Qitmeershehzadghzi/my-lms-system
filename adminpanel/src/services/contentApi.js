@@ -1,53 +1,37 @@
-/** Content library resource — notes/papers/books with approval workflow. */
-import { apiPath, ok } from "./apiClient";
-const CONTENT_BASE = apiPath("/content");
-import { classes, contentFiles, activity, nextId } from "@/utils/seedData";
-const decorate = (f) => ({
-  ...f,
-  className: classes.find((c) => c.id === f.classId)?.name ?? "—",
-});
+import { apiFetch } from "./apiClient";
+
 export const contentApi = {
   async getContent(filters) {
-    let list = contentFiles.map(decorate);
-    if (filters?.classId && filters.classId !== "all")
-      list = list.filter((f) => f.classId === filters.classId);
-    if (filters?.type && filters.type !== "all") list = list.filter((f) => f.type === filters.type);
-    if (filters?.approval && filters.approval !== "all")
-      list = list.filter((f) => f.approval === filters.approval);
-    if (filters?.search) {
-      const q = filters.search.toLowerCase();
-      list = list.filter((f) => f.title.toLowerCase().includes(q));
-    }
-    list.sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : -1));
-    return ok(list, "Content loaded");
+    const params = new URLSearchParams();
+    if (filters?.classId && filters.classId !== "all") params.append("classId", filters.classId);
+    if (filters?.type && filters.type !== "all") params.append("type", filters.type);
+    if (filters?.approval && filters.approval !== "all") params.append("approval", filters.approval);
+    if (filters?.search) params.append("search", filters.search);
+    const query = params.toString();
+    return apiFetch(`/content${query ? `?${query}` : ""}`);
   },
   async createContent(payload) {
-    const record = {
-      ...payload,
-      id: nextId("f"),
-      uploadedAt: new Date().toISOString(),
-    };
-    contentFiles.unshift(record);
-    activity.unshift({
-      id: `ac${Date.now()}`,
-      kind: "upload",
-      message: `New content added: "${record.title}"`,
-      at: record.uploadedAt,
+    return apiFetch("/content", {
+      method: "POST",
+      body: JSON.stringify(payload),
     });
-    return ok(record, "Content added");
   },
   async updateContent(id, patch) {
-    const idx = contentFiles.findIndex((f) => f.id === id);
-    if (idx === -1) return ok(null, "File not found");
-    contentFiles[idx] = { ...contentFiles[idx], ...patch };
-    return ok(contentFiles[idx], "Content updated");
+    return apiFetch(`/content/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(patch),
+    });
   },
   async setApproval(id, approval) {
-    return contentApi.updateContent(id, { approval });
+    return apiFetch(`/content/${id}/approval`, {
+      method: "PUT",
+      body: JSON.stringify({ approval }),
+    });
   },
   async deleteContent(id) {
-    const idx = contentFiles.findIndex((f) => f.id === id);
-    if (idx > -1) contentFiles.splice(idx, 1);
-    return ok(id, "Content deleted");
+    return apiFetch(`/content/${id}`, {
+      method: "DELETE",
+    });
   },
 };
+

@@ -1,21 +1,37 @@
 /**
  * Teacher API — teacher profiles and lookups.
- * Mock data today; endpoints will live under `${API_BASE_URL}/teachers`.
  */
-import { apiPath, ok } from "./apiClient";
-import { teachers } from "@/utils/mockData";
-
-const TEACHERS_BASE = apiPath("/teachers");
+import { apiFetch } from "./apiClient";
 
 export async function listTeachers() {
-  return ok(teachers);
+  return apiFetch("/teachers");
 }
 
 export async function getTeacher(id) {
-  return ok(teachers.find((t) => t.id === id) ?? null);
+  return apiFetch(`/teachers/${id}`);
 }
 
-/** Teachers who teach the given class (derived from the timetable). */
+/** Teachers who teach the given class. */
 export async function teachersForClass(classId) {
-  return ok(teachers.filter((t) => t.classIds.includes(classId)));
+  return apiFetch(`/teachers/for-class/${classId}`);
+}
+
+export async function createTeacher(data) {
+  return apiFetch("/teachers", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateTeacher(id, data) {
+  return apiFetch(`/teachers/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteTeacher(id) {
+  return apiFetch(`/teachers/${id}`, {
+    method: "DELETE",
+  });
 }

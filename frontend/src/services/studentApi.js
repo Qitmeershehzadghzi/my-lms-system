@@ -1,20 +1,36 @@
 /**
  * Student API — student profile and roster lookups.
- * Mock data today; endpoints will live under `${API_BASE_URL}/students`.
  */
-import { apiPath, ok } from "./apiClient";
-
-const STUDENTS_BASE = apiPath("/students");
-import { students } from "@/utils/mockData";
+import { apiFetch } from "./apiClient";
 
 export async function listStudents() {
-  return ok(students);
+  return apiFetch("/students");
 }
 
 export async function getStudent(id) {
-  return ok(students.find((s) => s.id === id) ?? null);
+  return apiFetch(`/students/${id}`);
 }
 
 export async function studentsInClass(classId) {
-  return ok(students.filter((s) => s.classId === classId));
+  return apiFetch(`/students/in-class/${classId}`);
+}
+
+export async function createStudent(data) {
+  return apiFetch("/students", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateStudent(id, data) {
+  return apiFetch(`/students/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteStudent(id) {
+  return apiFetch(`/students/${id}`, {
+    method: "DELETE",
+  });
 }

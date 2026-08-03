@@ -1,16 +1,22 @@
 const mongoose = require("mongoose");
 const idTransformPlugin = require("../utils/idTransformPlugin");
 
-// Matches contentApi.js: { id, title, type, url, uploadedBy, classId, uploadedAt }
+// Matches contentApi.js: { id, title, type, url, uploadedBy, classId, uploadedAt, approval, sizeKb }
 const contentSchema = new mongoose.Schema(
   {
     schoolId: { type: mongoose.Schema.Types.ObjectId, ref: "School", required: true },
     classId: { type: mongoose.Schema.Types.ObjectId, ref: "Class", required: true },
     title: { type: String, required: true, trim: true },
-    type: { type: String, enum: ["note", "paper", "book"], required: true },
-    url: { type: String, required: true }, // Cloudinary file URL
+    type: { type: String, enum: ["notes", "paper", "book"], required: true },
+    url: { type: String, default: "" }, // Cloudinary file URL (or blank for metadata-only adds)
     uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    isApproved: { type: Boolean, default: true }, // admin-panel approval workflow
+    uploadedByName: { type: String, trim: true, default: "" }, // display name for admin table
+    approval: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending", // admin-panel tri-state approval workflow
+    },
+    sizeKb: { type: Number, default: 0 }, // admin-panel file-size column
   },
   { timestamps: true }
 );

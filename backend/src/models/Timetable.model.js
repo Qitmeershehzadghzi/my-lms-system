@@ -12,8 +12,9 @@ const timetableSchema = new mongoose.Schema(
       enum: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
       required: true,
     },
-    start: { type: String, required: true }, // "09:00"
-    end: { type: String, required: true }, // "09:45"
+    period: { type: Number, default: null }, // admin-panel period grid (1-7)
+    start: { type: String, default: "" }, // "09:00" — derived from period for admin-created slots
+    end: { type: String, default: "" }, // "09:45"
     subject: { type: String, required: true, trim: true },
     room: { type: String, trim: true },
   },

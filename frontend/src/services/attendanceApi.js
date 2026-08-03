@@ -1,31 +1,22 @@
 /**
  * Attendance API — records, history, and batch marking.
- * Mock data today; endpoints will live under `${API_BASE_URL}/attendance`.
  */
-import { apiPath, ok } from "./apiClient";
-
-const ATTENDANCE_BASE = apiPath("/attendance");
-import { attendance } from "@/utils/mockData";
+import { apiFetch } from "./apiClient";
 
 export async function forUser(userId) {
-  return ok(attendance.filter((a) => a.userId === userId));
+  return apiFetch(`/attendance/for-user/${userId}`);
 }
 
 export async function forClassOnDate(classId, date) {
-  return ok(attendance.filter((a) => a.classId === classId && a.date === date));
+  return apiFetch(`/attendance/for-class-on-date?classId=${classId}&date=${date}`);
 }
 
-/** Persist a mark-attendance batch (mock — mutates the in-memory array). */
+/** Persist a mark-attendance batch. */
 export async function markBatch(entries) {
-  entries.forEach((e) => {
-    const idx = attendance.findIndex(
-      (a) => a.userId === e.userId && a.date === e.date && a.classId === e.classId,
-    );
-    const rec = { id: `${e.userId}-${e.date}`, ...e };
-    if (idx >= 0) attendance[idx] = rec;
-    else attendance.push(rec);
+  return apiFetch("/attendance/mark-batch", {
+    method: "POST",
+    body: JSON.stringify(entries),
   });
-  return ok(entries.length, `${entries.length} records saved`);
 }
 
 /** Simple summary stats for dashboards. */

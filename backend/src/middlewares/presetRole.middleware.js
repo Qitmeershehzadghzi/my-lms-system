@@ -5,4 +5,12 @@ const presetRole = (role) => (req, res, next) => {
   next();
 };
 
-module.exports = { presetRole };
+// Same idea for mutation payloads — pins req.body.role so POST /students, /teachers
+// and /parents can reuse the shared createUser controller even though the admin-panel
+// forms never send a `role` field themselves.
+const presetBodyRole = (role) => (req, res, next) => {
+  req.body = { ...req.body, role };
+  next();
+};
+
+module.exports = { presetRole, presetBodyRole };
