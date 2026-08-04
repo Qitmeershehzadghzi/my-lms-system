@@ -8,7 +8,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useFetch } from "@/hooks/useFetch";
 import { forClass } from "@/services/timetableApi";
 import { getClass } from "@/services/classApi";
-import { teachers } from "@/utils/mockData";
 
 /** Student weekly timetable — day tabs with periods per day. */
 export default function Timetable() {
@@ -21,7 +20,7 @@ export default function Timetable() {
   if (loading) return <Loader />;
 
   const dayRows = (rows ?? []).filter((r) => r.day === day);
-  const teacherName = (id) => teachers.find((t) => t.id === id)?.name ?? "";
+
 
   return (
     <div className="space-y-6">
@@ -52,7 +51,7 @@ export default function Timetable() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{slot.subject}</div>
                       <div className="truncate text-xs text-muted-foreground">
-                        {teacherName(slot.teacherId)}
+                        Teacher assigned
                       </div>
                     </div>
                     <Badge variant="teal">{slot.room}</Badge>

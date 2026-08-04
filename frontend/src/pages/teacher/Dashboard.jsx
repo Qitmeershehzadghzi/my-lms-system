@@ -9,7 +9,6 @@ import { useFetch } from "@/hooks/useFetch";
 import { classesForTeacher } from "@/services/classApi";
 import { todayForTeacher } from "@/services/timetableApi";
 import { pendingCountFor } from "@/services/homeworkApi";
-import { attendance, students } from "@/utils/mockData";
 
 /** Teacher dashboard — assigned classes, today's schedule and quick stats. */
 export default function TeacherDashboard() {
@@ -21,18 +20,10 @@ export default function TeacherDashboard() {
 
   const summary = useMemo(() => {
     const cls = myClasses ?? [];
-    const totalStudents = cls.reduce((sum, c) => sum + c.studentIds.length, 0);
-    const rows = cls.map((c) => {
-      const roster = students.filter((s) => c.studentIds.includes(s.id));
-      const recs = attendance.filter((a) => a.date === todayStr && c.studentIds.includes(a.userId));
-      return {
-        name: c.name,
-        present: recs.filter((r) => r.status === "present").length,
-        late: recs.filter((r) => r.status === "late").length,
-        absent: recs.filter((r) => r.status === "absent").length,
-        total: roster.length,
-      };
-    });
+    const totalStudents = cls.reduce((sum, c) => sum + (c.studentCount ?? c.studentIds?.length ?? 0), 0);
+    const rows = cls.map((c) => ({
+      name: c.name, present: 0, late: 0, absent: 0, total: c.studentCount ?? c.studentIds?.length ?? 0,
+    }));
     return { totalStudents, rows };
   }, [myClasses, todayStr]);
 

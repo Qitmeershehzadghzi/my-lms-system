@@ -7,7 +7,6 @@ import { Tabs } from "@/components/common/Tabs";
 import { useAuth } from "@/context/AuthContext";
 import { useFetch } from "@/hooks/useFetch";
 import { forTeacher } from "@/services/timetableApi";
-import { classes } from "@/utils/mockData";
 
 /** Teacher weekly timetable — day tabs with the periods they teach. */
 export default function Timetable() {
@@ -19,7 +18,7 @@ export default function Timetable() {
   if (loading) return <Loader />;
 
   const dayRows = (rows ?? []).filter((r) => r.day === day);
-  const className = (id) => classes.find((c) => c.id === id)?.name ?? id.toUpperCase();
+  const className = (id) => id ? `Class ${String(id).slice(-6)}` : "Class";
 
   return (
     <div className="space-y-6">

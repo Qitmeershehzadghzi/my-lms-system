@@ -8,7 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useFetch } from "@/hooks/useFetch";
 import { classesForTeacher } from "@/services/classApi";
 import { listExams, forClass, saveMarks } from "@/services/examApi";
-import { students } from "@/utils/mockData";
+import { studentsInClass } from "@/services/studentApi";
 import { gradeForPercentage } from "@/utils/constants";
 
 /** Teacher marks entry — pick exam + class, edit marks per subject, save. */
@@ -17,6 +17,7 @@ export default function EnterMarks() {
   const { data: classes, loading } = useFetch(() => classesForTeacher(user.id), [user?.id]);
   const { data: exams } = useFetch(() => listExams(), []);
   const [examId, setExamId] = useState("");
+  const { data: roster = [] } = useFetch(() => classId ? studentsInClass(classId) : Promise.resolve({ success: true, data: [] }), [classId]);
   const [classId, setClassId] = useState("");
   const [marks, setMarks] = useState({});
   const [saving, setSaving] = useState(false);
@@ -34,10 +35,6 @@ export default function EnterMarks() {
     setLoaded(true);
   };
 
-  const roster = useMemo(
-    () => (classId ? students.filter((s) => s.classId === classId) : []),
-    [classId],
-  );
   // Subjects the teacher grades in this class (their own subject).
   const subjectList = useMemo(
     () => (classId ? [user?.subject].filter(Boolean) : []),

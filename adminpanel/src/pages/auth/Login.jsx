@@ -3,7 +3,7 @@
  * Any credentials are accepted; the selected role shapes the session.
  */
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Loader2, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -85,9 +85,7 @@ export function Login() {
           </div>
 
           <h1 className="font-display text-3xl font-semibold">Admin Login</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Demo mode — pick a role, then any email and password will sign you in.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Use your school administrator account to continue.</p>
 
           {/* Role selector */}
           <div className="mt-6 grid gap-2">
@@ -159,6 +157,7 @@ export function Login() {
               Sign in to dashboard
             </Button>
           </form>
+          <p className="mt-5 text-center text-sm text-muted-foreground">New school? <Link to="/register-school" className="font-medium text-primary hover:underline">Create your workspace</Link></p>
         </div>
       </div>
     </div>

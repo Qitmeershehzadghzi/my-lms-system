@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { useAuth } from "@/context/AuthContext";
 import { useFetch } from "@/hooks/useFetch";
 import { classesForTeacher } from "@/services/classApi";
-import { students } from "@/utils/mockData";
+import { studentsInClass } from "@/services/studentApi";
 import { initials } from "@/utils/formatters";
 
 /** Teacher classes — class cards with a student roster modal per class. */
@@ -16,11 +16,12 @@ export default function MyClasses() {
   const { user } = useAuth();
   const { data: classes, loading } = useFetch(() => classesForTeacher(user.id), [user?.id]);
   const [openId, setOpenId] = useState(null);
+  const { data: roster = [] } = useFetch(() => openId ? studentsInClass(openId) : Promise.resolve({ success: true, data: [] }), [openId]);
 
   if (loading) return <Loader />;
 
   const openClass = (classes ?? []).find((c) => c.id === openId) ?? null;
-  const roster = openClass ? students.filter((s) => openClass.studentIds.includes(s.id)) : [];
+
 
   return (
     <div className="space-y-6">
@@ -42,7 +43,7 @@ export default function MyClasses() {
                 <div className="mt-1 font-display text-lg font-semibold">{c.name}</div>
                 <div className="mt-4 flex w-full items-center justify-between">
                   <Badge variant="default">
-                    <Users className="h-3 w-3" /> {c.studentIds.length} students
+                    <Users className="h-3 w-3" /> {c.studentCount ?? c.studentIds?.length ?? 0} students
                   </Badge>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 </div>

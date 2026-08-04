@@ -151,6 +151,10 @@ const getUserById = asyncHandler(async (req, res) => {
 
 const updateUser = asyncHandler(async (req, res) => {
   const patch = { ...req.body };
+  // Route-specific role is authoritative. A generic update must not escalate a user
+  // or move it outside the requesting school.
+  delete patch.role;
+  delete patch.schoolId;
   // Admin-panel teacher form uses `employeeNo`; DB stores `employeeId`
   if (patch.employeeNo !== undefined) {
     patch.employeeId = patch.employeeNo;
@@ -158,12 +162,13 @@ const updateUser = asyncHandler(async (req, res) => {
   }
   // Keep `isActive` in sync with the admin-panel `status` toggle (login checks isActive)
   if (patch.status !== undefined) patch.isActive = patch.status === "active";
-  const user = await User.findOneAndUpdate(
-    { _id: req.params.id, schoolId: req.user.schoolId },
-    patch,
-    { new: true }
-  );
+  const user = await User.findOne({ _id: req.params.id, schoolId: req.user.schoolId }).select("+password");
   if (!user) throw new ApiError(404, "User not found");
+  if (patch.password !== undefined && (typeof patch.password !== "string" || patch.password.length < 8)) {
+    throw new ApiError(400, "Password must be at least 8 characters long");
+  }
+  Object.assign(user, patch);
+  await user.save(); // preserves password hashing when an admin resets a password
 
   // Keep class assignments in sync for teachers
   if (user.role === "teacher" && Array.isArray(patch.classIds) && patch.classIds.length) {

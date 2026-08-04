@@ -6,6 +6,17 @@ const STORAGE_KEY = "school.admin.session";
 const TOKEN_KEY = "lms.auth.token";
 
 export const authApi = {
+  async registerSchool(payload) {
+    const res = await apiFetch(`${AUTH_BASE}/register-school`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (res.success && res.data && typeof window !== "undefined") {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(res.data.user));
+      localStorage.setItem(TOKEN_KEY, res.data.accessToken);
+    }
+    return res;
+  },
   async login(email, password, role = "Super Admin") {
     const res = await apiFetch(`${AUTH_BASE}/login`, {
       method: "POST",

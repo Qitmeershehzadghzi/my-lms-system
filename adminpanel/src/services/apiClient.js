@@ -1,7 +1,7 @@
 /**
  * Shared API client for the admin panel.
  */
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5000/api";
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "https://my-lms-backend-psi.vercel.app/api";
 
 /** Builds a fully-qualified API path from the configured base URL. */
 export function apiPath(path) {
@@ -16,6 +16,9 @@ export async function apiFetch(path, options = {}) {
     "Content-Type": "application/json",
     ...options.headers,
   };
+  if (headers["Content-Type"] === null) {
+    delete headers["Content-Type"];
+  }
 
   if (typeof window !== "undefined") {
     try {
@@ -41,11 +44,4 @@ export async function apiFetch(path, options = {}) {
   }
 
   return data;
-}
-
-/** Legacy mock helper, keep for now until all services migrate */
-export const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
-export async function ok(data, message = "OK", ms) {
-  await delay(ms);
-  return { success: true, data, message };
 }

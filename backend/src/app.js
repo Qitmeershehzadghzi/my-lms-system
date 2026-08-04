@@ -28,8 +28,10 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many attempts, please try again later" },
 });
 app.use("/api/auth/login", authLimiter);
+app.use("/api/auth/register-school", rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: { success: false, message: "Too many signup attempts, please try again later" } }));
 
 app.get("/health", (req, res) => res.json({ success: true, message: "API is running" }));
+app.get("/", (req, res) => res.json({ success: true, message: "LMS API is running", health: "/health", api: "/api" }));
 
 app.use("/api", routes);
 
