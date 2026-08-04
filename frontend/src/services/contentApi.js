@@ -11,10 +11,16 @@ export async function forTeacher(teacherId) {
   return apiFetch(`/content/for-teacher/${teacherId}`);
 }
 
-export async function upload(file) {
+export async function upload(data) {
+  const fd = new FormData();
+  if (data.file) fd.append("file", data.file);
+  if (data.title) fd.append("title", data.title);
+  if (data.type) fd.append("type", data.type);
+  if (data.classId) fd.append("classId", data.classId);
+
   return apiFetch("/content", {
     method: "POST",
-    body: JSON.stringify(file),
+    body: fd,
   });
 }
 

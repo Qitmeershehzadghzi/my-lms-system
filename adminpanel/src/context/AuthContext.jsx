@@ -17,13 +17,18 @@ export function AuthProvider({ children }) {
     setAdmin(res.data);
     return res.data;
   }, []);
-  const logout = useCallback(async () => {
+  const registerSchool = useCallback(async (payload) => {
+    const res = await authApi.registerSchool(payload);
+    const admin = res.success ? res.data?.user ?? null : null;
+    setAdmin(admin);
+    return res;
+  }, []);  const logout = useCallback(async () => {
     await authApi.logout();
     setAdmin(null);
   }, []);
   const value = useMemo(
-    () => ({ admin, isAuthenticated: !!admin, ready, login, logout }),
-    [admin, ready, login, logout],
+    () => ({ admin, isAuthenticated: !!admin, ready, login, registerSchool, logout }),
+    [admin, ready, login, registerSchool, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

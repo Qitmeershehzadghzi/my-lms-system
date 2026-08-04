@@ -7,6 +7,7 @@ import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 
 import { Login } from "@/pages/auth/Login";
+import { RegisterSchool } from "@/pages/auth/RegisterSchool";
 import { Dashboard } from "@/pages/Dashboard";
 import { ManageClasses } from "@/pages/ManageClasses";
 import { ManageContent } from "@/pages/ManageContent";
@@ -83,6 +84,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<IndexRedirect />} />
+      <Route path="/register-school" element={<PageTitle title={`Create school workspace — ${APP_NAME}`}><RegisterSchool /></PageTitle>} />
       <Route path="/login" element={
         <PageTitle title={`Login — ${APP_NAME}`}>
           <Login />

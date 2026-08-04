@@ -11,15 +11,19 @@ export const contentApi = {
     return apiFetch(`/content${query ? `?${query}` : ""}`);
   },
   async createContent(payload) {
+    const isFormData = payload instanceof FormData;
     return apiFetch("/content", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: isFormData ? payload : JSON.stringify(payload),
+      ...(isFormData ? { headers: { "Content-Type": null } } : {}),
     });
   },
   async updateContent(id, patch) {
+    const isFormData = patch instanceof FormData;
     return apiFetch(`/content/${id}`, {
       method: "PUT",
-      body: JSON.stringify(patch),
+      body: isFormData ? patch : JSON.stringify(patch),
+      ...(isFormData ? { headers: { "Content-Type": null } } : {}),
     });
   },
   async setApproval(id, approval) {

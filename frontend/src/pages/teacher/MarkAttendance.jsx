@@ -8,7 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useFetch } from "@/hooks/useFetch";
 import { classesForTeacher } from "@/services/classApi";
 import { markBatch } from "@/services/attendanceApi";
-import { students } from "@/utils/mockData";
+import { studentsInClass } from "@/services/studentApi";
 import { initials } from "@/utils/formatters";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +17,7 @@ export default function MarkAttendance() {
   const { user } = useAuth();
   const { data: classes, loading } = useFetch(() => classesForTeacher(user.id), [user?.id]);
   const [classId, setClassId] = useState("");
+  const { data: classStudents = [] } = useFetch(() => classId ? studentsInClass(classId) : Promise.resolve({ success: true, data: [] }), [classId]);
   const [query, setQuery] = useState("");
   const [marks, setMarks] = useState({});
   const [saving, setSaving] = useState(false);
@@ -25,14 +26,13 @@ export default function MarkAttendance() {
   const roster = useMemo(() => {
     const klass = (classes ?? []).find((c) => c.id === classId);
     if (!klass) return [];
-    return students
-      .filter((s) => klass.studentIds.includes(s.id))
+    return classStudents
       .filter(
         (s) =>
           s.name.toLowerCase().includes(query.toLowerCase()) ||
           s.rollNo.toLowerCase().includes(query.toLowerCase()),
       );
-  }, [classes, classId, query]);
+  }, [classStudents, classId, query]);
 
   const setStatus = (id, status) => setMarks((m) => ({ ...m, [id]: status }));
 

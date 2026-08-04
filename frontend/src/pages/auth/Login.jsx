@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { GraduationCap, Users, Presentation, Sparkles } from "lucide-react";
+import { GraduationCap, Users, Presentation } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
 import { useAuth } from "@/context/AuthContext";
 import { INSTITUTE } from "@/utils/constants";
-import { demoAccounts } from "@/utils/mockData";
 import { cn } from "@/lib/utils";
 
 const ROLE_META = {
@@ -14,19 +13,18 @@ const ROLE_META = {
   parent: { icon: Users, tagline: "Follow your child's progress" },
 };
 
-/** Single login page with a role switcher (mock auth for the demo). */
+/** Login page for existing student, teacher and parent accounts. */
 export default function Login() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const [role, setRole] = useState("student");
-  const [email, setEmail] = useState(demoAccounts.student.email);
-  const [password, setPassword] = useState(demoAccounts.student.password);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
   const switchRole = (r) => {
     setRole(r);
-    setEmail(demoAccounts[r].email);
-    setPassword(demoAccounts[r].password);
+    setPassword("");
   };
 
   const submit = async (e) => {
@@ -124,23 +122,6 @@ export default function Login() {
             >
               {busy ? "Signing in..." : "Sign in"}
             </button>
-
-            <div className="rounded-lg border border-dashed border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-              <div className="mb-1 flex items-center gap-1.5 font-semibold text-foreground">
-                <Sparkles className="h-3.5 w-3.5 text-teal" /> Demo account
-              </div>
-              <div className="flex items-center gap-1">
-                <span>Role:</span>
-                <span className="font-medium capitalize text-foreground">{role}</span>
-              </div>
-              <div>
-                Email: <span className="font-mono">{demoAccounts[role].email}</span>
-              </div>
-              <div>
-                Password: <span className="font-mono">{demoAccounts[role].password}</span>
-              </div>
-              <div className="mt-2 text-[11px]">{ROLE_META[role].tagline}</div>
-            </div>
           </form>
         </div>
       </div>
