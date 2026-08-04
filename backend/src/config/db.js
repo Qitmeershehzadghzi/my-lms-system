@@ -1,24 +1,21 @@
 const mongoose = require("mongoose");
 
-const connectDB = async () => {
-  try {
-    const mongoUri = process.env.MONGO_URI;
-    
-    // Mask password in URI for logging
-    if (mongoUri) {
-      const maskedUri = mongoUri.replace(/\/\/(.*):(.*)@/, "//***:***@");
-      console.log(`Connecting to MongoDB with URI: ${maskedUri}`);
-    } else {
-      console.log("MONGO_URI is undefined");
-    }
+let connectionPromise;
 
-    const conn = await mongoose.connect(mongoUri);
-    console.log(`MongoDB connected: ${conn.connection.host}`);
-  } catch (error) {
-    console.error(`MongoDB connection failed: ${error.message}`);
-    console.error(error); // Log the full error for more context
-    process.exit(1);
+/**
+ * Connect once per running process. On Vercel this connection is reused while
+ * the serverless function stays warm; locally it is shared by the API server.
+ */
+async function connectDB() {
+  if (mongoose.connection.readyState === 1) return mongoose.connection;
+  if (!process.env.MONGO_URI) throw new Error("MONGO_URI is not configured");
+  if (!connectionPromise) {
+    connectionPromise = mongoose.connect(process.env.MONGO_URI, {
+      serverSelectionTimeoutMS: 8000,
+      connectTimeoutMS: 8000,
+    }).catch((error) => { connectionPromise = null; throw error; });
   }
-};
+  return connectionPromise;
+}
 
 module.exports = connectDB;

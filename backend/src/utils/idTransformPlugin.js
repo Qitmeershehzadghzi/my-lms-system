@@ -1,16 +1,4 @@
-// Applied to every schema so JSON output uses `id` (string) instead of `_id`,
-// matching the exact shape the frontend/admin-panel mock API layer expects.
-const idTransformPlugin = (schema) => {
-  schema.set("toJSON", {
-    virtuals: true,
-    versionKey: false,
-    transform: (doc, ret) => {
-      ret.id = ret._id.toString();
-      delete ret._id;
-      return ret;
-    },
-  });
-  schema.set("toObject", { virtuals: true });
+/** Adds a stable `id` field and hides MongoDB internals from API responses. */
+module.exports = function idTransformPlugin(schema) {
+  schema.set("toJSON", { virtuals: true, versionKey: false, transform: (_, value) => { value.id = String(value._id); delete value._id; return value; } });
 };
-
-module.exports = idTransformPlugin;
