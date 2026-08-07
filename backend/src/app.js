@@ -4,37 +4,73 @@ const helmet = require("helmet");
 const morgan = require("morgan");
 const rateLimit = require("express-rate-limit");
 
+const env = require("./config/env");
 const routes = require("./routes/index");
 const notFound = require("./middlewares/notFound.middleware");
 const errorHandler = require("./middlewares/error.middleware");
 
 const app = express();
 
+/* ------------------------------------------------------------------ */
+/*  Global middleware                                                  */
+/* ------------------------------------------------------------------ */
+
+// Security headers (HSTS, X-Frame-Options, CSP, etc.)
 app.use(helmet());
 
-const allowedOrigins = [process.env.CORS_ORIGIN_FRONTEND, process.env.CORS_ORIGIN_ADMIN].filter(Boolean);
-app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : "*" }));
+// CORS — origins from env (falls back to "*" for local development).
+// NOTE: passing ["*"] (an array) silently drops the Access-Control-Allow-Origin
+// header in the cors package, so "*" must be passed as the boolean `true`
+// (reflect any origin) — verified against a live preflight.
+app.use(cors({ origin: env.corsOrigins.includes("*") ? true : env.corsOrigins }));
 
+// Parse JSON + urlencoded request bodies.
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-if (process.env.NODE_ENV === "development") {
+// Request logging (development only).
+if (env.nodeEnv === "development") {
   app.use(morgan("dev"));
 }
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  message: { success: false, message: "Too many attempts, please try again later" },
-});
-app.use("/api/auth/login", authLimiter);
-app.use("/api/auth/register-school", rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: { success: false, message: "Too many signup attempts, please try again later" } }));
+/* ------------------------------------------------------------------ */
+/*  Rate limiting                                                      */
+/* ------------------------------------------------------------------ */
 
+// Prevents brute-force login attempts: max 20 tries per IP per 15 minutes.
+// The limit is configurable so the smoke test (which performs many logins in
+// one run) can raise it without touching production defaults.
+const limiterFor = (fallback) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: Number(process.env.AUTH_RATE_LIMIT) || fallback,
+    message: { success: false, data: null, message: "Too many attempts, please try again later" },
+  });
+
+app.use("/api/auth/login", limiterFor(20));
+app.use("/api/auth/register", limiterFor(20));
+// OTP endpoints are public — rate-limited to prevent brute force / OTP spam.
+app.use("/api/auth/verify-otp", limiterFor(20));
+app.use("/api/auth/resend-otp", limiterFor(20));
+// Password recovery + token rotation are public — brute-force protected.
+app.use("/api/auth/forgot-password", limiterFor(20));
+app.use("/api/auth/reset-password", limiterFor(20));
+app.use("/api/auth/refresh", limiterFor(60)); // token-rotating SPAs refresh often
+// Public QR-gate scans — rate-limited to stop scanner abuse.
+app.use("/api/public", limiterFor(120));
+
+/* ------------------------------------------------------------------ */
+/*  Routes                                                             */
+/* ------------------------------------------------------------------ */
+
+// Health check — used by load balancers / uptime monitors.
 app.get("/health", (req, res) => res.json({ success: true, message: "API is running" }));
-app.get("/", (req, res) => res.json({ success: true, message: "LMS API is running", health: "/health", api: "/api" }));
 
 app.use("/api", routes);
 
+/* ------------------------------------------------------------------ */
+/*  404 handler + centralized error handler (must be registered last)  */
+/* ------------------------------------------------------------------ */
 app.use(notFound);
 app.use(errorHandler);
 

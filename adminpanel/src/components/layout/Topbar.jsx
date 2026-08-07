@@ -13,7 +13,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
+import { ROLES } from "@/utils/constants";
 import { initials } from "@/utils/formatters";
+
+/** Display label for a JWT role (lowercase) — falls back to Title Case. */
+const roleLabel = (role) =>
+  ROLES[role?.toLowerCase()]?.label ??
+  (role
+    ? role
+        .split(/[\s_-]+/)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ")
+    : "");
 export function Topbar() {
   const { admin, logout } = useAuth();
   const navigate = useNavigate();
@@ -27,7 +38,10 @@ export function Topbar() {
       <div className="flex items-center gap-3">
         <SidebarTrigger />
         <div className="hidden sm:block">
-          <p className="text-sm font-medium">School Admin Panel</p>
+          <p className="text-sm font-medium">
+            {admin?.school?.name || admin?.schoolName || "School Admin Panel"}
+            {admin?.campus?.name ? ` · ${admin.campus.name}` : ""}
+          </p>
           <p className="text-xs text-muted-foreground">
             {new Date().toLocaleDateString("en-GB", {
               weekday: "long",
@@ -47,7 +61,10 @@ export function Topbar() {
             </span>
             <span className="hidden text-left leading-tight sm:block">
               <span className="block text-sm font-medium">{admin?.name ?? "Admin"}</span>
-              <span className="block text-xs text-muted-foreground">{admin?.role}</span>
+              <span className="block text-xs text-muted-foreground">
+                {roleLabel(admin?.role)}
+                {admin?.campus?.name ? ` (${admin.campus.name})` : ""}
+              </span>
             </span>
           </Button>
         </DropdownMenuTrigger>

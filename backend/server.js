@@ -1,12 +1,25 @@
-require("dotenv").config();
 const app = require("./src/app");
+const http = require("http");
 const connectDB = require("./src/config/db");
-const dns = require("dns");
-dns.setServers(["8.8.8.8","0.0.0.0"]);
-const PORT = process.env.PORT || 5000;
+const env = require("./src/config/env");
+const logger = require("./src/utils/logger");
 
-connectDB().then(() => {
-  app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+const startServer = async () => {
+  await connectDB();
+
+  const server = http.createServer(app);
+
+  server.listen(env.port, () => {
+    logger.info(`Server running on port ${env.port} in ${env.nodeEnv} mode`);
   });
-});
+
+  // Graceful shutdown.
+  const shutdown = () => {
+    logger.info("Shutting down…");
+    server.close(() => process.exit(0));
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+};
+
+startServer();

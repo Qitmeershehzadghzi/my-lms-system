@@ -1,41 +1,89 @@
-/** ManageParents — parent directory with child links and CRUD. */
+/** ManageParents — parent directory with child links, CRUD and backend ID cards. */
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { IdCard as IdCardIcon, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { IdCardDialog } from "@/components/common/IdCardDialog";
 import { DataTable } from "@/components/common/DataTable";
 import { ParentFormDialog } from "@/components/parents/ParentFormDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useFetch } from "@/hooks/useFetch";
 import { parentApi } from "@/services/parentApi";
-import { classApi } from "@/services/classApi";
+import { idCardApi } from "@/services/idCardApi";
+
+/** Maps a backend parentRow into the display shape the UI uses. */
+function toRow(p) {
+  return {
+    ...p,
+    children: (p.children ?? []).map((c) => ({
+      ...c,
+      className: "—", // class names module pending on backend
+    })),
+    status: p.isActive ? "active" : "inactive",
+  };
+}
+
+function toCardView(card) {
+  return {
+    id: card.cardId,
+    name: card.name,
+    subtitle: card.occupation || "",
+    meta: `${card.grNumber ?? ""} · ${card.campus?.name ?? ""}`.replace(/^ · | · $/, ""),
+    role: "Parent",
+    qr: card.qrCode ?? "",
+  };
+}
+
 export function ManageParents() {
   const { data: parents, loading, refetch } = useFetch(() => parentApi.getParents(), []);
-  const { data: classes } = useFetch(() => classApi.getClasses(), []);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
-  const rows = parents ?? [];
+  const [cards, setCards] = useState(null);
+
+  const rows = (parents ?? []).map(toRow);
+
+  const openCards = async (ids) => {
+    const results = await Promise.all(ids.map((id) => idCardApi.getParentCard(id)));
+    const views = results
+      .filter((r) => r.success && r.data)
+      .map((r) => toCardView(r.data));
+    if (!views.length) {
+      toast.error("Could not load ID cards from the backend");
+      return;
+    }
+    setCards(views);
+  };
+
   const handleSubmit = async (values) => {
     const res = editing
       ? await parentApi.updateParent(editing.id, values)
       : await parentApi.createParent(values);
+    if (!res.success) {
+      toast.error(res.message || "Could not save parent");
+      return;
+    }
     toast.success(res.message);
     setFormOpen(false);
     setEditing(null);
     void refetch();
   };
+
   const handleDelete = async () => {
     if (!deleting) return;
     const res = await parentApi.deleteParent(deleting.id);
+    if (!res.success) {
+      toast.error(res.message || "Could not delete parent");
+      return;
+    }
     toast.success(res.message, { description: deleting.name });
     setDeleting(null);
     void refetch();
   };
-  const classNameOf = (id) => classes?.find((c) => c.id === id)?.name ?? "—";
+
   const columns = useMemo(
     () => [
       {
@@ -46,7 +94,7 @@ export function ManageParents() {
           <div>
             <p className="font-medium">{row.name}</p>
             <p className="text-xs text-muted-foreground">
-              {row.occupation} · {row.email}
+              {row.occupation || "—"} · {row.email}
             </p>
           </div>
         ),
@@ -54,7 +102,7 @@ export function ManageParents() {
       {
         key: "phone",
         header: "Contact",
-        cell: (row) => <span className="text-sm">{row.phone}</span>,
+        cell: (row) => <span className="text-sm">{row.phone || "—"}</span>,
       },
       {
         key: "children",
@@ -65,7 +113,7 @@ export function ManageParents() {
             <div className="flex flex-wrap gap-1">
               {row.children.map((c) => (
                 <Badge key={c.id} variant="secondary" className="font-normal">
-                  {c.name} · {classNameOf(c.className)}
+                  {c.name} · {c.grNumber || "GR pending"}
                 </Badge>
               ))}
             </div>
@@ -82,9 +130,17 @@ export function ManageParents() {
       {
         key: "actions",
         header: "",
-        className: "w-24 text-right",
+        className: "w-32 text-right",
         cell: (row) => (
           <div className="flex justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="ID card"
+              onClick={() => void openCards([row.id])}
+            >
+              <IdCardIcon className="size-4" />
+            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -109,23 +165,32 @@ export function ManageParents() {
         ),
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [classes],
+    [],
   );
+
   return (
     <div>
       <PageHeader
         title="Manage Parents"
-        subtitle="Guardian records and links to their enrolled children."
+        subtitle="Guardian records, child links and backend ID cards."
         actions={
-          <Button
-            onClick={() => {
-              setEditing(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus className="size-4" /> Add parent
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              onClick={() => void openCards(rows.map((r) => r.id))}
+              disabled={!rows.length}
+            >
+              <IdCardIcon className="size-4" /> ID cards
+            </Button>
+            <Button
+              onClick={() => {
+                setEditing(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus className="size-4" /> Add parent
+            </Button>
+          </>
         }
       />
 
@@ -144,6 +209,13 @@ export function ManageParents() {
         onOpenChange={setFormOpen}
         editing={editing}
         onSubmit={handleSubmit}
+      />
+
+      <IdCardDialog
+        open={!!cards}
+        onOpenChange={(open) => !open && setCards(null)}
+        title="Parent ID cards"
+        cards={cards ?? []}
       />
 
       <ConfirmDialog

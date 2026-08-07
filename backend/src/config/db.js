@@ -1,23 +1,20 @@
 const mongoose = require("mongoose");
+const env = require("./env");
+const logger = require("../utils/logger");
 
+/**
+ * Connects to MongoDB using the URI from env.
+ */
 const connectDB = async () => {
   try {
-    const mongoUri = process.env.MONGO_URI;
-    
-    // Mask password in URI for logging
-    if (mongoUri) {
-      const maskedUri = mongoUri.replace(/\/\/(.*):(.*)@/, "//***:***@");
-      console.log(`Connecting to MongoDB with URI: ${maskedUri}`);
-    } else {
-      console.log("MONGO_URI is undefined");
-    }
-
-    const conn = await mongoose.connect(mongoUri);
-    console.log(`MongoDB connected: ${conn.connection.host}`);
+    const conn = await mongoose.connect(env.mongoUri, {
+      serverSelectionTimeoutMS: 15000,
+    });
+    logger.info(`MongoDB connected: ${conn.connection.host}`);
+    return conn;
   } catch (error) {
-    console.error(`MongoDB connection failed: ${error.message}`);
-    console.error(error); // Log the full error for more context
-    process.exit(1);
+    logger.error(`MongoDB connection failed: ${error.message}`);
+    throw error;
   }
 };
 

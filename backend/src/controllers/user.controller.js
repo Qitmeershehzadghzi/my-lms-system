@@ -1,219 +1,173 @@
 const User = require("../models/User.model");
-const Class = require("../models/Class.model");
+const School = require("../models/School");
 const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
-const { generateUniqueQrString, generateQrImage } = require("../services/qr.service");
-const { normalizeRole } = require("../utils/roleMap");
+const env = require("../config/env");
+const { publicUser, generateTemporaryPassword, generateGRNumber, resolveCampusForActor, softDeleteUser, DEFAULT_USER_PASSWORD } = require("../services/user.service");
+const { generateUniqueQrString } = require("../services/qr.service");
+const { normalizeRole } = require("../utils/normalizeRole");
+const { sendNotification } = require("../services/notification.service");
 
-// Admin-panel forms never ask for a password, so fall back to a sensible default
-// (the portal should force a password reset on first login).
-const DEFAULT_PASSWORD = "password123";
+/** Roles manageable through this controller. */
+const MANAGED_ROLES = ["admin", "principal", "teacher"];
 
-// @route POST /api/users  (admin/principal — create student/teacher/parent/staff)
+/**
+ * POST /api/users — create an admin/principal/teacher.
+ * - Only a SuperAdmin can create another Admin.
+ * - Admins/Principals create Principals & Teachers in their school.
+ */
 const createUser = asyncHandler(async (req, res) => {
-  const {
-    name,
-    email,
-    password,
-    role,
-    classId,
-    parentId,
-    subject,
-    position,
-    department,
-    phone,
-    rollNo,
-    guardian,
-    occupation,
-    employeeNo,
-    employeeId,
-    classIds,
-    status,
-  } = req.body;
-  const canonicalRole = normalizeRole(role);
+  const { name, email, password, role, campusId, subject, employeeNo, classIds, phone, department, designation } = req.body;
+  const normalizedRole = normalizeRole(role);
+  if (!normalizedRole || !MANAGED_ROLES.includes(normalizedRole)) {
+    throw new ApiError(400, `Role must be one of: ${MANAGED_ROLES.join(", ")}`);
+  }
+  if (normalizedRole === "admin" && req.user.role !== "superadmin") {
+    throw new ApiError(403, "Only the platform administrator can create admin accounts");
+  }
 
-  // Guard against `email` being absent/undefined — Mongoose would otherwise ignore
-  // the field and match an arbitrary document, producing a false 409.
-  const existing = email ? await User.findOne({ email }) : null;
-  if (existing) throw new ApiError(409, "A user with this email already exists");
+  const schoolId = req.user.role === "superadmin" ? req.body.schoolId || null : req.user.schoolId;
+  if (!schoolId) throw new ApiError(400, "schoolId is required (create the school first)");
+  const school = await School.findById(schoolId);
+  if (!school) throw new ApiError(404, "School not found");
 
-  const qrCode = generateUniqueQrString();
+  const campus = await resolveCampusForActor(req.user, campusId, {
+    forceOwn: req.user.role === "principal",
+  });
+  if ((normalizedRole === "principal" || normalizedRole === "teacher") && !campus) {
+    throw new ApiError(400, "campusId is required for principal/teacher accounts");
+  }
 
+  // 1 Principal Per Campus rule enforcement
+  if (normalizedRole === "principal" && campus) {
+    const existingPrincipal = await User.findOne({
+      schoolId: school._id,
+      campusId: campus._id,
+      role: "principal",
+      deletedAt: null,
+    });
+    if (existingPrincipal) {
+      throw new ApiError(
+        409,
+        `Campus "${campus.name}" already has a principal assigned (${existingPrincipal.name}). Only 1 principal is allowed per campus.`
+      );
+    }
+  }
+
+  // Plan: default password for every user is "123" (configurable via env).
+  const tempPassword = password || DEFAULT_USER_PASSWORD;
   const user = await User.create({
     name,
     email,
-    password: password || DEFAULT_PASSWORD,
-    role: canonicalRole,
-    schoolId: req.user.schoolId,
-    classId: canonicalRole === "student" ? classId : undefined,
-    parentId: canonicalRole === "student" ? parentId : undefined,
-    rollNo: canonicalRole === "student" ? rollNo : undefined,
-    guardian: canonicalRole === "student" ? guardian : undefined,
-    subject: canonicalRole === "teacher" ? subject : undefined,
-    classIds: canonicalRole === "teacher" ? classIds : undefined,
-    employeeId: canonicalRole === "teacher" ? employeeNo || employeeId : undefined,
-    occupation: canonicalRole === "parent" ? occupation : undefined,
-    position: canonicalRole === "staff" ? position : undefined,
-    department: canonicalRole === "staff" ? department : undefined,
-    phone,
-    status: status || "active",
-    isActive: status ? status === "active" : true,
-    qrCode,
+    password: tempPassword,
+    role: normalizedRole,
+    schoolId: school._id,
+    campusId: campus ? campus._id : null,
+    subject: subject || "",
+    employeeNo: employeeNo || "",
+    classIds: classIds || [],
+    phone: phone || "",
+    department: department || "",
+    designation: designation || "",
+    grNumber: campus ? await generateGRNumber(school, campus) : undefined,
+    qrCode: generateUniqueQrString(),
+    mustChangePassword: env.forcePasswordChangeOnCreate,
   });
 
-  if (canonicalRole === "student" && classId) {
-    await Class.findByIdAndUpdate(classId, { $addToSet: { studentIds: user._id } });
-  }
-  if (canonicalRole === "student" && parentId) {
-    await User.findByIdAndUpdate(parentId, { $addToSet: { childIds: user._id } });
-  }
-  if (canonicalRole === "teacher" && Array.isArray(classIds) && classIds.length) {
-    await Class.updateMany({ _id: { $in: classIds } }, { $addToSet: { teacherIds: user._id } });
-  }
+  await sendNotification(user.email, "Account created", `GR: ${user.grNumber || "-"} | Temporary password: ${tempPassword}`);
 
-  return success(res, user, "User created", 201);
+  return success(res, { ...publicUser(user), tempPassword }, "User created", 201);
 });
 
-// @route GET /api/students | /api/teachers | /api/parents | /api/staff etc — role passed via query or route
-// Always scoped to the requesting user's school (multi-tenancy boundary)
-// Decorates each user with the extra fields the admin-panel tables expect.
+/**
+ * GET /api/users?role=&campusId=&search=&status=
+ */
 const getUsers = asyncHandler(async (req, res) => {
-  const { role, classId, status, search } = req.query;
-  const filter = { schoolId: req.user.schoolId };
-  if (role) filter.role = normalizeRole(role);
-  if (classId) filter.classId = classId;
-  if (status && status !== "all") filter.status = status;
-  if (search) filter.name = { $regex: search, $options: "i" };
+  const { role, campusId, search, status } = req.query;
+  const filter = { ...req.tenantFilter };
+  if (role) {
+    const normalized = normalizeRole(role);
+    if (normalized) filter.role = normalized;
+  } else {
+    filter.role = { $in: MANAGED_ROLES };
+  }
+  if (campusId) filter.campusId = campusId;
+  if (status) filter.isActive = status === "active";
+  if (search) {
+    filter.$or = [{ name: { $regex: search, $options: "i" } }, { email: { $regex: search, $options: "i" } }];
+  }
 
   const users = await User.find(filter).sort({ createdAt: -1 });
-  const decorated = await decorateUsers(users, req.user.schoolId);
-  return success(res, decorated, "Users fetched");
+  return success(res, users.map(publicUser), "Users fetched");
 });
 
-// Adds the admin-panel mock shapes on top of the raw user records:
-// students -> className, parentName; teachers -> classNames; parents -> children
-const decorateUsers = async (users, schoolId) => {
-  const classes = await Class.find({ schoolId });
-  const classById = new Map(classes.map((c) => [c._id.toString(), c.name]));
-
-  const parentIds = users.filter((u) => u.role === "student" && u.parentId).map((u) => u.parentId);
-  const parents = parentIds.length ? await User.find({ _id: { $in: parentIds } }).select("name") : [];
-  const parentName = new Map(parents.map((p) => [p._id.toString(), p.name]));
-
-  const allChildIds = [
-    ...new Set(users.filter((u) => u.role === "parent").flatMap((u) => u.childIds || [])),
-  ];
-  const childUsers = allChildIds.length
-    ? await User.find({ _id: { $in: allChildIds } }).select("name rollNo classId")
-    : [];
-  const childById = new Map(childUsers.map((c) => [c._id.toString(), c]));
-
-  return users.map((u) => {
-    const obj = u.toJSON ? u.toJSON() : u;
-    if (u.role === "student") {
-      obj.className = classById.get(String(u.classId)) ?? "Unassigned";
-      obj.parentName = parentName.get(String(u.parentId)) ?? u.guardian;
-    }
-    if (u.role === "teacher") {
-      obj.classNames = (u.classIds || []).map((id) => classById.get(String(id)) ?? "—");
-    }
-    if (u.role === "parent") {
-      obj.children = (u.childIds || []).map((childId) => {
-        const child = childById.get(String(childId));
-        return {
-          id: String(childId),
-          name: child?.name ?? "—",
-          rollNo: child?.rollNo ?? "",
-          className: child ? String(child.classId ?? "") : "", // class id — matches admin-panel mock
-        };
-      });
-    }
-    return obj;
-  });
-};
-
-// @route GET /api/parents/:id/children  (parentApi.childrenOf + admin parent children links)
-const childrenOf = asyncHandler(async (req, res) => {
-  const parent = await User.findOne({ _id: req.params.id, schoolId: req.user.schoolId }).populate(
-    "childIds",
-    "name rollNo classId"
-  );
-  if (!parent) throw new ApiError(404, "Parent not found");
-  return success(res, parent.childIds, "Children fetched");
-});
-
+/**
+ * GET /api/users/:id
+ */
 const getUserById = asyncHandler(async (req, res) => {
-  const user = await User.findOne({ _id: req.params.id, schoolId: req.user.schoolId });
+  const user = await User.findOne({ _id: req.params.id, ...req.tenantFilter });
   if (!user) throw new ApiError(404, "User not found");
-  return success(res, user, "User fetched");
+  return success(res, publicUser(user), "User fetched");
 });
 
+/**
+ * PUT /api/users/:id
+ */
 const updateUser = asyncHandler(async (req, res) => {
-  const patch = { ...req.body };
-  // Route-specific role is authoritative. A generic update must not escalate a user
-  // or move it outside the requesting school.
-  delete patch.role;
-  delete patch.schoolId;
-  // Admin-panel teacher form uses `employeeNo`; DB stores `employeeId`
-  if (patch.employeeNo !== undefined) {
-    patch.employeeId = patch.employeeNo;
-    delete patch.employeeNo;
-  }
-  // Keep `isActive` in sync with the admin-panel `status` toggle (login checks isActive)
-  if (patch.status !== undefined) patch.isActive = patch.status === "active";
-  const user = await User.findOne({ _id: req.params.id, schoolId: req.user.schoolId }).select("+password");
+  const user = await User.findOne({ _id: req.params.id, ...req.tenantFilter });
   if (!user) throw new ApiError(404, "User not found");
-  if (patch.password !== undefined && (typeof patch.password !== "string" || patch.password.length < 8)) {
-    throw new ApiError(400, "Password must be at least 8 characters long");
-  }
-  Object.assign(user, patch);
-  await user.save(); // preserves password hashing when an admin resets a password
+  if (user._id.toString() === req.user.id) throw new ApiError(400, "Use /auth/update-profile for your own account");
 
-  // Keep class assignments in sync for teachers
-  if (user.role === "teacher" && Array.isArray(patch.classIds) && patch.classIds.length) {
-    await Class.updateMany({ _id: { $in: patch.classIds } }, { $addToSet: { teacherIds: user._id } });
+  const allowed = ["name", "email", "phone", "subject", "employeeNo", "classIds", "department", "designation", "isActive"];
+  for (const key of allowed) {
+    if (req.body[key] !== undefined) user[key] = req.body[key];
   }
 
-  return success(res, user, "User updated");
+  // Campus transfer goes through the validated + GR-regenerating path.
+  if (req.body.campusId !== undefined && req.body.campusId !== user.campusId?.toString()) {
+    const school = await School.findById(user.schoolId);
+    const campus = await resolveCampusForActor(req.user, req.body.campusId, {
+      forceOwn: req.user.role === "principal",
+    });
+    if (!campus) throw new ApiError(400, "campusId is required");
+
+    if (user.role === "principal") {
+      const existingPrincipal = await User.findOne({
+        schoolId: user.schoolId,
+        campusId: campus._id,
+        role: "principal",
+        _id: { $ne: user._id },
+        deletedAt: null,
+      });
+      if (existingPrincipal) {
+        throw new ApiError(
+          409,
+          `Campus "${campus.name}" already has a principal assigned (${existingPrincipal.name}). Only 1 principal is allowed per campus.`
+        );
+      }
+    }
+
+    user.campusId = campus._id;
+    if (user.role === "principal" || user.role === "teacher") {
+      user.grNumber = await generateGRNumber(school, campus);
+    }
+  }
+
+  await user.save();
+  return success(res, publicUser(user), "User updated");
 });
 
+/**
+ * DELETE /api/users/:id
+ */
 const deleteUser = asyncHandler(async (req, res) => {
-  const user = await User.findOneAndDelete({ _id: req.params.id, schoolId: req.user.schoolId });
+  const user = await User.findOne({ _id: req.params.id, ...req.tenantFilter });
   if (!user) throw new ApiError(404, "User not found");
-  return success(res, null, "User deleted");
+  if (user._id.toString() === req.user.id) throw new ApiError(400, "You cannot delete your own account");
+
+  await softDeleteUser(user);
+  return success(res, { id: user._id.toString(), deleted: true }, "User deleted");
 });
 
-const getUserQrImage = asyncHandler(async (req, res) => {
-  const user = await User.findOne({ _id: req.params.id, schoolId: req.user.schoolId });
-  if (!user || !user.qrCode) throw new ApiError(404, "User or QR code not found");
-  const qrImage = await generateQrImage(user.qrCode);
-  return success(res, { qrImage }, "QR image generated");
-});
-
-// @route GET /api/students/in-class/:classId  |  /api/teachers/for-class/:classId
-// Teachers are linked to classes via the `classIds` array, everyone else via `classId`.
-const usersInClass = asyncHandler(async (req, res) => {
-  const { classId } = req.params;
-  const { role } = req.query;
-  const canonical = role ? normalizeRole(role) : null;
-  const filter = { schoolId: req.user.schoolId };
-  if (canonical === "teacher") filter.classIds = classId;
-  else {
-    filter.classId = classId;
-    if (canonical) filter.role = canonical;
-  }
-  const users = await User.find(filter);
-  return success(res, users, "Users in class fetched");
-});
-
-module.exports = {
-  createUser,
-  getUsers,
-  getUserById,
-  updateUser,
-  deleteUser,
-  getUserQrImage,
-  usersInClass,
-  childrenOf,
-};
+module.exports = { createUser, getUsers, getUserById, updateUser, deleteUser };

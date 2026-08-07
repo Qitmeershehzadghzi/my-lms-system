@@ -1,12 +1,13 @@
-/** ManageTeachers — staff directory with CRUD and QR ID cards. */
+/** ManageTeachers — staff directory with CRUD and backend-generated QR ID cards. */
 import { useMemo, useState } from "react";
-import { Download, IdCard as IdCardIcon, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { Download, IdCard as IdCardIcon, KeyRound, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { IdCardDialog } from "@/components/common/IdCardDialog";
 import { DataTable } from "@/components/common/DataTable";
+import { Modal } from "@/components/common/Modal";
 import { TeacherFormDialog } from "@/components/teachers/TeacherFormDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,46 +19,131 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useFetch } from "@/hooks/useFetch";
-import { classApi } from "@/services/classApi";
+import { useAuth } from "@/hooks/useAuth";
 import { teacherApi } from "@/services/teacherApi";
+import { idCardApi } from "@/services/idCardApi";
+import { schoolApi } from "@/services/schoolApi";
 import { downloadCsv } from "@/utils/formatters";
+
+/** Maps a backend publicUser teacher row into the display shape the UI uses. */
+function toRow(t) {
+  return {
+    ...t,
+    className: "—",
+    classNames: [], // class names module pending on backend
+    status: t.isActive ? "active" : "inactive",
+  };
+}
+
+/** Maps backend ID-card JSON into the IdCardDialog display shape. */
+function toCardView(card) {
+  return {
+    id: card.cardId,
+    name: card.name,
+    subtitle: card.subject || card.designation || "",
+    meta: `${card.grNumber ?? ""} · ${card.campus?.name ?? ""}`.replace(/^ · | · $/, ""),
+    role: "Teacher",
+    qr: card.qrCode ?? "",
+  };
+}
+
 export function ManageTeachers() {
-  const [classId, setClassId] = useState("all");
+  const { admin } = useAuth();
   const [status, setStatus] = useState("all");
-  const { data: classes } = useFetch(() => classApi.getClasses(), []);
   const {
     data: teachers,
     loading,
     refetch,
-  } = useFetch(() => teacherApi.getTeachers({ classId, status }), [classId, status]);
+  } = useFetch(() => teacherApi.getTeachers({ status }), [status]);
+  const { data: campuses } = useFetch(
+    () => schoolApi.getCampuses(admin?.schoolId || "mine"),
+    [admin?.schoolId],
+  );
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [cards, setCards] = useState(null);
-  const rows = teachers ?? [];
-  const toCard = (t) => ({
-    id: t.id,
-    name: t.name,
-    subtitle: t.subject,
-    meta: `${t.employeeNo} · ${t.classNames.join(", ") || "No class"}`,
-    role: "Teacher",
-  });
+  const [resetTarget, setResetTarget] = useState(null);
+  const [tempPassword, setTempPassword] = useState("");
+
+  const rows = (teachers ?? []).map(toRow);
+
+  const openCards = async (ids) => {
+    const results = await Promise.all(ids.map((id) => idCardApi.getTeacherCard(id)));
+    const views = results
+      .filter((r) => r.success && r.data)
+      .map((r) => toCardView(r.data));
+    if (!views.length) {
+      toast.error("Could not load ID cards from the backend");
+      return;
+    }
+    setCards(views);
+  };
+
   const handleSubmit = async (values) => {
+    const payload = {
+      name: values.name,
+      email: values.email,
+      phone: values.phone,
+      subject: values.subject,
+      employeeNo: values.employeeNo,
+      status: values.status,
+    };
+    if (values.classIds?.length) payload.classIds = values.classIds;
+    if (values.campusId) payload.campusId = values.campusId;
+
     const res = editing
-      ? await teacherApi.updateTeacher(editing.id, values)
-      : await teacherApi.createTeacher(values);
+      ? await teacherApi.updateTeacher(editing.id, payload)
+      : await teacherApi.createTeacher(payload);
+    if (!res.success) {
+      toast.error(res.message || "Could not save teacher");
+      return;
+    }
     toast.success(res.message);
     setFormOpen(false);
     setEditing(null);
     void refetch();
   };
+
+  const doResetPassword = async () => {
+    if (!resetTarget) return;
+    const res = await teacherApi.resetPassword(resetTarget.id);
+    if (!res.success) {
+      toast.error(res.message || "Could not reset password");
+      setResetTarget(null);
+      return;
+    }
+    setTempPassword(res.data?.tempPassword ?? "");
+    setResetTarget(null);
+  };
+
   const handleDelete = async () => {
     if (!deleting) return;
     const res = await teacherApi.deleteTeacher(deleting.id);
+    if (!res.success) {
+      toast.error(res.message || "Could not delete teacher");
+      return;
+    }
     toast.success(res.message, { description: deleting.name });
     setDeleting(null);
     void refetch();
   };
+
+  const exportList = () => {
+    downloadCsv(
+      "teachers.csv",
+      rows.map((t) => ({
+        employeeNo: t.employeeNo,
+        name: t.name,
+        subject: t.subject,
+        phone: t.phone,
+        email: t.email,
+        status: t.status,
+      })),
+    );
+    toast.success("Teacher list exported");
+  };
+
   const columns = useMemo(
     () => [
       {
@@ -67,7 +153,7 @@ export function ManageTeachers() {
         cell: (row) => (
           <div>
             <p className="font-medium">{row.name}</p>
-            <p className="text-xs text-muted-foreground">{row.employeeNo}</p>
+            <p className="text-xs text-muted-foreground">{row.employeeNo || "—"}</p>
           </div>
         ),
       },
@@ -75,19 +161,11 @@ export function ManageTeachers() {
       {
         key: "classNames",
         header: "Classes",
-        value: (row) => row.classNames.join(", "),
-        cell: (row) => (
-          <div className="flex flex-wrap gap-1">
-            {row.classNames.length ? (
-              row.classNames.map((n) => (
-                <Badge key={n} variant="secondary" className="font-normal">
-                  {n}
-                </Badge>
-              ))
-            ) : (
-              <span className="text-muted-foreground">—</span>
-            )}
-          </div>
+        value: () => "—",
+        cell: () => (
+          <span className="text-xs text-muted-foreground">
+            Classes module pending
+          </span>
         ),
       },
       {
@@ -95,7 +173,7 @@ export function ManageTeachers() {
         header: "Contact",
         cell: (row) => (
           <div className="text-xs">
-            <p>{row.phone}</p>
+            <p>{row.phone || "—"}</p>
             <p className="text-muted-foreground">{row.email}</p>
           </div>
         ),
@@ -116,9 +194,17 @@ export function ManageTeachers() {
               variant="ghost"
               size="icon"
               aria-label="ID card"
-              onClick={() => setCards([toCard(row)])}
+              onClick={() => void openCards([row.id])}
             >
               <IdCardIcon className="size-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Reset password"
+              onClick={() => setResetTarget(row)}
+            >
+              <KeyRound className="size-4" />
             </Button>
             <Button
               variant="ghost"
@@ -146,36 +232,20 @@ export function ManageTeachers() {
     ],
     [],
   );
+
   return (
     <div>
       <PageHeader
         title="Manage Teachers"
-        subtitle="Teaching staff, subject specialisation and class assignments."
+        subtitle="Teaching staff, subject specialisation and backend ID cards."
         actions={
           <>
-            <Button
-              variant="outline"
-              onClick={() => {
-                downloadCsv(
-                  "teachers.csv",
-                  rows.map((t) => ({
-                    employeeNo: t.employeeNo,
-                    name: t.name,
-                    subject: t.subject,
-                    classes: t.classNames.join(" | "),
-                    phone: t.phone,
-                    email: t.email,
-                    status: t.status,
-                  })),
-                );
-                toast.success("Teacher list exported");
-              }}
-            >
+            <Button variant="outline" onClick={exportList}>
               <Download className="size-4" /> Export list
             </Button>
             <Button
               variant="outline"
-              onClick={() => setCards(rows.map(toCard))}
+              onClick={() => void openCards(rows.map((r) => r.id))}
               disabled={!rows.length}
             >
               <Printer className="size-4" /> Print ID cards
@@ -202,19 +272,6 @@ export function ManageTeachers() {
         emptyDescription="Adjust the filters or add a new teacher."
         toolbar={
           <div className="flex gap-2">
-            <Select value={classId} onValueChange={setClassId}>
-              <SelectTrigger className="w-44">
-                <SelectValue placeholder="Class" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All classes</SelectItem>
-                {(classes ?? []).map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger className="w-36">
                 <SelectValue placeholder="Status" />
@@ -233,7 +290,7 @@ export function ManageTeachers() {
         open={formOpen}
         onOpenChange={setFormOpen}
         editing={editing}
-        classes={classes ?? []}
+        campuses={campuses ?? []}
         onSubmit={handleSubmit}
       />
 
@@ -244,11 +301,35 @@ export function ManageTeachers() {
         cards={cards ?? []}
       />
 
+      <Modal
+        open={!!resetTarget}
+        onOpenChange={(open) => !open && setResetTarget(null)}
+        title={`Reset password — ${resetTarget?.name ?? ""}`}
+        description="The backend issues a new temporary password and forces a change on next login."
+        footer={
+          <Button onClick={() => void doResetPassword()}>Reset password</Button>
+        }
+      >
+        <p className="text-sm text-muted-foreground">Continue to reset this teacher's password?</p>
+      </Modal>
+
+      <Modal
+        open={!!tempPassword}
+        onOpenChange={(open) => !open && setTempPassword("")}
+        title="Temporary password issued"
+        description="Share this with the teacher — they must change it on first login."
+        footer={<Button onClick={() => setTempPassword("")}>Done</Button>}
+      >
+        <div className="rounded-lg border border-border bg-muted/40 p-4 text-center">
+          <p className="font-mono text-lg font-semibold">{tempPassword}</p>
+        </div>
+      </Modal>
+
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
         title={`Remove ${deleting?.name}?`}
-        description="This permanently removes the teacher record and class assignments."
+        description="This soft-deletes the teacher record in the backend."
         onConfirm={handleDelete}
       />
     </div>

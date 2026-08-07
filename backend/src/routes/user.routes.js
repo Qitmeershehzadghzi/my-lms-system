@@ -1,25 +1,14 @@
 const express = require("express");
 const router = express.Router();
-const {
-  createUser,
-  getUsers,
-  getUserById,
-  updateUser,
-  deleteUser,
-  getUserQrImage,
-  usersInClass,
-  childrenOf,
-} = require("../controllers/user.controller");
-const { protect } = require("../middlewares/auth.middleware");
-const { restrictTo } = require("../middlewares/role.middleware");
+const user = require("../controllers/user.controller");
+const { allowRoles } = require("../middlewares/role.middleware");
+const validate = require("../middlewares/validate.middleware");
+const { createUserSchema, updateUserSchema } = require("../validators/user.validator");
 
-router.post("/", protect, restrictTo("admin", "principal", "superadmin"), createUser);
-router.get("/", protect, getUsers); // filtered by ?role=student/teacher/parent/staff
-router.get("/in-class/:classId", protect, usersInClass);
-router.get("/:id", protect, getUserById);
-router.get("/:id/qr-image", protect, getUserQrImage);
-router.get("/:id/children", protect, childrenOf); // parentApi.childrenOf
-router.put("/:id", protect, restrictTo("admin", "principal", "superadmin"), updateUser);
-router.delete("/:id", protect, restrictTo("admin", "principal", "superadmin"), deleteUser);
+router.post("/", allowRoles("admin", "principal", "superadmin"), validate(createUserSchema), user.createUser);
+router.get("/", allowRoles("admin", "principal", "teacher", "superadmin"), user.getUsers);
+router.get("/:id", allowRoles("admin", "principal", "teacher", "superadmin"), user.getUserById);
+router.put("/:id", allowRoles("admin", "principal", "superadmin"), validate(updateUserSchema), user.updateUser);
+router.delete("/:id", allowRoles("admin", "principal", "superadmin"), user.deleteUser);
 
 module.exports = router;

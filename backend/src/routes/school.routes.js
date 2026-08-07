@@ -1,12 +1,35 @@
 const express = require("express");
 const router = express.Router();
-const { createSchool, getSchools, getSchoolById, updateSchool } = require("../controllers/school.controller");
-const { protect } = require("../middlewares/auth.middleware");
-const { restrictTo } = require("../middlewares/role.middleware");
+const school = require("../controllers/school.controller");
+const principal = require("../controllers/principal.controller");
+const { allowRoles } = require("../middlewares/role.middleware");
+const validate = require("../middlewares/validate.middleware");
+const {
+  createSchoolSchema,
+  updateSchoolSchema,
+  createCampusSchema,
+  updateCampusSchema,
+  createPrincipalSchema,
+} = require("../validators/school.validator");
 
-router.post("/", protect, restrictTo("superadmin"), createSchool);
-router.get("/", protect, restrictTo("superadmin"), getSchools);
-router.get("/:id", protect, getSchoolById);
-router.put("/:id", protect, restrictTo("superadmin", "admin", "principal"), updateSchool);
+// Schools
+// NOTE: only SUPERADMIN creates a school directly (approved immediately).
+// Admins submit a school-creation REQUEST (POST /api/school-requests) which
+// the superadmin approves — the school is then created automatically.
+router.post("/", allowRoles("superadmin"), validate(createSchoolSchema), school.createSchool);
+router.get("/", allowRoles("admin", "superadmin"), school.getSchools);
+// Must be registered BEFORE /:schoolId (suggest-code would otherwise be
+// parsed as an ObjectId param).
+router.get("/suggest-code", allowRoles("admin", "superadmin"), school.suggestCode);
+router.get("/:schoolId", allowRoles("admin", "superadmin"), school.getSchoolById);
+router.put("/:schoolId", allowRoles("admin", "superadmin"), validate(updateSchoolSchema), school.updateSchool);
+
+// Campuses
+router.post("/:schoolId/campuses", allowRoles("admin", "superadmin"), validate(createCampusSchema), school.createCampus);
+router.get("/:schoolId/campuses", allowRoles("admin", "principal", "superadmin"), school.getCampuses);
+router.put("/:schoolId/campuses/:campusId", allowRoles("admin", "superadmin"), validate(updateCampusSchema), school.updateCampus);
+
+// Principals (full module lives at /api/principals; school-scoped alias kept)
+router.post("/:schoolId/principals", allowRoles("admin", "superadmin"), validate(createPrincipalSchema), principal.createPrincipal);
 
 module.exports = router;

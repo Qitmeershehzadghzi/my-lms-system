@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { GraduationCap, Users, Presentation } from "lucide-react";
+import { GraduationCap, Users, Presentation, Hash } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
 import { useAuth } from "@/context/AuthContext";
 import { INSTITUTE } from "@/utils/constants";
@@ -18,29 +18,56 @@ export default function Login() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const [role, setRole] = useState("student");
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [childGr, setChildGr] = useState("");
   const [busy, setBusy] = useState(false);
 
   const switchRole = (r) => {
     setRole(r);
     setPassword("");
+    setChildGr("");
   };
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
-    const ok = await signIn(email, password, role);
+    const res = await signIn(identifier.trim(), password, role);
     setBusy(false);
-    if (ok) {
-      toast.success("Welcome back");
-      const home = {
-        student: "/student/dashboard",
-        teacher: "/teacher/dashboard",
-        parent: "/parent/dashboard",
-      }[role];
-      navigate(home);
-    } else toast.error("Invalid credentials");
+
+    // Show the backend's exact validation/error message.
+    if (!res.success) {
+      toast.error(res.message || "Invalid credentials");
+      return;
+    }
+
+    const { user, mustChangePassword, pending } = res.data || {};
+
+    if (pending) {
+      toast.error("Account pending approval by the platform administrator");
+      return;
+    }
+    if (mustChangePassword) {
+      toast.info("Please set a new password before continuing");
+      navigate("/change-password", { replace: true });
+      return;
+    }
+
+    toast.success("Welcome back");
+
+    // Parent with child GR → go directly to that child's page
+    const actualRole = user?.role ?? role;
+    if (actualRole === "parent" && childGr.trim()) {
+      navigate(`/parent/child/${childGr.trim().toUpperCase()}`);
+      return;
+    }
+
+    const home = {
+      student: "/student/dashboard",
+      teacher: "/teacher/dashboard",
+      parent: "/parent/dashboard",
+    }[actualRole];
+    navigate(home);
   };
 
   return (
@@ -95,12 +122,16 @@ export default function Login() {
 
           <form onSubmit={submit} className="mt-6 space-y-4">
             <label className="block text-sm">
-              <div className="mb-1 font-medium">Email</div>
+              <div className="mb-1 font-medium">
+                {role === "parent" ? "Email address" : "Email or GR number"}
+              </div>
               <input
-                type="email"
+                type="text"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder={role === "parent" ? "parent@email.com" : "you@school.edu or GR-01-0001"}
                 className="w-full rounded-lg border border-input bg-card px-3 py-2.5"
               />
             </label>
@@ -109,11 +140,43 @@ export default function Login() {
               <input
                 type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-lg border border-input bg-card px-3 py-2.5"
               />
             </label>
+
+            {/* Parent only: optional child GR lookup */}
+            {role === "parent" && (
+              <div className="rounded-xl border border-dashed border-primary/40 bg-primary-soft/20 p-4">
+                <label className="block text-sm">
+                  <div className="mb-1 flex items-center gap-2 font-medium text-primary">
+                    <Hash className="size-3.5" />
+                    View a specific child (optional)
+                  </div>
+                  <input
+                    type="text"
+                    value={childGr}
+                    onChange={(e) => setChildGr(e.target.value)}
+                    placeholder="Enter child GR number e.g. STA-01-0001"
+                    className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm"
+                  />
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    Leave blank to go to your full parent dashboard.
+                  </p>
+                </label>
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
 
             <button
               type="submit"

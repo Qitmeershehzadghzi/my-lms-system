@@ -110,7 +110,9 @@ export function DashboardLayout({ children, role }) {
           </div>
           <div className="min-w-0">
             <div className="truncate text-sm font-medium">{user?.name}</div>
-            <div className="truncate text-xs text-sidebar-foreground/70 capitalize">{role}</div>
+            <div className="truncate text-xs text-sidebar-foreground/70 capitalize">
+              {role} {user?.campus?.name ? `· ${user.campus.name}` : ""}
+            </div>
           </div>
         </div>
         <button

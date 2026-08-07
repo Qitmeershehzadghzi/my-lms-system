@@ -1,9 +1,11 @@
-/** IdCard — printable ID card with photo placeholder, QR code and branding. */
+/** IdCard — printable ID card rendered from backend-generated card JSON.
+ *  The QR encodes the backend qrCode value when provided. */
 import { QRCodeImage } from "@/components/common/QRCodeImage";
 import { Logo } from "@/components/common/Logo";
 import { INSTITUTE } from "@/utils/constants";
 import { initials } from "@/utils/formatters";
 export function IdCard({ person }) {
+  const qrValue = person.qr || person.id || "";
   return (
     <div className="id-card w-[340px] overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-card)]">
       <div className="flex items-center gap-2 bg-primary-dark px-4 py-3 text-primary-foreground">
@@ -29,7 +31,7 @@ export function IdCard({ person }) {
           <p>Scan at the gate to mark attendance.</p>
           <p>ID: {person.id}</p>
         </div>
-        <QRCodeImage value={person.id} size={84} />
+        <QRCodeImage value={qrValue} size={84} />
       </div>
     </div>
   );

@@ -1,22 +1,28 @@
 const express = require("express");
 const router = express.Router();
-const { getUsers, getUserById, usersInClass, createUser, updateUser, deleteUser } = require("../controllers/user.controller");
-const { protect } = require("../middlewares/auth.middleware");
-const { restrictTo } = require("../middlewares/role.middleware");
-const { presetRole, presetBodyRole } = require("../middlewares/presetRole.middleware");
+const student = require("../controllers/student.controller");
+const { allowRoles } = require("../middlewares/role.middleware");
+const validate = require("../middlewares/validate.middleware");
+const {
+  createStudentSchema,
+  updateStudentSchema,
+  createParentSchema,
+  resetPasswordSchema,
+} = require("../validators/user.validator");
 
-// studentApi.listStudents()
-router.get("/", protect, presetRole("student"), getUsers);
-// studentApi.studentsInClass(classId)
-router.get("/in-class/:classId", protect, presetRole("student"), usersInClass);
-// studentApi.getStudent(id)
-router.get("/:id", protect, getUserById);
+// Alias for campus-scoped creation (primary: POST /campuses/:campusId/students).
+router.post("/", allowRoles("admin", "principal", "superadmin"), validate(createStudentSchema), student.createStudent);
 
-// Admin-panel studentApi.createStudent / updateStudent / deleteStudent —
-// the panel forms never send `role`, so pin it via presetBodyRole before
-// reusing the shared user.controller CRUD handlers.
-router.post("/", protect, restrictTo("admin", "principal", "superadmin"), presetBodyRole("student"), createUser);
-router.put("/:id", protect, restrictTo("admin", "principal", "superadmin"), updateUser);
-router.delete("/:id", protect, restrictTo("admin", "principal", "superadmin"), deleteUser);
+router.get("/", allowRoles("admin", "principal", "teacher", "superadmin"), student.getStudents);
+router.get("/in-class/:classId", allowRoles("admin", "principal", "teacher", "superadmin"), student.studentsInClass);
+router.get("/:id", allowRoles("admin", "principal", "teacher", "student", "parent", "superadmin"), student.getStudentById);
+router.get("/:id/id-card", allowRoles("admin", "principal", "teacher", "student", "parent", "superadmin"), student.getStudentIdCard);
+
+router.put("/:id/reset-password", allowRoles("admin", "principal", "superadmin"), validate(resetPasswordSchema), student.resetStudentPassword);
+router.put("/:id", allowRoles("admin", "principal", "superadmin"), validate(updateStudentSchema), student.updateStudent);
+router.delete("/:id", allowRoles("admin", "principal", "superadmin"), student.deleteStudent);
+
+// Link/create a parent for a student.
+router.post("/:id/parents", allowRoles("admin", "principal", "superadmin"), validate(createParentSchema), student.createParentForStudent);
 
 module.exports = router;

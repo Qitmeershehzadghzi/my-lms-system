@@ -7,7 +7,13 @@ import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 
 import { Login } from "@/pages/auth/Login";
+import { Register } from "@/pages/auth/Register";
+import { ApprovalPending } from "@/pages/auth/ApprovalPending";
 import { RegisterSchool } from "@/pages/auth/RegisterSchool";
+import { ChangePassword } from "@/pages/auth/ChangePassword";
+import { ForgotPassword } from "@/pages/auth/ForgotPassword";
+import { ResetPassword } from "@/pages/auth/ResetPassword";
+import { CreateSchool } from "@/pages/CreateSchool";
 import { Dashboard } from "@/pages/Dashboard";
 import { ManageClasses } from "@/pages/ManageClasses";
 import { ManageContent } from "@/pages/ManageContent";
@@ -26,6 +32,11 @@ import { StaffAttendance } from "@/pages/StaffAttendance";
 import { StaffLeave } from "@/pages/StaffLeave";
 import { ManageStudents } from "@/pages/ManageStudents";
 import { ManageTeachers } from "@/pages/ManageTeachers";
+import { ManagePrincipals } from "@/pages/ManagePrincipals";
+import { ManageSchools } from "@/pages/ManageSchools";
+import { ManageCampuses } from "@/pages/ManageCampuses";
+import { CampusOverview } from "@/pages/CampusOverview";
+import { AdminApprovals } from "@/pages/AdminApprovals";
 import { Timetable } from "@/pages/Timetable";
 
 const APP_NAME = "School Admin Portal";
@@ -38,13 +49,25 @@ function PageTitle({ title, children }) {
 }
 
 function IndexRedirect() {
-  const { isAuthenticated, ready } = useAuth();
+  const { isAuthenticated, ready, admin } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!ready) return;
-    navigate(isAuthenticated ? "/dashboard" : "/login", { replace: true });
-  }, [isAuthenticated, ready, navigate]);
+    if (!isAuthenticated) {
+      navigate("/login", { replace: true });
+      return;
+    }
+    const isSuper =
+      admin?.role?.toLowerCase().replace(/\s+/g, "") === "superadmin";
+    // A pending admin only sees the approval-pending screen until approved.
+    if (admin?.approvalStatus === "pending") {
+      navigate("/approval-pending", { replace: true });
+      return;
+    }
+    // All authenticated users go to /dashboard (role-aware content is shown there).
+    navigate("/dashboard", { replace: true });
+  }, [isAuthenticated, ready, admin, navigate]);
 
   return (
     <div className="min-h-screen bg-muted/40 flex items-center justify-center">
@@ -80,22 +103,123 @@ function AppLayout() {
   );
 }
 
+/**
+ * SuperAdminOnly — the school-creation page is NOT public. Only a logged-in
+ * superadmin may reach it; everyone else is redirected (role from JWT).
+ */
+function SuperAdminOnly({ children }) {
+  const { admin, isAuthenticated, ready } = useAuth();
+  if (!ready) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    );
+  }
+  const isSuper =
+    isAuthenticated && admin?.role?.toLowerCase().replace(/\s+/g, "") === "superadmin";
+  if (!isSuper) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
+function AdminOnly({ children }) {
+  const { admin, isAuthenticated, ready } = useAuth();
+  if (!ready) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader />
+      </div>
+    );
+  }
+  const role = (admin?.role || "").toLowerCase().replace(/\s+/g, "");
+  const isAdminOrSuper = isAuthenticated && (role === "admin" || role === "superadmin");
+  if (!isAdminOrSuper) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<IndexRedirect />} />
-      <Route path="/register-school" element={<PageTitle title={`Create school workspace — ${APP_NAME}`}><RegisterSchool /></PageTitle>} />
+      <Route
+        path="/register-school"
+        element={
+          <SuperAdminOnly>
+            <PageTitle title={`Create school workspace — ${APP_NAME}`}>
+              <RegisterSchool />
+            </PageTitle>
+          </SuperAdminOnly>
+        }
+      />
+      <Route path="/register" element={
+        <PageTitle title={`Register school account — ${APP_NAME}`}>
+          <Register />
+        </PageTitle>
+      } />
+      <Route path="/approval-pending" element={
+        <PageTitle title={`Approval pending — ${APP_NAME}`}>
+          <ApprovalPending />
+        </PageTitle>
+      } />
       <Route path="/login" element={
         <PageTitle title={`Login — ${APP_NAME}`}>
           <Login />
         </PageTitle>
       } />
+      <Route path="/forgot-password" element={
+        <PageTitle title={`Forgot password — ${APP_NAME}`}>
+          <ForgotPassword />
+        </PageTitle>
+      } />
+      <Route path="/reset-password" element={
+        <PageTitle title={`Reset password — ${APP_NAME}`}>
+          <ResetPassword />
+        </PageTitle>
+      } />
+      <Route path="/change-password" element={
+        <PageTitle title={`Change password — ${APP_NAME}`}>
+          <ChangePassword />
+        </PageTitle>
+      } />
 
+      <Route path="/approvals" element={
+        <SuperAdminOnly>
+          <PageTitle title={`Admin Approvals — ${APP_NAME}`}>
+            <AdminApprovals />
+          </PageTitle>
+        </SuperAdminOnly>
+      } />
+      <Route path="/schools" element={
+        <SuperAdminOnly>
+          <PageTitle title={`Manage Schools — ${APP_NAME}`}>
+            <ManageSchools />
+          </PageTitle>
+        </SuperAdminOnly>
+      } />
       <Route element={<AppLayout />}>
+        <Route path="/create-school" element={
+          <PageTitle title={`Create School — ${APP_NAME}`}>
+            <CreateSchool />
+          </PageTitle>
+        } />
         <Route path="/dashboard" element={
           <PageTitle title={`Dashboard — ${APP_NAME}`}>
             <Dashboard />
           </PageTitle>
+        } />
+        <Route path="/campuses" element={
+          <AdminOnly>
+            <PageTitle title={`Manage Campuses — ${APP_NAME}`}>
+              <ManageCampuses />
+            </PageTitle>
+          </AdminOnly>
+        } />
+        <Route path="/campus-overview" element={
+          <AdminOnly>
+            <PageTitle title={`Campus Overview — ${APP_NAME}`}>
+              <CampusOverview />
+            </PageTitle>
+          </AdminOnly>
         } />
         <Route path="/classes" element={
           <PageTitle title={`Classes — ${APP_NAME}`}>
@@ -181,6 +305,13 @@ export function AppRoutes() {
           <PageTitle title={`Teachers — ${APP_NAME}`}>
             <ManageTeachers />
           </PageTitle>
+        } />
+        <Route path="/principals" element={
+          <AdminOnly>
+            <PageTitle title={`Manage Principals — ${APP_NAME}`}>
+              <ManagePrincipals />
+            </PageTitle>
+          </AdminOnly>
         } />
         <Route path="/timetable" element={
           <PageTitle title={`Timetable — ${APP_NAME}`}>

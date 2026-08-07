@@ -1,30 +1,39 @@
-/** Settings — school profile, academic year, admin users and branding preview. */
+/** Settings — school identity via the real backend /schools API.
+ *  Admin users and academic-year cards are marked pending backend
+ *  implementation (no such backend routes exist yet). */
 import { PageHeader } from "@/components/common/PageHeader";
 import { Loader } from "@/components/common/Loader";
+import { PendingModule } from "@/components/common/PendingModule";
 import { InstituteProfileCard } from "@/components/settings/InstituteProfileCard";
-import { AdminUsersCard } from "@/components/settings/AdminUsersCard";
 import { BrandingPreviewCard } from "@/components/settings/BrandingPreviewCard";
-import { AcademicYearCard } from "@/components/settings/AcademicYearCard";
 import { useFetch } from "@/hooks/useFetch";
-import { settingsApi } from "@/services/settingsApi";
+import { schoolApi } from "@/services/schoolApi";
+
 export function Settings() {
-  const { data: profile, loading } = useFetch(() => settingsApi.getProfile(), []);
-  const { data: admins, refetch: refetchAdmins } = useFetch(() => settingsApi.getAdmins(), []);
-  const { data: years, refetch: refetchYears } = useFetch(() => settingsApi.getAcademicYears(), []);
+  // Admins/superadmins see their own school via GET /schools.
+  const { data: schools, loading } = useFetch(() => schoolApi.getSchools(), []);
+  const school = schools?.[0] ?? null;
+
   return (
     <div>
       <PageHeader
         title="Settings"
-        subtitle="School identity, academic calendar and admin access."
+        subtitle="School identity, admin access and branding."
       />
       {loading ? (
         <Loader />
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
-          <InstituteProfileCard profile={profile} />
+          <InstituteProfileCard school={school} />
           <div className="space-y-4">
-            <AdminUsersCard admins={admins ?? []} onChanged={refetchAdmins} />
-            <AcademicYearCard years={years ?? []} onChanged={refetchYears} />
+            <PendingModule
+              title="Admin users"
+              description="Admin user management is pending backend implementation."
+            />
+            <PendingModule
+              title="Academic year"
+              description="Academic-year management is pending backend implementation."
+            />
             <BrandingPreviewCard />
           </div>
         </div>
