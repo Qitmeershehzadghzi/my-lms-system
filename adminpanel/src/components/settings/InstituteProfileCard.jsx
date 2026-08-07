@@ -1,38 +1,73 @@
-/** InstituteProfileCard — editable institute identity + logo placeholder. */
+/** InstituteProfileCard — editable school identity backed by PUT /schools/:id. */
 import { useEffect, useState } from "react";
-import { Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/common/Logo";
-import { settingsApi } from "@/services/settingsApi";
-export function InstituteProfileCard({ profile }) {
-  const [values, setValues] = useState(profile);
-  useEffect(() => setValues(profile), [profile]);
+import { schoolApi } from "@/services/schoolApi";
+
+export function InstituteProfileCard({ school }) {
+  const [values, setValues] = useState(null);
+
+  useEffect(() => {
+    if (!school) return;
+    setValues({
+      name: school.name ?? "",
+      tagline: school.tagline ?? "",
+      email: school.contactEmail ?? "",
+      phone: school.contactPhone ?? "",
+      address: school.address ?? "",
+      city: school.city ?? "",
+    });
+  }, [school]);
+
+  if (!school) {
+    return (
+      <section className="surface-card p-5">
+        <h2 className="font-display text-xl font-semibold">Institute profile</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          No school is linked to this account yet.
+        </p>
+      </section>
+    );
+  }
   if (!values) return null;
-  const set = (patch) => setValues({ ...values, ...patch });
+
+  const set = (patch) => setValues((v) => ({ ...v, ...patch }));
+
+  const save = async () => {
+    const res = await schoolApi.updateSchool(school.id, {
+      name: values.name,
+      tagline: values.tagline,
+      contactEmail: values.email,
+      contactPhone: values.phone,
+      address: values.address,
+      city: values.city,
+    });
+    if (!res.success) {
+      toast.error(res.message || "Could not save school profile");
+      return;
+    }
+    toast.success(res.message || "School profile updated");
+  };
+
   return (
     <section className="surface-card p-5">
       <h2 className="font-display text-xl font-semibold">Institute profile</h2>
       <p className="mb-4 text-sm text-muted-foreground">
-        Shown on ID cards, reports and printed documents.
+        Shown on ID cards, reports and printed documents. Saved via the backend.
       </p>
 
       <div className="mb-4 flex items-center gap-4 rounded-lg border border-dashed border-border p-4">
         <Logo className="size-14" />
         <div>
-          <p className="text-sm font-medium">Institute logo</p>
-          <p className="text-xs text-muted-foreground">PNG or SVG, square, at least 512×512.</p>
+          <p className="text-sm font-medium">School code: {school.code}</p>
+          <p className="text-xs text-muted-foreground">
+            Logo upload is pending backend implementation.
+          </p>
         </div>
-        <Button
-          variant="outline"
-          className="ml-auto"
-          onClick={() => toast.info("Logo upload will be enabled with the backend")}
-        >
-          <Upload className="size-4" /> Upload
-        </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -76,14 +111,7 @@ export function InstituteProfileCard({ profile }) {
       </div>
 
       <div className="mt-4 flex justify-end">
-        <Button
-          onClick={async () => {
-            const res = await settingsApi.updateProfile(values);
-            toast.success(res.message);
-          }}
-        >
-          Save profile
-        </Button>
+        <Button onClick={save}>Save profile</Button>
       </div>
     </section>
   );

@@ -20,8 +20,14 @@ export function RegisterSchool() {
     const result = await registerSchool(form);
     setBusy(false);
     if (!result.success) return toast.error(result.message || "Could not create school account");
-    toast.success("School workspace created");
-    navigate("/dashboard", { replace: true });
+    const tempPassword = result.data?.tempPassword;
+    toast.success("School workspace created", {
+      description: tempPassword
+        ? `${result.data?.school?.name ?? "New school"} — admin temporary password: ${tempPassword}`
+        : "Temporary credentials were returned for the new admin.",
+    });
+    // Super admin stays in platform scope to create more schools.
+    navigate("/", { replace: true });
   };
   return <div className="flex min-h-screen items-center justify-center bg-muted/40 p-6"><div className="w-full max-w-lg rounded-2xl border bg-card p-6 shadow-sm"><div className="mb-6 flex items-center gap-3"><Logo className="size-10" /><div><h1 className="font-display text-2xl font-semibold">Create your school workspace</h1><p className="text-sm text-muted-foreground">Your account will become this school’s administrator.</p></div></div><form onSubmit={submit} className="space-y-4"><div className="grid gap-4 sm:grid-cols-2"><Field label="School name" value={form.schoolName} change={set("schoolName")} required /><Field label="Your name" value={form.ownerName} change={set("ownerName")} required /></div><Field label="Work email" type="email" value={form.email} change={set("email")} required /><Field label="Password" type="password" value={form.password} change={set("password")} required hint="At least 8 characters" /><div className="grid gap-4 sm:grid-cols-2"><Field label="City" value={form.city} change={set("city")} /><Field label="Phone" value={form.phone} change={set("phone")} /></div><Button className="w-full" disabled={busy}>{busy ? "Creating workspace..." : <><Building2 className="size-4" /> Create school workspace</>}</Button></form><p className="mt-5 text-center text-sm text-muted-foreground">Already have an account? <Link className="font-medium text-primary hover:underline" to="/login">Sign in</Link></p></div></div>;
 }

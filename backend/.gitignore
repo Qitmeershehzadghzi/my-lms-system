@@ -1,4 +1,11 @@
+# Dependencies
 node_modules/
+
+# Environment
 .env
+
+# Builds / runtime
+dist/
+uploads/
 *.log
 .DS_Store

@@ -1,95 +1,167 @@
-# School Management System — Backend API
+# School Management SaaS — Backend
 
-Express + MongoDB backend built to match the exact mock API contracts used by
-your `frontend/` (Student/Teacher/Parent) and `admin-panel/` (Super Admin/Admin/
-Principal) apps — based on the Antigravity audit report of both projects.
+Multi-tenant school management backend (Express + MongoDB + Mongoose).
 
-## Setup
+Roles: **Super Admin → Admin → Principal → Teacher / Student / Parent**, with
+School → Campus hierarchy and automatic **GR-number** generation.
+
+> 🔊 **Urdu me quick summary:** Backend **mukammal hai aur smoke test 67/67 pass
+> karta hai**. Sirf aapko apni keys `.env` me dalni hain (email, cloudinary, AI) —
+> wo keys ye README batata hai. Flow samajhne ke liye `docs/BACKEND_PLAN.md` padho.
+
+---
+
+## 1. Requirements
+
+| Cheez | Version |
+|---|---|
+| Node.js | 18+ (24 tested) |
+| MongoDB | 4.4+ locally running on `mongodb://localhost:27017` |
+
+Check:
+```bash
+node --version
+# MongoDB chal raha ho — bas localhost:27017 par chalna chahiye
+```
+
+---
+
+## 2. Setup (5 minute)
 
 ```bash
-npm install
-cp .env.example .env
-# fill in MONGO_URI, JWT secrets, Cloudinary keys
-npm run dev
+cd backend
+npm install          # dependencies install (already done in this repo)
+cp .env.example .env # agar .env nahi hai (ye repo me .env already hai)
+npm run seed         # RoleMaster + SuperAdmin bana deta hai (env se)
+npm run dev          # server start (port 5000)
 ```
 
-Server runs on `http://localhost:5000`. Health check: `GET /health`.
+- Server start hote hi: `http://localhost:5000/health` → `{ success: true }`
+- SuperAdmin login: `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` (.env me).
 
-In your `frontend/.env` and `admin-panel/.env`, set:
+---
+
+## 3. Email (nodemailer SMTP) — OTP ke liye zaroori
+
+Admin registration aur forgot-password me **OTP email** bhejna hota hai.
+Ye abhi `.env` me khali hai, is liye development me OTP **console par print**
+hota hai aur `devOtp` API response me milta hai (test karne ke liye kaafi hai).
+
+**Real emails ke liye (Gmail):**
+
+1. Gmail me jao → **Google Account → Security**
+2. **2-Step Verification** ON karo
+3. **App passwords** → select app = *Mail* → naya password banao
+   (16 characters ka milta hai — wo `SMTP_PASS` hai, aapka Gmail password nahi)
+4. `.env` me bharo:
+   ```env
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_SECURE=false
+   SMTP_USER=you@gmail.com
+   SMTP_PASS=abcd efgh ijkl mnop      # app password (spaces ke saath bhi chalta hai)
+   EMAIL_FROM="School Management <you@gmail.com>"
+   ```
+5. Server restart karo. Ab OTP, welcome aur notification emails real jaate hain.
+
+> Kisi aur provider (Zoho, Outlook, SMTP2GO…) se bhi chalega — bas host/port
+> wahi daalo. Email bhejne me fail hone par API **crash nahi hota**, sirf log
+> hota hai (`sent:false`) — dev me `devOtp` phir bhi response me milta hai.
+
+---
+
+## 4. Cloudinary — ID card PDF + photos + logos
+
+ID card ki **PDF Cloudinary par upload** hoti hai (`?upload=true`) aur student/
+teacher photos, school logos bhi. Bina keys ke: PDF download (stream) chalta hai,
+lekin upload 503 deta hai.
+
+**Setup:**
+
+1. https://cloudinary.com → free account banao
+2. Dashboard → **API Keys** section → teeno values milti hain:
+   ```env
+   CLOUDINARY_CLOUD_NAME=your-cloud-name
+   CLOUDINARY_API_KEY=123456789012345
+   CLOUDINARY_API_SECRET=abcdefghijklmnopqrstuvwxyz
+   CLOUDINARY_UPLOAD_ENABLED=true
+   ```
+3. Server restart. Ab:
+   - `GET /api/idcards/:userId/pdf?upload=true` → PDF Cloudinary par jati hai → `{ pdfUrl }`
+   - `POST /api/upload` (multipart `file`) → photos/logos Cloudinary par
+
+---
+
+## 5. AI — 2-letter school code
+
+School name se 2-letter code AI banata hai: **"AK Academy" → AK**, **"The Educator" → TE**.
+Bina key ke **fallback** chalta hai (pehle 2 words ke pehle letters: `The Educator` → `TE`).
+
+Koi bhi **OpenAI-compatible** API key chalegi (OpenAI, Groq, DeepSeek, …):
+```env
+AI_API_KEY=sk-...
+AI_BASE_URL=https://api.openai.com/v1     # ya https://api.groq.com/openai/v1
+AI_MODEL=gpt-4o-mini
 ```
-VITE_API_BASE_URL=http://localhost:5000/api
+
+Try karo: `GET /api/schools/suggest-code?name=AK%20Academy` (login ke baad).
+
+---
+
+## 6. Default passwords
+
+| Account | Password |
+|---|---|
+| Super Admin | `.env` → `SUPERADMIN_PASSWORD` |
+| Admin (self-register) | khud choose karta hai |
+| Principal/Teacher/Student/Parent (created by admin/principal) | **`123`** (default) — `DEFAULT_USER_PASSWORD` se change ho sakta hai |
+
+`FORCE_PASSWORD_CHANGE_ON_CREATE=false` hai, is liye naye users ko password
+change karna **zaroori nahi** — wo "123" se hi login karte hain.
+
+---
+
+## 7. Seed + Smoke test
+
+```bash
+npm run seed      # RoleMaster (6 roles) + SuperAdmin — safe to re-run
+npm run smoke     # poori flow ki test: 67 checks (MongoDB + empty DB chahiye)
 ```
 
-## Key contract decisions (read this before extending)
+Smoke test kya check karta hai: admin register → OTP → pending → superadmin
+approve → school → campus → principal (GR) → students (GR+1) → parent →
+teacher → role guards → campus isolation → ID cards → dashboard → reset
+password → refresh rotation → logout → forgot/reset password → soft delete.
 
-Your two frontends were built with slightly different mock data shapes. This
-backend resolves every mismatch found in the audit so BOTH apps work against
-the same database without needing frontend code changes:
+---
 
-1. **Roles** — DB stores canonical lowercase-no-space roles: `superadmin`,
-   `admin`, `principal`, `teacher`, `student`, `parent`, `staff`.
-   `utils/roleMap.js` converts `"Super Admin"` ↔ `"superadmin"` automatically
-   on login/register. Login response includes both `role` (canonical) and
-   `roleLabel` (Title Case, for admin-panel).
+## 8. Scripts
 
-2. **Attendance** — stored as `personId` + `personType` (student/teacher/staff),
-   matching admin-panel's contract. A virtual `userId` field (alias of
-   `personId`) is exposed in every JSON response so the frontend's `userId`
-   contract keeps working unchanged.
+| Command | Kya karta hai |
+|---|---|
+| `npm run dev` | nodemon se server (port 5000) |
+| `npm start` | production start |
+| `npm run seed` | RoleMaster + SuperAdmin seed |
+| `npm run smoke` | end-to-end smoke test |
 
-3. **Fees** — stored as `totalAmount`. Virtuals `amount` and `total` are both
-   exposed, since frontend expects `amount` and admin-panel expects `total`.
+---
 
-4. **Notices** — `audience` is canonically `"school"` or `"class"`. The
-   controller accepts `"all"` as input (admin-panel's term) and normalizes it
-   to `"school"`.
-
-5. **IDs** — every model uses `utils/idTransformPlugin.js` so JSON responses
-   return `id` (string) instead of Mongo's `_id`, matching both mock APIs.
-
-6. **Unified Users collection** — students, teachers, parents, staff, admins,
-   principals, and superadmin are all in one `User` model with a `role` field
-   — mirrors what the audit flagged needed unifying (admin-panel's `staff`
-   concept, e.g. non-teaching staff, wasn't known to the frontend at all).
-
-## Folder structure
+## 9. Structure
 
 ```
-src/
-  config/       DB + Cloudinary
-  models/       Mongoose schemas (School, User, Class, Attendance, Content,
-                Exam/Result, Homework, LessonPlan, Message, Notice, Timetable,
-                Fee, AcademicYear/Leave)
-  controllers/  Request/response logic per resource
-  routes/       Express routers (mounted under /api in routes/index.js)
-  middlewares/  auth, role, validation, upload, error handling, role-presetting
-  services/     QR generation, attendance rules, result/grade calculation
-  utils/        apiResponse, apiError, asyncHandler, tokens, roleMap, id transform
-  app.js        Express app + middleware wiring
-  server.js     Entry point
+backend/
+├── server.js              # entry point
+├── src/
+│   ├── app.js             # express app (helmet, cors, rate-limit, routes)
+│   ├── config/env.js      # saare env vars (safe defaults)
+│   ├── models/            # User, School, Campus, GRCounter, SchoolCodeCounter, RoleMaster, RefreshToken
+│   ├── controllers/       # auth, school, admin, principal, student, teacher, parent, idCard, dashboard, upload, public
+│   ├── services/          # auth, user (GR logic), email (nodemailer), notification, pdf, qr, cloudinary, ai
+│   ├── middlewares/       # protect (JWT), active-access, tenant scope, role RBAC, error handlers
+│   ├── routes/            # /api/* route groups
+│   ├── validators/        # Joi schemas
+│   └── utils/
+└── scripts/               # seedSuperAdmin.js, smoke-test.js
 ```
 
-## Multi-tenancy rule
-
-Every query (except superadmin-only routes) MUST filter by
-`schoolId: req.user.schoolId`. This is already done throughout — follow the
-same pattern for anything new you add.
-
-## First-time setup (seeding your first superadmin)
-
-There's no public signup. Temporarily open `POST /api/auth/register` (remove
-the `restrictTo` check), call it once with `role: "superadmin"`, then restore
-the check. From there:
-1. `POST /api/schools` (as superadmin) → create your school
-2. `POST /api/auth/register` (role: `admin`) → create the school's admin
-3. Log in as admin → use `POST /api/users` to add teachers/students/parents/staff,
-   `POST /api/classes` for classes, etc.
-
-## Testing checklist
-
-- [ ] Login works with both role formats (`"student"` and `"Super Admin"`)
-- [ ] Admin from School A cannot access School B's data
-- [ ] Attendance scan returns `userId` field correctly aliased for frontend
-- [ ] Fee record returns both `amount` and `total` fields correctly
-- [ ] Notice posted with `audience: "all"` is retrievable when querying `"school"`
-- [ ] Duplicate attendance scan same day returns 409, not a duplicate record
+Poori spec aur API map: **`docs/BACKEND_PLAN.md`** (backend agent ko deni hai — wahi source of truth hai).

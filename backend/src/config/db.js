@@ -1,21 +1,21 @@
 const mongoose = require("mongoose");
-
-let connectionPromise;
+const env = require("./env");
+const logger = require("../utils/logger");
 
 /**
- * Connect once per running process. On Vercel this connection is reused while
- * the serverless function stays warm; locally it is shared by the API server.
+ * Connects to MongoDB using the URI from env.
  */
-async function connectDB() {
-  if (mongoose.connection.readyState === 1) return mongoose.connection;
-  if (!process.env.MONGO_URI) throw new Error("MONGO_URI is not configured");
-  if (!connectionPromise) {
-    connectionPromise = mongoose.connect(process.env.MONGO_URI, {
-      serverSelectionTimeoutMS: 8000,
-      connectTimeoutMS: 8000,
-    }).catch((error) => { connectionPromise = null; throw error; });
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(env.mongoUri, {
+      serverSelectionTimeoutMS: 15000,
+    });
+    logger.info(`MongoDB connected: ${conn.connection.host}`);
+    return conn;
+  } catch (error) {
+    logger.error(`MongoDB connection failed: ${error.message}`);
+    throw error;
   }
-  return connectionPromise;
-}
+};
 
 module.exports = connectDB;

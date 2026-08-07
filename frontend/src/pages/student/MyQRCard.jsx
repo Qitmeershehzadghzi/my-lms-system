@@ -1,153 +1,125 @@
-import { useMemo, useState } from "react";
-import { Download, Printer, ScanLine, CheckCircle2 } from "lucide-react";
+import { Download, Printer, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/common/Card";
 import { Badge } from "@/components/common/Badge";
 import { Logo } from "@/components/common/Logo";
 import { QRCode } from "@/components/common/QRCode";
+import { PendingModule } from "@/components/common/PendingModule";
 import { PageHeader } from "@/components/common/PageHeader";
-import { useAuth } from "@/context/AuthContext";
+import { Loader } from "@/components/common/Loader";
 import { useFetch } from "@/hooks/useFetch";
-import { getClass } from "@/services/classApi";
-import { forUser, markBatch } from "@/services/attendanceApi";
-import { INSTITUTE } from "@/utils/constants";
+import { useAuth } from "@/context/AuthContext";
+import { getMyIdCard, downloadIdCardPdf } from "@/services/idCardApi";
 import { initials, formatDate } from "@/utils/formatters";
 
-/** Student ID card with QR — printable, downloadable, with a mock self scan. */
+/**
+ * My QR Card — renders the BACKEND-generated ID card JSON (GET /idcard):
+ * name, GR number, role, QR data, school + campus. No fake cards.
+ * The Download button streams the backend PDF (GET /idcards/:userId/pdf).
+ */
 export default function MyQRCard() {
   const { user } = useAuth();
-  const { data: klass } = useFetch(() => getClass(user.classId), [user?.classId]);
-  const { data: records, refetch } = useFetch(() => forUser(user.id), [user?.id]);
+  const { data: card, loading } = useFetch(() => getMyIdCard(), []);
 
-  const today = new Date().toISOString().slice(0, 10);
-  const todayRec = useMemo(() => records?.find((r) => r.date === today), [records, today]);
+  if (loading) return <Loader />;
 
-  const [scanning, setScanning] = useState(false);
-  const runMockScan = async () => {
-    if (!user?.classId) return toast.error("No class assigned");
-    setScanning(true);
-    await new Promise((r) => setTimeout(r, 900));
-    const hour = new Date().getHours();
-    const status = hour >= 9 ? "late" : "present";
-    const res = await markBatch([{ userId: user.id, classId: user.classId, date: today, status }]);
-    setScanning(false);
-    if (res.success) {
-      toast.success(
-        status === "present" ? "Marked present" : "Marked late — please arrive earlier.",
-      );
-      refetch();
-    }
-  };
+  if (!card) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="My QR Card" subtitle="Your official identity card." />
+        <PendingModule title="ID card" description="No ID card could be loaded from the backend." />
+      </div>
+    );
+  }
+
+  const schoolName = card.school?.name;
+  const campusName = card.campus?.name;
+  const qrValue = card.qrCode || card.cardId || card.grNumber || "id";
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="My QR Card"
-        subtitle="Show this card during attendance scans, or self check-in below."
+        subtitle="Backend-issued identity card — scan at the gate once attendance is enabled."
       />
 
       <div className="flex flex-col items-center gap-6 lg:flex-row lg:items-start">
-        {/* ID card */}
+        {/* ID card — all fields from the backend JSON */}
         <div className="w-full max-w-sm overflow-hidden rounded-2xl border-2 border-teal/50 bg-card shadow-xl">
           <div className="gradient-primary p-4 text-primary-foreground">
             <Logo />
+            {schoolName && (
+              <div className="mt-1 text-xs opacity-90">{schoolName}</div>
+            )}
           </div>
 
           <div className="flex items-start gap-4 p-5">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary-glow text-2xl font-bold text-primary-foreground">
-              {user ? initials(user.name) : "?"}
+              {card.name ? initials(card.name) : "?"}
             </div>
             <div className="min-w-0">
-              <div className="text-xs uppercase tracking-wider text-muted-foreground">Student</div>
-              <div className="truncate font-display text-lg font-semibold">{user?.name}</div>
-              <div className="mt-1 text-xs text-muted-foreground">Roll No.</div>
-              <div className="font-mono text-sm text-foreground">{user?.rollNo}</div>
+              <div className="text-xs uppercase tracking-wider text-muted-foreground capitalize">
+                {card.role}
+              </div>
+              <div className="truncate font-display text-lg font-semibold">{card.name}</div>
+              <div className="mt-1 text-xs text-muted-foreground">GR number</div>
+              <div className="font-mono text-sm text-foreground">{card.grNumber}</div>
             </div>
           </div>
 
           <div className="border-t border-border px-5 pb-2 pt-3 text-xs">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Class</span>
-              <span className="font-medium">{klass?.name}</span>
+              <span className="text-muted-foreground">School</span>
+              <span className="font-medium">{schoolName ?? "—"}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Section</span>
-              <span className="font-medium">{klass?.section}</span>
+              <span className="text-muted-foreground">Campus</span>
+              <span className="font-medium">{campusName ?? "—"}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Joined</span>
-              <span className="font-medium">{user?.joinedAt}</span>
+              <span className="text-muted-foreground">Issued</span>
+              <span className="font-medium">
+                {card.issuedAt ? formatDate(card.issuedAt) : "—"}
+              </span>
             </div>
+            {card.valid === false && (
+              <div className="mt-2">
+                <Badge variant="danger">Card inactive</Badge>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-center gap-4 border-t border-border p-4">
-            <QRCode value={user?.id ?? ""} size={130} />
+            <QRCode value={qrValue} size={130} />
             <div className="text-xs text-muted-foreground">
-              <div className="font-semibold text-foreground">{INSTITUTE.name}</div>
-              <div className="mt-1 font-mono">ID: {user?.id.toUpperCase()}</div>
+              <div className="font-semibold text-foreground">{schoolName ?? "School"}</div>
+              <div className="mt-1 font-mono">ID: {card.cardId}</div>
             </div>
           </div>
 
           <div className="bg-teal py-1.5 text-center text-[10px] font-semibold uppercase tracking-widest text-teal-foreground">
-            {INSTITUTE.motto}
+            School identity card
           </div>
         </div>
 
         {/* Actions */}
         <div className="flex w-full max-w-sm flex-col gap-4">
           <Card>
-            <div className="flex items-start justify-between">
-              <div>
-                <h2 className="font-display text-lg font-semibold">Today's Check-in</h2>
-                <p className="mt-1 text-xs text-muted-foreground">{formatDate(today)}</p>
-              </div>
-              {todayRec ? (
-                <Badge
-                  variant={
-                    todayRec.status === "present"
-                      ? "success"
-                      : todayRec.status === "late"
-                        ? "warning"
-                        : "danger"
-                  }
-                >
-                  {todayRec.status}
-                </Badge>
-              ) : (
-                <Badge variant="muted">Pending</Badge>
-              )}
-            </div>
-
-            {todayRec ? (
-              <div className="mt-4 flex items-center gap-2 rounded-lg bg-success/10 p-3 text-sm text-success">
-                <CheckCircle2 className="h-4 w-4" />
-                <span>Attendance recorded for today ({todayRec.status}).</span>
-              </div>
-            ) : (
-              <>
-                <button
-                  onClick={runMockScan}
-                  disabled={scanning}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-                >
-                  <ScanLine className={`h-4 w-4 ${scanning ? "animate-pulse" : ""}`} />
-                  {scanning ? "Scanning QR…" : "Scan QR to mark attendance"}
-                </button>
-                <p className="mt-2 text-[11px] text-muted-foreground">
-                  Simulates the classroom QR scanner. Late if scanned after 9:00 AM.
-                </p>
-              </>
-            )}
-          </Card>
-
-          <Card>
             <h2 className="font-display text-lg font-semibold">Card Actions</h2>
             <div className="mt-3 flex flex-col gap-2">
               <button
-                onClick={() => toast.success("Card downloaded")}
+                onClick={async () => {
+                  if (!user?.id) {
+                    toast.error("Cannot download — account id missing");
+                    return;
+                  }
+                  const res = await downloadIdCardPdf(user.id, `${card.grNumber || "id-card"}.pdf`);
+                  if (!res.success) toast.error(res.message || "Could not download");
+                  else toast.success("Card downloaded", { description: "PDF generated by the backend" });
+                }}
                 className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
-                <Download className="h-4 w-4" /> Download PNG
+                <Download className="h-4 w-4" /> Download PDF
               </button>
               <button
                 onClick={() => window.print()}
@@ -157,6 +129,19 @@ export default function MyQRCard() {
               </button>
             </div>
           </Card>
+
+          <div className="flex items-start gap-2 rounded-lg bg-success/10 p-3 text-sm text-success">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              ID card issued by the backend — QR, GR number and school are live. Download gets the
+              printable PDF straight from the server.
+            </span>
+          </div>
+
+          <PendingModule
+            title="Gate scan / attendance"
+            description="QR attendance scanning will be available once the attendance module is implemented on the backend."
+          />
         </div>
       </div>
     </div>

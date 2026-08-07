@@ -4,6 +4,7 @@ export const studentApi = {
   async getStudents(filters) {
     const params = new URLSearchParams();
     if (filters?.classId && filters.classId !== "all") params.append("classId", filters.classId);
+    if (filters?.campusId) params.append("campusId", filters.campusId);
     if (filters?.status && filters.status !== "all") params.append("status", filters.status);
     if (filters?.search) params.append("search", filters.search);
     const query = params.toString();
@@ -27,6 +28,12 @@ export const studentApi = {
   async deleteStudent(id) {
     return apiFetch(`/students/${id}`, {
       method: "DELETE",
+    });
+  },
+  async resetPassword(id) {
+    return apiFetch(`/students/${id}/reset-password`, {
+      method: "PUT",
+      body: JSON.stringify({}),
     });
   },
 };

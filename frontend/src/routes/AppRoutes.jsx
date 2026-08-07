@@ -8,6 +8,9 @@ import { ProtectedRoute } from "@/components/layout/ProtectedRoute";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 
 import Login from "@/pages/auth/Login";
+import ChangePassword from "@/pages/auth/ChangePassword";
+import ForgotPassword from "@/pages/auth/ForgotPassword";
+import ResetPassword from "@/pages/auth/ResetPassword";
 
 import StudentDashboard from "@/pages/student/Dashboard";
 import MyAttendance from "@/pages/student/MyAttendance";
@@ -120,6 +123,9 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<IndexRedirect />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/change-password" element={<ChangePassword />} />
 
       <Route path="/student" element={<StudentLayout />}>
         <Route index element={<Navigate to="/student/dashboard" replace />} />

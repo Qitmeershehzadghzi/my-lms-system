@@ -1,16 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
   getStoredUser,
+  getMe,
   login as apiLogin,
   logout as apiLogout,
   updateProfile as apiUpdateProfile,
+  changePassword as apiChangePassword,
 } from "@/services/authApi";
 
 /**
- * AuthContext – tracks the currently signed-in user and role.
- * Uses localStorage for persistence so refreshes keep the session.
- */ import { jsx as _jsxDEV } from "react/jsx-runtime";
-
+ * AuthContext — tracks the currently signed-in user and role.
+ */
 const AuthContext = /*#__PURE__*/ createContext(undefined);
 
 export function AuthProvider({ children }) {
@@ -18,17 +18,29 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setUser(getStoredUser());
+    const stored = getStoredUser();
+    setUser(stored);
     setLoading(false);
+
+    if (stored) {
+      void getMe().then((res) => {
+        if (res?.success && res.data) {
+          setUser(res.data);
+          try {
+            localStorage.setItem("lms.auth.user", JSON.stringify(res.data));
+          } catch {}
+        }
+      });
+    }
   }, []);
 
-  const signIn = useCallback(async (email, password, role) => {
-    const res = await apiLogin(email, password, role);
+  const signIn = useCallback(async (identifier, password, role) => {
+    const res = await apiLogin(identifier, password, role);
     if (res.success && res.data) {
-      setUser(res.data);
-      return true;
+      setUser(res.data.user);
+      return res;
     }
-    return false;
+    return res;
   }, []);
 
   const signOut = useCallback(async () => {
@@ -36,22 +48,45 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  /** Re-reads the persisted user (used after reset-password auto-login). */
+  const hydrate = useCallback(() => {
+    setUser(getStoredUser());
+  }, []);
+
   const updateUser = useCallback(async (patch) => {
     const res = await apiUpdateProfile(patch);
     if (res.success && res.data) setUser(res.data);
+    return res;
   }, []);
 
+  const changePassword = useCallback(
+    async (currentPassword, newPassword) => {
+      const res = await apiChangePassword(currentPassword, newPassword);
+      if (res.success) {
+        setUser((prev) => (prev ? { ...prev, mustChangePassword: false } : prev));
+      }
+      return res;
+    },
+    [],
+  );
+
   return (
-    /*#__PURE__*/
-    _jsxDEV(
-      AuthContext.Provider,
-      {
-        value: { user, role: user?.role ?? null, loading, signIn, signOut, updateUser },
-        children: children,
-      },
-      void 0,
-      false,
-    )
+    <AuthContext.Provider
+      value={{
+        user,
+        role: user?.role ?? null,
+        loading,
+        mustChangePassword: user?.mustChangePassword ?? false,
+        pending: user?.approvalStatus === "pending",
+        signIn,
+        signOut,
+        updateUser,
+        changePassword,
+        hydrate,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
   );
 }
 

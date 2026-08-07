@@ -1,16 +1,25 @@
 const jwt = require("jsonwebtoken");
 const ApiError = require("../utils/apiError");
+const env = require("../config/env");
 const asyncHandler = require("../utils/asyncHandler");
 
+/**
+ * protect — verifies the Bearer JWT and attaches the verified payload to
+ * req.user = { id, role, schoolId, campusId, name, email }.
+ */
 const protect = asyncHandler(async (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     throw new ApiError(401, "Not authenticated — token missing");
   }
+
   const token = authHeader.split(" ")[1];
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded; // { id, role (canonical lowercase), schoolId }
+    const decoded = jwt.verify(token, env.jwtSecret);
+    if (!decoded || !decoded.id || !decoded.role) {
+      throw new ApiError(401, "Invalid token payload");
+    }
+    req.user = decoded;
     next();
   } catch (err) {
     throw new ApiError(401, "Invalid or expired token");

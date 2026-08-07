@@ -1,18 +1,22 @@
 /** AppSidebar — persistent collapsible navigation for the admin panel. */
 import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Award,
   Banknote,
   BookOpen,
+  Building2,
   CalendarCheck,
   CalendarDays,
   ClipboardList,
   GraduationCap,
+  Layers2,
   LayoutDashboard,
   Megaphone,
   QrCode,
   School,
   Settings,
+  ShieldCheck,
   Users,
   UsersRound,
 } from "lucide-react";
@@ -33,8 +37,11 @@ import {
 } from "@/components/ui/sidebar";
 const NAV = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, group: "Overview" },
+  { title: "Manage Campuses", url: "/campuses", icon: Building2, group: "Institute", adminOnly: true },
+  { title: "Campus Overview", url: "/campus-overview", icon: Layers2, group: "Institute", adminOnly: true },
   { title: "Manage Students", url: "/students", icon: GraduationCap, group: "Institute" },
   { title: "Manage Teachers", url: "/teachers", icon: Users, group: "Institute" },
+  { title: "Manage Principals", url: "/principals", icon: ShieldCheck, group: "Institute" },
   { title: "Manage Parents", url: "/parents", icon: UsersRound, group: "Institute" },
   { title: "Manage Classes", url: "/classes", icon: School, group: "Institute" },
   { title: "Timetable", url: "/timetable", icon: CalendarDays, group: "Institute" },
@@ -66,31 +73,57 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const { pathname } = useLocation();
-  return (
-    <Sidebar collapsible="icon" className="border-sidebar-border">
-      <SidebarHeader className="border-b border-sidebar-border/60 px-3 py-4">
-        <div className="flex items-center gap-2">
-          <Logo className="size-9 shrink-0" />
-          {!collapsed && (
-            <div className="leading-tight">
-              <p className="font-display text-lg font-semibold text-sidebar-foreground">
-                {INSTITUTE.name}
-              </p>
-              <p className="text-[10px] uppercase tracking-widest text-sidebar-primary">
-                {INSTITUTE.tagline}
-              </p>
-            </div>
-          )}
-        </div>
-      </SidebarHeader>
+  const { admin } = useAuth();
+  // Role comes from the JWT (lowercase); tolerate legacy Title Case sessions.
+  const isSuper =
+    admin?.role?.toLowerCase().replace(/\s+/g, "") === "superadmin";
 
-      <SidebarContent>
-        {GROUPS.map((group) => (
-          <SidebarGroup key={group}>
-            {!collapsed && <SidebarGroupLabel>{group}</SidebarGroupLabel>}
+  // Super admin is platform-level: they only see platform actions, not the
+  // day-to-day school modules.
+  if (isSuper) {
+    const PLATFORM_NAV = [
+      {
+        title: "Admin Approvals",
+        url: "/approvals",
+        icon: ShieldCheck,
+        group: "Platform",
+      },
+      {
+        title: "Manage Schools",
+        url: "/schools",
+        icon: School,
+        group: "Platform",
+      },
+      {
+        title: "Create School Workspace",
+        url: "/register-school",
+        icon: Building2,
+        group: "Platform",
+      },
+    ];
+    return (
+      <Sidebar collapsible="icon" className="border-sidebar-border">
+        <SidebarHeader className="border-b border-sidebar-border/60 px-3 py-4">
+          <div className="flex items-center gap-2">
+            <Logo className="size-9 shrink-0" />
+            {!collapsed && (
+              <div className="leading-tight">
+                <p className="font-display text-lg font-semibold text-sidebar-foreground">
+                  School Admin Panel
+                </p>
+                <p className="text-[10px] uppercase tracking-widest text-sidebar-primary">
+                  Platform
+                </p>
+              </div>
+            )}
+          </div>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            {!collapsed && <SidebarGroupLabel>Platform</SidebarGroupLabel>}
             <SidebarGroupContent>
               <SidebarMenu>
-                {NAV.filter((n) => n.group === group).map((item) => (
+                {PLATFORM_NAV.map((item) => (
                   <SidebarMenuItem key={item.url}>
                     <SidebarMenuButton
                       asChild
@@ -107,12 +140,82 @@ export function AppSidebar() {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-        ))}
+        </SidebarContent>
+        <SidebarFooter className="border-t border-sidebar-border/60 p-3 text-[11px] text-sidebar-foreground/70">
+          Super Admin · platform scope
+        </SidebarFooter>
+      </Sidebar>
+    );
+  }
+  const userRole = (admin?.role || "").toLowerCase().replace(/\s+/g, "");
+  const isPrincipal = userRole === "principal";
+
+  const navFiltered = NAV.filter((item) => {
+    if (isPrincipal) {
+      if (item.url === "/campuses" || item.url === "/principals" || item.url === "/campus-overview") return false;
+    }
+    if (item.adminOnly && isPrincipal) return false;
+    return true;
+  });
+
+  return (
+    <Sidebar collapsible="icon" className="border-sidebar-border">
+      <SidebarHeader className="border-b border-sidebar-border/60 px-3 py-4">
+        <div className="flex items-center gap-2">
+          <Logo className="size-9 shrink-0" />
+          {!collapsed && (
+            <div className="leading-tight">
+              <p className="font-display text-lg font-semibold text-sidebar-foreground">
+                {admin?.school?.name || admin?.schoolName || "School Admin Panel"}
+              </p>
+              <p className="text-[10px] uppercase tracking-widest text-sidebar-primary">
+                {admin?.campus?.name
+                  ? `${admin.campus.name} (Campus ${admin.campus.campusNo || 1})`
+                  : admin?.school?.code
+                  ? `Code: ${admin.school.code}`
+                  : INSTITUTE.tagline}
+              </p>
+            </div>
+          )}
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent>
+        {GROUPS.map((group) => {
+          const itemsInGroup = navFiltered.filter((n) => n.group === group);
+          if (!itemsInGroup.length) return null;
+
+          return (
+            <SidebarGroup key={group}>
+              {!collapsed && <SidebarGroupLabel>{group}</SidebarGroupLabel>}
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {itemsInGroup.map((item) => (
+                    <SidebarMenuItem key={item.url}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={pathname.startsWith(item.url)}
+                        tooltip={item.title}
+                      >
+                        <Link to={item.url} className="flex items-center gap-2">
+                          <item.icon className="size-4" />
+                          {!collapsed && <span>{item.title}</span>}
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          );
+        })}
       </SidebarContent>
 
       {!collapsed && (
         <SidebarFooter className="border-t border-sidebar-border/60 p-3 text-[11px] text-sidebar-foreground/70">
-          School Admin Panel · v1.0
+          {isPrincipal
+            ? `Principal · ${admin?.campus?.name || "Campus Head"}`
+            : "School Admin Panel · v1.0"}
         </SidebarFooter>
       )}
     </Sidebar>
