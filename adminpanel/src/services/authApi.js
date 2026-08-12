@@ -33,18 +33,6 @@ export const authApi = {
   },
 
   /**
-   * POST /auth/register-school — SUPERADMIN-ONLY direct onboarding.
-   * Creates a School + first Campus + first approved Admin and returns the
-   * admin's temporary password. The superadmin session is NOT swapped.
-   */
-  async registerSchool(payload) {
-    return apiFetch(`${AUTH_BASE}/register-school`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  },
-
-  /**
    * POST /auth/login — single shared endpoint for all roles.
    * body: { identifier (email or GR number), password, role }
    * role is Title Case ("Super Admin") or lowercase — normalized on the backend.

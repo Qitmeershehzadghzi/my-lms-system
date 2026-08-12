@@ -18,7 +18,14 @@ const loadCardContext = async (req, userId) => {
   if (!user) throw new ApiError(404, "User not found");
 
   if (req.user.role !== "superadmin" && req.user.id !== user.id) {
-    if (user.schoolId && req.user.schoolId && user.schoolId.toString() !== req.user.schoolId.toString()) {
+    // Strict tenant check: the viewer MUST have a school and it MUST match the
+    // card owner's school. Previously a school-less admin (schoolId: null)
+    // slipped through the falsy-guard and could read ANY user's ID card.
+    if (
+      !req.user.schoolId ||
+      !user.schoolId ||
+      user.schoolId.toString() !== req.user.schoolId.toString()
+    ) {
       throw new ApiError(403, "Not authorized to view this ID card");
     }
     if (req.user.role === "student" || req.user.role === "parent") {

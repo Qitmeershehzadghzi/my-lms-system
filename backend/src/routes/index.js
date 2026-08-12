@@ -33,6 +33,19 @@ router.use("/teachers", require("./teacher.routes"));
 router.use("/parents", require("./parent.routes"));
 router.use("/dashboard", require("./dashboard.routes"));
 router.use("/idcard", require("./idcard.routes"));
+router.use("/classes", require("./class.routes"));
+router.use("/timetable", require("./timetable.routes"));
+router.use("/attendance", require("./attendance.routes"));
+router.use("/exams", require("./exam.routes"));
+router.use("/fees", require("./fee.routes"));
+router.use("/content", require("./content.routes"));
+router.use("/notices", require("./notice.routes"));
+router.use("/homework", require("./homework.routes"));
+router.use("/staff", require("./staff.routes"));
+router.use("/settings", require("./settings.routes"));
+router.use("/messages", require("./message.routes"));
+router.use("/lesson-plans", require("./lessonPlan.routes"));
+router.use("/books", require("./book.routes"));
 
 // File uploads (photos, logos → Cloudinary) — authenticated.
 router.use("/upload", require("./upload.routes"));

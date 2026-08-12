@@ -1,12 +1,24 @@
-import { PageHeader } from "@/components/common/PageHeader";
-import { PendingModule } from "@/components/common/PendingModule";
+import { useAuth } from "@/context/AuthContext";
+import { ChatInbox } from "@/components/messages/ChatInbox";
+import {
+  threadsForParent,
+  messagesForThread,
+  messageContacts,
+  sendMessage,
+  markThreadRead,
+} from "@/services/messageApi";
 
-/** Parent–teacher messaging — backend messages module not implemented yet. */
-export default function MessagesTeacher() {
+/** Parent ↔ class-teacher messaging — real-time via Socket.io. */
+export default function ParentMessagesTeacher() {
+  const { user } = useAuth();
+
   return (
-    <div className="space-y-6">
-      <PageHeader title="Messages" subtitle="Message your child's teachers." />
-      <PendingModule title="Messaging" />
-    </div>
+    <ChatInbox
+      fetchThreads={() => threadsForParent(user?.id)}
+      fetchMessages={messagesForThread}
+      fetchContacts={messageContacts}
+      sendMessage={sendMessage}
+      markThreadRead={markThreadRead}
+    />
   );
 }

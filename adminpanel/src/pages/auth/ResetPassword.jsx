@@ -39,9 +39,7 @@ export function ResetPassword() {
     }
     toast.success("Password reset — you are now signed in");
     hydrate();
-    const role = res.data?.user?.role ?? "";
-    const isSuper = String(role).toLowerCase().replace(/\s+/g, "") === "superadmin";
-    navigate(isSuper ? "/register-school" : "/", { replace: true });
+    navigate("/", { replace: true });
   };
 
   return (

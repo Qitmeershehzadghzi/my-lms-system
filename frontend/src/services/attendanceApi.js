@@ -1,6 +1,3 @@
-/**
- * Attendance API — records, history, and batch marking.
- */
 import { apiFetch } from "./apiClient";
 
 export async function forUser(userId) {
@@ -8,18 +5,17 @@ export async function forUser(userId) {
 }
 
 export async function forClassOnDate(classId, date) {
-  return apiFetch(`/attendance/for-class-on-date?classId=${classId}&date=${date}`);
+  const q = date ? `?date=${encodeURIComponent(date)}` : "";
+  return apiFetch(`/attendance/class/${classId}${q}`);
 }
 
-/** Persist a mark-attendance batch. */
 export async function markBatch(entries) {
-  return apiFetch("/attendance/mark-batch", {
+  return apiFetch("/attendance/batch", {
     method: "POST",
     body: JSON.stringify(entries),
   });
 }
 
-/** Simple summary stats for dashboards. */
 export function summarize(records) {
   const total = records.length || 1;
   const present = records.filter((r) => r.status === "present").length;
@@ -33,3 +29,32 @@ export function summarize(records) {
     percentage: Math.round(((present + late * 0.5) / total) * 100),
   };
 }
+
+export const attendanceApi = {
+  async getMyAttendance() {
+    return apiFetch("/attendance/my");
+  },
+  async getChildAttendance(studentId) {
+    return apiFetch(`/attendance/child/${studentId}`);
+  },
+  async scanQr(qrCode) {
+    return apiFetch("/attendance/scan", {
+      method: "POST",
+      body: JSON.stringify({ qrCode }),
+    });
+  },
+  /** Attendance already saved for a class on a given date (defaults to today). */
+  async getClassAttendance(classId, date) {
+    return forClassOnDate(classId, date);
+  },
+  async markBatch(payload) {
+    return apiFetch("/attendance/batch", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  async getReports(params) {
+    const q = new URLSearchParams(params).toString();
+    return apiFetch(`/attendance/reports${q ? `?${q}` : ""}`);
+  },
+};

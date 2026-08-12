@@ -1,109 +1,134 @@
-const dayjs = require("dayjs");
-const Homework = require("../models/Homework.model");
+const Homework = require("../models/Homework");
+const HomeworkSubmission = require("../models/HomeworkSubmission");
 const User = require("../models/User.model");
 const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
+const { resolveTenantTarget } = require("../services/tenant.service");
 
-// homeworkApi.forClass(classId)
-const forClass = asyncHandler(async (req, res) => {
-  const homework = await Homework.find({ classId: req.params.classId, schoolId: req.user.schoolId }).sort({ dueDate: -1 });
-  return success(res, homework, "Homework fetched");
+const getHomework = asyncHandler(async (req, res) => {
+  const { classId, subject } = req.query;
+  const filter = { ...req.tenantFilter };
+
+  if (classId) filter.classId = classId;
+  if (subject) filter.subject = subject;
+
+  if (req.user.role === "student" && req.user.classId) {
+    filter.classId = req.user.classId;
+  } else if (req.user.role === "teacher") {
+    filter.teacherId = req.user.id;
+  }
+
+  const items = await Homework.find(filter)
+    .populate("classId", "name grade section")
+    .populate("teacherId", "name email")
+    .sort({ dueDate: 1 });
+
+  return success(res, items, "Homework list fetched");
 });
 
-// homeworkApi.forStudent(studentId) — attaches `mySubmission` per item
-const forStudent = asyncHandler(async (req, res) => {
-  if (req.user.role === "student" && String(req.user.id) !== req.params.studentId) throw new ApiError(403, "You can only view your own homework");
-  const student = await User.findOne({ _id: req.params.studentId, schoolId: req.user.schoolId, role: "student" });
-  if (!student) throw new ApiError(404, "Student not found");
+const createHomework = asyncHandler(async (req, res) => {
+  const { classId, subject, title, description, dueDate, attachmentUrl, campusId } = req.body;
+  if (!classId || !subject || !title || !description || !dueDate) {
+    throw new ApiError(400, "classId, subject, title, description, and dueDate are required");
+  }
 
-  const homework = await Homework.find({ classId: student.classId, schoolId: req.user.schoolId }).sort({ dueDate: -1 });
-  const withSubmission = homework.map((hw) => {
-    const obj = hw.toJSON();
-    obj.mySubmission = obj.submissions.find((s) => s.studentId.toString() === req.params.studentId) || null;
-    return obj;
-  });
-  return success(res, withSubmission, "Homework fetched");
-});
-
-// homeworkApi.forTeacher(teacherId)
-const forTeacher = asyncHandler(async (req, res) => {
-  if (req.user.role === "teacher" && String(req.user.id) !== req.params.teacherId) throw new ApiError(403, "You can only view your own homework");
-  const homework = await Homework.find({ teacherId: req.params.teacherId, schoolId: req.user.schoolId }).sort({ dueDate: -1 });
-  return success(res, homework, "Homework fetched");
-});
-
-// homeworkApi.postHomework(item)
-const postHomework = asyncHandler(async (req, res) => {
-  const { title, description, classId, dueDate } = req.body;
-  const students = await User.find({ classId, role: "student" });
-  const submissions = students.map((s) => ({ studentId: s._id, status: "pending" }));
+  const { schoolId: targetSchoolId, campusId: targetCampusId } = resolveTenantTarget(req, campusId);
 
   const homework = await Homework.create({
-    schoolId: req.user.schoolId,
+    schoolId: targetSchoolId,
+    campusId: targetCampusId,
     classId,
-    teacherId: req.user.id,
+    subject,
     title,
     description,
-    dueDate,
-    submissions,
+    dueDate: new Date(dueDate),
+    attachmentUrl: attachmentUrl || "",
+    teacherId: req.user.id,
   });
-  return success(res, homework, "Homework posted", 201);
+
+  return success(res, homework, "Homework created successfully", 201);
 });
 
-// homeworkApi.submitHomework(homeworkId, studentId, fileName)
+const updateHomework = asyncHandler(async (req, res) => {
+  const homework = await Homework.findOne({ _id: req.params.id, ...req.tenantFilter });
+  if (!homework) throw new ApiError(404, "Homework assignment not found");
+
+  const fields = ["subject", "title", "description", "dueDate", "attachmentUrl"];
+  fields.forEach((f) => {
+    if (req.body[f] !== undefined) homework[f] = req.body[f];
+  });
+
+  await homework.save();
+  return success(res, homework, "Homework updated successfully");
+});
+
+const deleteHomework = asyncHandler(async (req, res) => {
+  const homework = await Homework.findOne({ _id: req.params.id, ...req.tenantFilter });
+  if (!homework) throw new ApiError(404, "Homework assignment not found");
+
+  await Homework.deleteOne({ _id: homework._id });
+  await HomeworkSubmission.deleteMany({ homeworkId: homework._id });
+
+  return success(res, { id: req.params.id }, "Homework deleted successfully");
+});
+
 const submitHomework = asyncHandler(async (req, res) => {
-  const { studentId, fileName } = req.body;
-  if (String(req.user.id) !== String(studentId)) throw new ApiError(403, "You can only submit your own homework");
-  const homework = await Homework.findOne({ _id: req.params.homeworkId, schoolId: req.user.schoolId });
-  if (!homework) throw new ApiError(404, "Homework not found");
+  const { id } = req.params; // homeworkId
+  const { submissionText, attachmentUrl } = req.body;
 
-  const submission = homework.submissions.find((s) => s.studentId.toString() === studentId);
-  if (!submission) throw new ApiError(404, "Submission slot not found for this student");
+  const homework = await Homework.findById(id);
+  if (!homework) throw new ApiError(404, "Homework assignment not found");
 
-  submission.status = "submitted";
-  submission.fileName = fileName;
-  submission.submittedAt = new Date();
-  await homework.save();
+  const now = new Date();
+  const status = now > homework.dueDate ? "late" : "submitted";
 
-  return success(res, submission, "Homework submitted");
+  const filter = { homeworkId: homework._id, studentId: req.user.id };
+  const update = {
+    schoolId: req.user.schoolId,
+    campusId: req.user.campusId,
+    submissionText: submissionText || "",
+    attachmentUrl: attachmentUrl || "",
+    submittedAt: now,
+    status,
+  };
+
+  const submission = await HomeworkSubmission.findOneAndUpdate(filter, update, { upsert: true, new: true });
+  return success(res, submission, "Homework submitted successfully");
 });
 
-// homeworkApi.gradeSubmission(homeworkId, studentId, grade, feedback)
+const getSubmissions = asyncHandler(async (req, res) => {
+  const { id } = req.params; // homeworkId
+  const filter = { homeworkId: id, ...req.tenantFilter };
+
+  const submissions = await HomeworkSubmission.find(filter)
+    .populate("studentId", "name grNumber email")
+    .sort({ submittedAt: -1 });
+
+  return success(res, submissions, "Submissions fetched");
+});
+
 const gradeSubmission = asyncHandler(async (req, res) => {
-  const { studentId, grade, feedback } = req.body;
-  const homework = await Homework.findOne({ _id: req.params.homeworkId, schoolId: req.user.schoolId });
-  if (!homework) throw new ApiError(404, "Homework not found");
-  if (req.user.role === "teacher" && String(homework.teacherId) !== String(req.user.id)) throw new ApiError(403, "You can only grade your own homework");
+  const { submissionId } = req.params;
+  const { grade, feedback } = req.body;
 
-  const submission = homework.submissions.find((s) => s.studentId.toString() === studentId);
-  if (!submission) throw new ApiError(404, "Submission not found");
+  const submission = await HomeworkSubmission.findOne({ _id: submissionId, ...req.tenantFilter });
+  if (!submission) throw new ApiError(404, "Homework submission not found");
 
+  submission.grade = grade || "A";
+  submission.feedback = feedback || "";
   submission.status = "graded";
-  submission.grade = grade;
-  submission.feedback = feedback;
-  await homework.save();
 
-  return success(res, submission, "Submission graded");
+  await submission.save();
+  return success(res, submission, "Submission graded successfully");
 });
 
-// homeworkApi.submissionsFor(homeworkId) -> attaches studentName, rollNo
-const submissionsFor = asyncHandler(async (req, res) => {
-  const homework = await Homework.findOne({ _id: req.params.homeworkId, schoolId: req.user.schoolId });
-  if (!homework) throw new ApiError(404, "Homework not found");
-  if (req.user.role === "teacher" && String(homework.teacherId) !== String(req.user.id)) throw new ApiError(403, "You can only grade your own homework");
-
-  const studentIds = homework.submissions.map((s) => s.studentId);
-  const students = await User.find({ _id: { $in: studentIds } });
-  const studentMap = Object.fromEntries(students.map((s) => [s._id.toString(), s]));
-
-  const enriched = homework.submissions.map((s) => ({
-    ...s.toObject(),
-    studentName: studentMap[s.studentId.toString()]?.name,
-    rollNo: studentMap[s.studentId.toString()]?.rollNo,
-  }));
-
-  return success(res, enriched, "Submissions fetched");
-});
-
-module.exports = { forClass, forStudent, forTeacher, postHomework, submitHomework, gradeSubmission, submissionsFor };
+module.exports = {
+  getHomework,
+  createHomework,
+  updateHomework,
+  deleteHomework,
+  submitHomework,
+  getSubmissions,
+  gradeSubmission,
+};

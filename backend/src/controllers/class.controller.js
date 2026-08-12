@@ -1,15 +1,104 @@
-const Class = require("../models/Class.model");
+const Class = require("../models/Class");
 const User = require("../models/User.model");
-const AppError = require("../utils/AppError");
+const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
-const decorate = async (item, schoolId) => { const value = item.toJSON(); const teachers = await User.find({ _id: { $in: value.teacherIds || [] }, schoolId }).select("name"); value.studentCount = await User.countDocuments({ schoolId, classId: item._id, role: "student" }); value.teacherNames = teachers.map((teacher) => teacher.name); return value; };
-const listClasses = asyncHandler(async (req,res) => { const filter={schoolId:req.user.schoolId}; if(req.user.role==="teacher") filter.teacherIds=req.user.id; const rows=await Class.find(filter).sort("name"); const data = await Promise.all(rows.map((row) => decorate(row, req.user.schoolId))); return success(res, data, "Classes fetched"); });
-const getClass = asyncHandler(async (req,res)=>{const row=await Class.findOne({_id:req.params.id,schoolId:req.user.schoolId});if(!row)throw new AppError(404,"Class not found");success(res,await decorate(row,req.user.schoolId),"Class fetched");});
-const createClass = asyncHandler(async (req,res)=>{const {name,level,section,room,teacherIds=[]}=req.body;if(!name)throw new AppError(400,"Class name is required");const row=await Class.create({name,level,section,room,teacherIds,teacherId:teacherIds[0]||null,schoolId:req.user.schoolId});success(res,await decorate(row,req.user.schoolId),"Class created",201);});
-const updateClass = asyncHandler(async (req,res)=>{const patch={...req.body};if(patch.teacherIds)patch.teacherId=patch.teacherIds[0]||null;const row=await Class.findOneAndUpdate({_id:req.params.id,schoolId:req.user.schoolId},patch,{new:true,runValidators:true});if(!row)throw new AppError(404,"Class not found");success(res,await decorate(row,req.user.schoolId),"Class updated");});
-const deleteClass=asyncHandler(async(req,res)=>{const row=await Class.findOneAndDelete({_id:req.params.id,schoolId:req.user.schoolId});if(!row)throw new AppError(404,"Class not found");await User.updateMany({schoolId:req.user.schoolId,classId:row._id},{$set:{classId:null}});success(res,null,"Class deleted");});
-const classesForTeacher=asyncHandler(async(req,res)=>{if(req.user.role==="teacher"&&String(req.user.id)!==req.params.teacherId)throw new AppError(403,"Access denied");const rows=await Class.find({schoolId:req.user.schoolId,teacherIds:req.params.teacherId});success(res,rows,"Teacher classes fetched");});
-const teacherFor=asyncHandler(async(req,res)=>{const row=await Class.findOne({_id:req.params.id,schoolId:req.user.schoolId});if(!row)throw new AppError(404,"Class not found");const teacher=await User.findOne({_id:row.teacherId,schoolId:req.user.schoolId});if(!teacher)throw new AppError(404,"Teacher not assigned");success(res,teacher,"Teacher fetched");});
-const getRoster=asyncHandler(async(req,res)=>success(res,await User.find({schoolId:req.user.schoolId,classId:req.params.id,role:"student"}),"Class roster fetched"));
-module.exports={listClasses,getClass,createClass,updateClass,deleteClass,classesForTeacher,teacherFor,getRoster};
+const { resolveTenantTarget } = require("../services/tenant.service");
+
+const getClasses = asyncHandler(async (req, res) => {
+  const { campusId, search } = req.query;
+  const filter = { ...req.tenantFilter };
+  if (campusId) filter.campusId = campusId;
+  if (search) {
+    filter.$or = [
+      { name: { $regex: search, $options: "i" } },
+      { grade: { $regex: search, $options: "i" } },
+      { section: { $regex: search, $options: "i" } },
+    ];
+  }
+
+  const classes = await Class.find(filter)
+    .populate("classTeacherId", "name email grNumber phone")
+    .sort({ grade: 1, name: 1 });
+
+  return success(res, classes, "Classes fetched");
+});
+
+const getClassById = asyncHandler(async (req, res) => {
+  const cls = await Class.findOne({ _id: req.params.id, ...req.tenantFilter })
+    .populate("classTeacherId", "name email grNumber phone");
+  if (!cls) throw new ApiError(404, "Class not found");
+  return success(res, cls, "Class fetched");
+});
+
+const getClassRoster = asyncHandler(async (req, res) => {
+  const cls = await Class.findOne({ _id: req.params.id, ...req.tenantFilter });
+  if (!cls) throw new ApiError(404, "Class not found");
+
+  const students = await User.find({
+    schoolId: cls.schoolId,
+    campusId: cls.campusId,
+    classId: cls._id,
+    role: "student",
+    isActive: true,
+  }).sort({ grNumber: 1, name: 1 });
+
+  return success(res, students, "Class roster fetched");
+});
+
+const createClass = asyncHandler(async (req, res) => {
+  const { name, grade, section, classTeacherId, room, capacity, subjects, campusId } = req.body;
+  if (!name || !grade) throw new ApiError(400, "name and grade are required");
+
+  const { schoolId: targetSchoolId, campusId: targetCampusId } = resolveTenantTarget(req, campusId);
+
+  if (!targetSchoolId || !targetCampusId) {
+    throw new ApiError(400, "schoolId and campusId are required");
+  }
+
+  const newClass = await Class.create({
+    schoolId: targetSchoolId,
+    campusId: targetCampusId,
+    name,
+    grade,
+    section: section || "A",
+    classTeacherId: classTeacherId || null,
+    room: room || "",
+    capacity: capacity || 40,
+    subjects: Array.isArray(subjects) ? subjects : [],
+  });
+
+  return success(res, newClass, "Class created successfully", 201);
+});
+
+const updateClass = asyncHandler(async (req, res) => {
+  const cls = await Class.findOne({ _id: req.params.id, ...req.tenantFilter });
+  if (!cls) throw new ApiError(404, "Class not found");
+
+  const fields = ["name", "grade", "section", "classTeacherId", "room", "capacity", "subjects", "isActive"];
+  fields.forEach((field) => {
+    if (req.body[field] !== undefined) {
+      cls[field] = req.body[field];
+    }
+  });
+
+  await cls.save();
+  return success(res, cls, "Class updated successfully");
+});
+
+const deleteClass = asyncHandler(async (req, res) => {
+  const cls = await Class.findOne({ _id: req.params.id, ...req.tenantFilter });
+  if (!cls) throw new ApiError(404, "Class not found");
+
+  await Class.deleteOne({ _id: cls._id });
+  return success(res, { id: req.params.id }, "Class deleted successfully");
+});
+
+module.exports = {
+  getClasses,
+  getClassById,
+  getClassRoster,
+  createClass,
+  updateClass,
+  deleteClass,
+};

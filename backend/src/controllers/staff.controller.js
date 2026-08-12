@@ -1,86 +1,137 @@
-const dayjs = require("dayjs");
+const StaffAttendance = require("../models/StaffAttendance");
+const StaffLeave = require("../models/StaffLeave");
 const User = require("../models/User.model");
-const Attendance = require("../models/Attendance.model");
-const { Leave } = require("../models/AcademicYear.model");
 const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
+const { normalizeDate, getDayRange } = require("../utils/dateUtils");
+const { resolveTenantTarget } = require("../services/tenant.service");
 
-// staffApi.getStaff() — non-teaching staff only (teachers have their own module)
-const getStaff = asyncHandler(async (req, res) => {
-  const staff = await User.find({ schoolId: req.user.schoolId, role: "staff" });
-  return success(res, staff, "Staff fetched");
+const getStaffMembers = asyncHandler(async (req, res) => {
+  // Only teacher / staff are "markable" people. Admins, super admins and
+  // principals are never shown in attendance dropdowns — their own attendance
+  // is still visible in reports (admin / super admin) but never marked via the
+  // generic staff dropdown.
+  const filter = { ...req.tenantFilter, role: { $in: ["teacher", "staff"] }, deletedAt: null };
+  const staff = await User.find(filter).select("name email role phone grNumber").sort({ name: 1 });
+  return success(res, staff, "Staff members fetched");
 });
 
-// staffApi.getStaffAttendance(filters) — from/to/status, decorated with name + position
 const getStaffAttendance = asyncHandler(async (req, res) => {
-  const { date, staffId, status, from, to } = req.query;
-  const filter = { schoolId: req.user.schoolId, personType: "staff" };
-  if (date) filter.date = date;
-  if (staffId) filter.personId = staffId;
-  if (status && status !== "all") filter.status = status;
-  if (from || to) {
-    filter.date = {};
-    if (from) filter.date.$gte = from;
-    if (to) filter.date.$lte = to;
+  const { campusId, date, status } = req.query;
+  const filter = { ...req.tenantFilter };
+  if (campusId) filter.campusId = campusId;
+  if (status) filter.status = status;
+  if (date) {
+    filter.date = getDayRange(date);
   }
-  const records = await Attendance.find(filter).sort({ date: -1 });
-  const staffIds = records.map((r) => r.personId).filter(Boolean);
-  const people = staffIds.length ? await User.find({ _id: { $in: staffIds } }).select("name position") : [];
-  const staffById = new Map(people.map((s) => [s._id.toString(), s]));
-  const rows = records.map((r) => {
-    const person = staffById.get(String(r.personId));
-    return {
-      id: String(r._id),
-      staffId: String(r.personId),
-      name: person?.name ?? "Unknown",
-      position: person?.position ?? "—",
-      date: r.date,
-      status: r.status,
-    };
+
+  const records = await StaffAttendance.find(filter)
+    .populate("staffId", "name email role phone")
+    .sort({ date: -1 });
+
+  return success(res, records, "Staff attendance records fetched");
+});
+
+const markStaffAttendance = asyncHandler(async (req, res) => {
+  const { staffId, date, status, checkIn, checkOut, remarks, campusId } = req.body;
+  if (!staffId || !status) {
+    throw new ApiError(400, "staffId and status are required");
+  }
+
+  const attendanceDateRange = getDayRange(date);
+  const attendanceDateNormalized = normalizeDate(date);
+
+  const staffUser = await User.findById(staffId);
+  if (!staffUser) throw new ApiError(404, "Staff member not found");
+
+  const { schoolId: targetSchoolId, campusId: targetCampusId } = resolveTenantTarget(req, campusId);
+
+  const filter = { schoolId: targetSchoolId, campusId: targetCampusId, staffId, date: attendanceDateRange };
+  const updateData = { status, checkIn: checkIn || "", checkOut: checkOut || "", remarks: remarks || "" };
+
+  let record = await StaffAttendance.findOne(filter);
+  if (record) {
+    Object.assign(record, updateData);
+    await record.save();
+  } else {
+    record = await StaffAttendance.create({
+      schoolId: targetSchoolId,
+      campusId: targetCampusId,
+      staffId,
+      date: attendanceDateNormalized,
+      ...updateData,
+    });
+  }
+
+  return success(res, record, "Staff attendance recorded");
+});
+
+const getStaffLeaves = asyncHandler(async (req, res) => {
+  const { campusId, status, staffId } = req.query;
+  const filter = { ...req.tenantFilter };
+  if (campusId) filter.campusId = campusId;
+  if (status) filter.status = status;
+  if (staffId) filter.staffId = staffId;
+
+  if (req.user.role === "teacher") {
+    filter.staffId = req.user.id;
+  }
+
+  const leaves = await StaffLeave.find(filter)
+    .populate("staffId", "name email role phone")
+    .populate("approvedBy", "name")
+    .sort({ createdAt: -1 });
+
+  return success(res, leaves, "Staff leave requests fetched");
+});
+
+const applyStaffLeave = asyncHandler(async (req, res) => {
+  const { leaveType, startDate, endDate, reason, campusId } = req.body;
+  if (!leaveType || !startDate || !endDate || !reason) {
+    throw new ApiError(400, "leaveType, startDate, endDate, and reason are required");
+  }
+
+  const { schoolId: targetSchoolId, campusId: targetCampusId } = resolveTenantTarget(req, campusId);
+
+  const leave = await StaffLeave.create({
+    schoolId: targetSchoolId,
+    campusId: targetCampusId,
+    staffId: req.user.id,
+    leaveType,
+    startDate: new Date(startDate),
+    endDate: new Date(endDate),
+    reason,
+    status: "pending",
   });
-  return success(res, rows, "Staff attendance fetched");
+
+  return success(res, leave, "Staff leave request submitted", 201);
 });
 
-// staffApi.getLeaveRequests() — decorated with personName/personType/from/to/days
-const getLeaveRequests = asyncHandler(async (req, res) => {
-  const { status } = req.query;
-  const filter = { schoolId: req.user.schoolId };
-  if (status && status !== "all") filter.status = status;
-  const leaves = await Leave.find(filter).populate("staffId", "name role").sort({ createdAt: -1 });
-  const rows = leaves.map((l) => {
-    const obj = l.toJSON ? l.toJSON() : l;
-    const start = dayjs(l.startDate);
-    const end = dayjs(l.endDate);
-    return {
-      ...obj,
-      personId: String(l.staffId?._id ?? l.staffId),
-      personName: l.staffId?.name ?? "Unknown",
-      personType: l.staffId?.role ?? "staff",
-      from: l.startDate,
-      to: l.endDate,
-      days: end.isValid() && start.isValid() ? end.diff(start, "day") + 1 : 1,
-      appliedAt: l.createdAt,
-    };
-  });
-  return success(res, rows, "Leave requests fetched");
-});
+const updateLeaveStatus = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { status, rejectionReason } = req.body; // "approved" or "rejected"
 
-// staffApi.createLeave(payload)
-const createLeave = asyncHandler(async (req, res) => {
-  const leave = await Leave.create({ ...req.body, schoolId: req.user.schoolId, staffId: req.body.staffId || req.user.id });
-  return success(res, leave, "Leave request submitted", 201);
-});
+  if (!["approved", "rejected"].includes(status)) {
+    throw new ApiError(400, "status must be approved or rejected");
+  }
 
-// staffApi.setLeaveStatus(id, status)
-const setLeaveStatus = asyncHandler(async (req, res) => {
-  const leave = await Leave.findOneAndUpdate(
-    { _id: req.params.id, schoolId: req.user.schoolId },
-    { status: req.body.status },
-    { new: true }
-  );
+  const leave = await StaffLeave.findOne({ _id: id, ...req.tenantFilter });
   if (!leave) throw new ApiError(404, "Leave request not found");
-  return success(res, leave, "Leave status updated");
+
+  leave.status = status;
+  leave.approvedBy = req.user.id;
+  if (rejectionReason) leave.rejectionReason = rejectionReason;
+
+  await leave.save();
+  return success(res, leave, `Leave request ${status}`);
 });
 
-module.exports = { getStaff, getStaffAttendance, getLeaveRequests, createLeave, setLeaveStatus };
+module.exports = {
+  getStaffMembers,
+  getStaffAttendance,
+  markStaffAttendance,
+  getStaffLeaves,
+  applyStaffLeave,
+  updateLeaveStatus,
+};

@@ -1,16 +1,17 @@
 const express = require("express");
 const router = express.Router();
-const {
-  threadsForParent,
-  messagesForThread,
-  sendMessage,
-  markThreadRead,
-} = require("../controllers/message.controller");
-const { protect } = require("../middlewares/auth.middleware");
+const messageController = require("../controllers/message.controller");
 
-router.get("/threads/for-parent/:parentId", protect, threadsForParent);
-router.get("/thread/:threadId", protect, messagesForThread);
-router.post("/", protect, sendMessage);
-router.put("/thread/:threadId/read", protect, markThreadRead);
+// Thread-style conversations (parent ↔ teacher).
+router.get("/threads", messageController.getThreads);
+router.get("/threads/for-parent/:parentId", messageController.getThreadsForParent);
+router.get("/thread/:otherUserId", messageController.getThreadMessages);
+router.put("/thread/:otherUserId/read", messageController.markThreadRead);
+router.get("/contacts", messageController.getContacts);
+
+// Flat message endpoints (existing contract).
+router.get("/", messageController.getMessages);
+router.post("/", messageController.sendMessage);
+router.put("/:id/read", messageController.markAsRead);
 
 module.exports = router;

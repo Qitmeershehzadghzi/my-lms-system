@@ -23,6 +23,7 @@ import {
 import { useState } from "react";
 import { Logo } from "@/components/common/Logo";
 import { useAuth } from "@/context/AuthContext";
+import { useRealtime } from "@/context/RealtimeContext";
 import { cn } from "@/lib/utils";
 import { initials } from "@/utils/formatters";
 
@@ -50,6 +51,7 @@ const TEACHER_NAV = [
   { to: "/teacher/attendance", label: "My Attendance", icon: CalendarCheck },
   { to: "/teacher/lesson-plans", label: "Lesson Plans", icon: BookMarked },
   { to: "/teacher/notices", label: "Notices", icon: Megaphone },
+  { to: "/teacher/messages", label: "Messages", icon: MessageSquare },
   { to: "/teacher/profile", label: "Profile", icon: UserIcon },
 ];
 
@@ -74,6 +76,7 @@ export function DashboardLayout({ children, role }) {
   const nav = NAVS[role] ?? [];
   const bottomNav = nav.slice(0, 5);
   const { user, signOut } = useAuth();
+  const { unread } = useRealtime();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -85,6 +88,7 @@ export function DashboardLayout({ children, role }) {
       <nav className="flex-1 space-y-1 overflow-y-auto p-3">
         {nav.map((item) => {
           const active = pathname === item.to;
+          const isMessages = item.to.includes("/messages");
           return (
             <Link
               key={item.to}
@@ -99,6 +103,11 @@ export function DashboardLayout({ children, role }) {
             >
               <item.icon className="h-4 w-4" />
               {item.label}
+              {isMessages && unread > 0 && (
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                  {unread}
+                </span>
+              )}
             </Link>
           );
         })}

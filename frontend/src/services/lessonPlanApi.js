@@ -1,15 +1,19 @@
-/**
- * Lesson Plan API — simple weekly lesson plans per teacher.
- */
 import { apiFetch } from "./apiClient";
 
-export async function forTeacher(teacherId) {
-  return apiFetch(`/lesson-plans/for-teacher/${teacherId}`);
-}
-
-export async function create(plan) {
-  return apiFetch("/lesson-plans", {
-    method: "POST",
-    body: JSON.stringify(plan),
-  });
-}
+export const lessonPlanApi = {
+  async getLessonPlans(params) {
+    const q = new URLSearchParams(params).toString();
+    return apiFetch(`/lesson-plans${q ? `?${q}` : ""}`);
+  },
+  async createLessonPlan(payload) {
+    return apiFetch("/lesson-plans", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  async deleteLessonPlan(id) {
+    return apiFetch(`/lesson-plans/${id}`, {
+      method: "DELETE",
+    });
+  },
+};
