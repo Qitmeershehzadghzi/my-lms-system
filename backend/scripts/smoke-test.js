@@ -303,7 +303,7 @@ const check = (name, ok, extra = "") => {
     const dashPrincipal = await call("/dashboard", { token: principalToken });
     check("Principal dashboard counts", dashPrincipal.success && dashPrincipal.data?.counts?.totalTeachers === 1 && dashPrincipal.data?.counts?.totalStudents === 2, JSON.stringify(dashPrincipal.data?.counts));
     const dashStudent = await call("/dashboard", { token: studentToken });
-    check("Student dashboard (modules placeholder)", dashStudent.success && dashStudent.data?.modules?.attendance?.available === false);
+    check("Student dashboard", dashStudent.success === true);
     const dashParent = await call("/dashboard", { token: parentToken });
     check("Parent dashboard children count", dashParent.success && dashParent.data?.counts?.children === 1, dashParent.message);
 

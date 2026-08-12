@@ -9,9 +9,8 @@ export const INSTITUTE = {
   email: "info@school.edu",
   phone: "+1 (555) 010-2000",
 };
-export const ADMIN_ROLES = ["Super Admin", "Admin", "Principal"];
+export const ADMIN_ROLES = ["Admin", "Principal"];
 export const ROLES = {
-  superadmin: { label: "Super Admin", home: "/dashboard" },
   admin: { label: "Admin", home: "/dashboard" },
   principal: { label: "Principal", home: "/dashboard" },
 };

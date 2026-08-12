@@ -1,23 +1,13 @@
 const express = require("express");
 const router = express.Router();
-const {
-  forClass,
-  forTeacher,
-  todayForClass,
-  todayForTeacher,
-  createEntry,
-  updateEntry,
-  deleteEntry,
-} = require("../controllers/timetable.controller");
-const { protect } = require("../middlewares/auth.middleware");
-const { restrictTo } = require("../middlewares/role.middleware");
+const timetableController = require("../controllers/timetable.controller");
+const { allowRoles } = require("../middlewares/role.middleware");
 
-router.get("/for-class/:classId", protect, forClass);
-router.get("/for-teacher/:teacherId", protect, forTeacher);
-router.get("/today/class/:classId", protect, todayForClass);
-router.get("/today/teacher/:teacherId", protect, todayForTeacher);
-router.post("/", protect, restrictTo("admin", "principal", "superadmin"), createEntry);
-router.put("/:id", protect, restrictTo("admin", "principal", "superadmin"), updateEntry);
-router.delete("/:id", protect, restrictTo("admin", "principal", "superadmin"), deleteEntry);
+router.get("/", timetableController.getTimetables);
+router.get("/my", timetableController.getMyTimetable);
+
+router.post("/", allowRoles("superadmin", "admin", "principal"), timetableController.createTimetable);
+router.put("/:id", allowRoles("superadmin", "admin", "principal"), timetableController.updateTimetable);
+router.delete("/:id", allowRoles("superadmin", "admin", "principal"), timetableController.deleteTimetable);
 
 module.exports = router;

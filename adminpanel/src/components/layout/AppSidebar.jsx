@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
   Award,
+  ArrowLeft,
   Banknote,
   BookOpen,
   Building2,
@@ -35,6 +36,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+
 const NAV = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, group: "Overview" },
   { title: "Manage Campuses", url: "/campuses", icon: Building2, group: "Institute", adminOnly: true },
@@ -59,6 +61,7 @@ const NAV = [
   { title: "Staff Leave", url: "/staff/leave", icon: ClipboardList, group: "Staff" },
   { title: "Settings", url: "/settings", icon: Settings, group: "System" },
 ];
+
 const GROUPS = [
   "Overview",
   "Institute",
@@ -69,84 +72,12 @@ const GROUPS = [
   "Staff",
   "System",
 ];
+
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const { pathname } = useLocation();
-  const { admin } = useAuth();
-  // Role comes from the JWT (lowercase); tolerate legacy Title Case sessions.
-  const isSuper =
-    admin?.role?.toLowerCase().replace(/\s+/g, "") === "superadmin";
-
-  // Super admin is platform-level: they only see platform actions, not the
-  // day-to-day school modules.
-  if (isSuper) {
-    const PLATFORM_NAV = [
-      {
-        title: "Admin Approvals",
-        url: "/approvals",
-        icon: ShieldCheck,
-        group: "Platform",
-      },
-      {
-        title: "Manage Schools",
-        url: "/schools",
-        icon: School,
-        group: "Platform",
-      },
-      {
-        title: "Create School Workspace",
-        url: "/register-school",
-        icon: Building2,
-        group: "Platform",
-      },
-    ];
-    return (
-      <Sidebar collapsible="icon" className="border-sidebar-border">
-        <SidebarHeader className="border-b border-sidebar-border/60 px-3 py-4">
-          <div className="flex items-center gap-2">
-            <Logo className="size-9 shrink-0" />
-            {!collapsed && (
-              <div className="leading-tight">
-                <p className="font-display text-lg font-semibold text-sidebar-foreground">
-                  School Admin Panel
-                </p>
-                <p className="text-[10px] uppercase tracking-widest text-sidebar-primary">
-                  Platform
-                </p>
-              </div>
-            )}
-          </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarGroup>
-            {!collapsed && <SidebarGroupLabel>Platform</SidebarGroupLabel>}
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {PLATFORM_NAV.map((item) => (
-                  <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={pathname.startsWith(item.url)}
-                      tooltip={item.title}
-                    >
-                      <Link to={item.url} className="flex items-center gap-2">
-                        <item.icon className="size-4" />
-                        {!collapsed && <span>{item.title}</span>}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-        <SidebarFooter className="border-t border-sidebar-border/60 p-3 text-[11px] text-sidebar-foreground/70">
-          Super Admin · platform scope
-        </SidebarFooter>
-      </Sidebar>
-    );
-  }
+  const { admin, activeSchool } = useAuth();
   const userRole = (admin?.role || "").toLowerCase().replace(/\s+/g, "");
   const isPrincipal = userRole === "principal";
 
@@ -160,13 +91,13 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-sidebar-border">
-      <SidebarHeader className="border-b border-sidebar-border/60 px-3 py-4">
+      <SidebarHeader className="border-b border-sidebar-border/60 px-3 py-4 space-y-3">
         <div className="flex items-center gap-2">
           <Logo className="size-9 shrink-0" />
           {!collapsed && (
             <div className="leading-tight">
               <p className="font-display text-lg font-semibold text-sidebar-foreground">
-                {admin?.school?.name || admin?.schoolName || "School Admin Panel"}
+                {activeSchool?.name || admin?.school?.name || admin?.schoolName || "School Admin Panel"}
               </p>
               <p className="text-[10px] uppercase tracking-widest text-sidebar-primary">
                 {admin?.campus?.name
@@ -212,10 +143,12 @@ export function AppSidebar() {
       </SidebarContent>
 
       {!collapsed && (
-        <SidebarFooter className="border-t border-sidebar-border/60 p-3 text-[11px] text-sidebar-foreground/70">
-          {isPrincipal
-            ? `Principal · ${admin?.campus?.name || "Campus Head"}`
-            : "School Admin Panel · v1.0"}
+        <SidebarFooter className="border-t border-sidebar-border/60 p-3 text-[11px] text-sidebar-foreground/70 flex flex-col gap-1">
+          {isPrincipal ? (
+            `Principal · ${admin?.campus?.name || "Campus Head"}`
+          ) : (
+            "School Admin Panel · v1.0"
+          )}
         </SidebarFooter>
       )}
     </Sidebar>

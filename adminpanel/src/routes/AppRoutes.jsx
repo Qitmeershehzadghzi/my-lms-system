@@ -9,7 +9,6 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Login } from "@/pages/auth/Login";
 import { Register } from "@/pages/auth/Register";
 import { ApprovalPending } from "@/pages/auth/ApprovalPending";
-import { RegisterSchool } from "@/pages/auth/RegisterSchool";
 import { ChangePassword } from "@/pages/auth/ChangePassword";
 import { ForgotPassword } from "@/pages/auth/ForgotPassword";
 import { ResetPassword } from "@/pages/auth/ResetPassword";
@@ -33,10 +32,8 @@ import { StaffLeave } from "@/pages/StaffLeave";
 import { ManageStudents } from "@/pages/ManageStudents";
 import { ManageTeachers } from "@/pages/ManageTeachers";
 import { ManagePrincipals } from "@/pages/ManagePrincipals";
-import { ManageSchools } from "@/pages/ManageSchools";
 import { ManageCampuses } from "@/pages/ManageCampuses";
 import { CampusOverview } from "@/pages/CampusOverview";
-import { AdminApprovals } from "@/pages/AdminApprovals";
 import { Timetable } from "@/pages/Timetable";
 
 const APP_NAME = "School Admin Portal";
@@ -58,8 +55,6 @@ function IndexRedirect() {
       navigate("/login", { replace: true });
       return;
     }
-    const isSuper =
-      admin?.role?.toLowerCase().replace(/\s+/g, "") === "superadmin";
     // A pending admin only sees the approval-pending screen until approved.
     if (admin?.approvalStatus === "pending") {
       navigate("/approval-pending", { replace: true });
@@ -103,25 +98,6 @@ function AppLayout() {
   );
 }
 
-/**
- * SuperAdminOnly — the school-creation page is NOT public. Only a logged-in
- * superadmin may reach it; everyone else is redirected (role from JWT).
- */
-function SuperAdminOnly({ children }) {
-  const { admin, isAuthenticated, ready } = useAuth();
-  if (!ready) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader />
-      </div>
-    );
-  }
-  const isSuper =
-    isAuthenticated && admin?.role?.toLowerCase().replace(/\s+/g, "") === "superadmin";
-  if (!isSuper) return <Navigate to="/" replace />;
-  return <>{children}</>;
-}
-
 function AdminOnly({ children }) {
   const { admin, isAuthenticated, ready } = useAuth();
   if (!ready) {
@@ -141,16 +117,6 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<IndexRedirect />} />
-      <Route
-        path="/register-school"
-        element={
-          <SuperAdminOnly>
-            <PageTitle title={`Create school workspace — ${APP_NAME}`}>
-              <RegisterSchool />
-            </PageTitle>
-          </SuperAdminOnly>
-        }
-      />
       <Route path="/register" element={
         <PageTitle title={`Register school account — ${APP_NAME}`}>
           <Register />
@@ -182,20 +148,6 @@ export function AppRoutes() {
         </PageTitle>
       } />
 
-      <Route path="/approvals" element={
-        <SuperAdminOnly>
-          <PageTitle title={`Admin Approvals — ${APP_NAME}`}>
-            <AdminApprovals />
-          </PageTitle>
-        </SuperAdminOnly>
-      } />
-      <Route path="/schools" element={
-        <SuperAdminOnly>
-          <PageTitle title={`Manage Schools — ${APP_NAME}`}>
-            <ManageSchools />
-          </PageTitle>
-        </SuperAdminOnly>
-      } />
       <Route element={<AppLayout />}>
         <Route path="/create-school" element={
           <PageTitle title={`Create School — ${APP_NAME}`}>

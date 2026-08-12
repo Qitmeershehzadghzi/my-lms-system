@@ -13,6 +13,16 @@ export const staffApi = {
     const query = params.toString();
     return apiFetch(`/staff/attendance${query ? `?${query}` : ""}`);
   },
+  /** Alias used by the staff attendance page. */
+  async getAttendance(filters) {
+    return this.getStaffAttendance(filters);
+  },
+  async markAttendance(payload) {
+    return apiFetch("/staff/attendance", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
   async getLeaveRequests() {
     return apiFetch("/staff/leave");
   },

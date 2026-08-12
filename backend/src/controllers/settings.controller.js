@@ -1,98 +1,62 @@
-const School = require("../models/School.model");
-const User = require("../models/User.model");
-const { AcademicYear } = require("../models/AcademicYear.model");
+const SystemSettings = require("../models/SystemSettings");
+const School = require("../models/School");
 const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
-const { normalizeRole, toAdminPanelRole } = require("../utils/roleMap");
 
-// settingsApi.getProfile()
-const getProfile = asyncHandler(async (req, res) => {
-  const school = await School.findById(req.user.schoolId);
-  if (!school) throw new ApiError(404, "School not found");
-  return success(res, school, "Profile fetched");
-});
-
-// settingsApi.updateProfile(patch)
-// The admin-panel form sends `email`/`phone`; the DB stores contactEmail/contactPhone.
-const updateProfile = asyncHandler(async (req, res) => {
-  const patch = { ...req.body };
-  if (patch.email !== undefined) {
-    patch.contactEmail = patch.email;
-    delete patch.email;
+const getSettings = asyncHandler(async (req, res) => {
+  const schoolId = req.user.schoolId;
+  if (!schoolId && req.user.role !== "superadmin") {
+    throw new ApiError(400, "School ID missing from session");
   }
-  if (patch.phone !== undefined) {
-    patch.contactPhone = patch.phone;
-    delete patch.phone;
+
+  let settings = null;
+  if (schoolId) {
+    settings = await SystemSettings.findOne({ schoolId });
+    if (!settings) {
+      const school = await School.findById(schoolId);
+      settings = await SystemSettings.create({
+        schoolId,
+        schoolName: school ? school.name : "School Workspace",
+        contactEmail: school ? school.contactEmail : "",
+        contactPhone: school ? school.contactPhone : "",
+      });
+    }
+  } else {
+    // Default platform settings fallback for SuperAdmin
+    settings = {
+      academicYear: "2026-2027",
+      currency: "PKR",
+      timezone: "Asia/Karachi",
+      allowStudentLogin: true,
+      autoAttendance: false,
+    };
   }
-  const school = await School.findByIdAndUpdate(req.user.schoolId, patch, { new: true });
-  return success(res, school, "Profile updated");
+
+  return success(res, settings, "System settings fetched");
 });
 
-// settingsApi.getAdmins() — includes superadmin; role shown in admin-panel Title Case
-const getAdmins = asyncHandler(async (req, res) => {
-  const admins = await User.find({
-    schoolId: req.user.schoolId,
-    role: { $in: ["admin", "principal", "superadmin"] },
+const updateSettings = asyncHandler(async (req, res) => {
+  const schoolId = req.user.schoolId;
+  if (!schoolId && req.user.role !== "superadmin") {
+    throw new ApiError(400, "School ID missing");
+  }
+
+  let settings = await SystemSettings.findOne({ schoolId });
+  if (!settings && schoolId) {
+    settings = new SystemSettings({ schoolId });
+  }
+
+  const fields = ["academicYear", "currency", "timezone", "allowStudentLogin", "autoAttendance", "schoolName", "contactPhone", "contactEmail"];
+  fields.forEach((f) => {
+    if (req.body[f] !== undefined) settings[f] = req.body[f];
   });
-  const decorated = admins.map((u) => {
-    const obj = u.toJSON ? u.toJSON() : u;
-    obj.role = toAdminPanelRole(u.role);
-    obj.addedAt = u.createdAt;
-    return obj;
-  });
-  return success(res, decorated, "Admins fetched");
-});
 
-// settingsApi.addAdmin(payload)
-const addAdmin = asyncHandler(async (req, res) => {
-  const { name, email, password, role } = req.body;
-  const admin = await User.create({
-    name,
-    email,
-    password,
-    role: normalizeRole(role),
-    schoolId: req.user.schoolId,
-  });
-  return success(res, admin, "Admin added", 201);
-});
-
-// settingsApi.removeAdmin(id)
-const removeAdmin = asyncHandler(async (req, res) => {
-  await User.findOneAndDelete({ _id: req.params.id, schoolId: req.user.schoolId });
-  return success(res, null, "Admin removed");
-});
-
-// settingsApi.getAcademicYears()
-const getAcademicYears = asyncHandler(async (req, res) => {
-  const years = await AcademicYear.find({ schoolId: req.user.schoolId }).sort({ startDate: -1 });
-  return success(res, years, "Academic years fetched");
-});
-
-const createAcademicYear = asyncHandler(async (req, res) => {
-  const year = await AcademicYear.create({ ...req.body, schoolId: req.user.schoolId });
-  return success(res, year, "Academic year created", 201);
-});
-
-// settingsApi.setCurrentYear(id)
-const setCurrentYear = asyncHandler(async (req, res) => {
-  await AcademicYear.updateMany({ schoolId: req.user.schoolId }, { current: false });
-  const year = await AcademicYear.findOneAndUpdate(
-    { _id: req.params.id, schoolId: req.user.schoolId },
-    { current: true },
-    { new: true }
-  );
-  if (!year) throw new ApiError(404, "Academic year not found");
-  return success(res, year, "Current academic year set");
+  await settings.save();
+  return success(res, settings, "System settings updated");
 });
 
 module.exports = {
-  getProfile,
-  updateProfile,
-  getAdmins,
-  addAdmin,
-  removeAdmin,
-  getAcademicYears,
-  createAcademicYear,
-  setCurrentYear,
+  getSettings,
+  updateSettings,
 };

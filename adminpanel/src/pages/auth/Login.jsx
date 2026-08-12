@@ -1,4 +1,5 @@
-/** Login — real backend sign-in for Super Admin, Admin and Principal roles. */
+/** Login — real backend sign-in for Admin and Principal roles (school panel).
+ *  Platform Super Admins sign in from the separate superadmin portal instead. */
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Loader2, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
@@ -12,7 +13,6 @@ import { INSTITUTE, ADMIN_ROLES } from "@/utils/constants";
 import { cn } from "@/lib/utils";
 
 const ROLE_HINTS = {
-  "Super Admin": "Platform level · schools, approvals & all modules",
   Admin: "School level · admissions, staff, campuses",
   Principal: "Campus level · teachers, students & reports",
 };
@@ -20,7 +20,7 @@ const ROLE_HINTS = {
 export function Login() {
   const { login, isAuthenticated, ready } = useAuth();
   const navigate = useNavigate();
-  const [role, setRole] = useState("Super Admin");
+  const [role, setRole] = useState("Admin");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -73,7 +73,7 @@ export function Login() {
           <h2 className="font-display text-4xl font-semibold leading-tight">School Admin Panel</h2>
           <p className="mt-3 text-sm text-primary-foreground/80">
             Run admissions, staff, campuses and ID cards from one calm, data-focused dashboard —
-            built for administrators, principals and the platform owner.
+            built for school administrators and principals.
           </p>
         </div>
         <p className="text-xs text-primary-foreground/70">{INSTITUTE.address}</p>

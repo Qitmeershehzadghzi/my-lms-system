@@ -35,8 +35,9 @@ export function ChangePassword() {
       return;
     }
     toast.success("Password changed");
-    const isSuper = String(admin?.role ?? "").toLowerCase().replace(/\s+/g, "") === "superadmin";
-    navigate(isSuper ? "/register-school" : "/", { replace: true });
+    // Super Admins sign in from the separate superadmin portal — this school
+    // panel always lands back on the school dashboard.
+    navigate("/", { replace: true });
   };
 
   return (

@@ -1,30 +1,18 @@
 const express = require("express");
 const router = express.Router();
-const {
-  forStudent,
-  payFee,
-  getStructure,
-  updateStructure,
-  createStructure,
-  getRecords,
-  getDueList,
-  recordPayment,
-  getCollectionTrend,
-} = require("../controllers/fee.controller");
-const { protect } = require("../middlewares/auth.middleware");
-const { restrictTo } = require("../middlewares/role.middleware");
+const feeController = require("../controllers/fee.controller");
+const { allowRoles } = require("../middlewares/role.middleware");
 
-// frontend contract
-router.get("/for-student/:studentId", protect, forStudent);
-router.post("/:feeId/pay", protect, restrictTo("parent", "admin", "principal"), payFee);
+router.get("/structure", feeController.getFeeStructures);
+router.post("/structure", allowRoles("superadmin", "admin", "principal"), feeController.createFeeStructure);
+router.put("/structure/:id", allowRoles("superadmin", "admin", "principal"), feeController.updateFeeStructure);
+router.delete("/structure/:id", allowRoles("superadmin", "admin", "principal"), feeController.deleteFeeStructure);
 
-// admin-panel contract
-router.get("/structure", protect, restrictTo("admin", "principal", "superadmin"), getStructure);
-router.post("/structure", protect, restrictTo("admin", "principal", "superadmin"), createStructure);
-router.put("/structure/:id", protect, restrictTo("admin", "principal", "superadmin"), updateStructure);
-router.get("/records", protect, restrictTo("admin", "principal", "superadmin"), getRecords);
-router.get("/due", protect, restrictTo("admin", "principal", "superadmin"), getDueList);
-router.post("/:recordId/record-payment", protect, restrictTo("admin", "principal", "superadmin"), recordPayment);
-router.get("/collection-trend", protect, restrictTo("admin", "principal", "superadmin"), getCollectionTrend);
+router.get("/collection", feeController.getFeeCollections);
+router.post("/collection", allowRoles("superadmin", "admin", "principal"), feeController.collectFee);
+
+router.get("/due-reports", allowRoles("superadmin", "admin", "principal"), feeController.getDueReports);
+router.get("/my-status", feeController.getMyFeeStatus);
+router.get("/child-status/:studentId", feeController.getChildFeeStatus);
 
 module.exports = router;

@@ -1,19 +1,14 @@
 const express = require("express");
 const router = express.Router();
-const {
-  getStaff,
-  getStaffAttendance,
-  getLeaveRequests,
-  createLeave,
-  setLeaveStatus,
-} = require("../controllers/staff.controller");
-const { protect } = require("../middlewares/auth.middleware");
-const { restrictTo } = require("../middlewares/role.middleware");
+const staffController = require("../controllers/staff.controller");
+const { allowRoles } = require("../middlewares/role.middleware");
 
-router.get("/", protect, restrictTo("admin", "principal", "superadmin"), getStaff);
-router.get("/attendance", protect, restrictTo("admin", "principal", "superadmin"), getStaffAttendance);
-router.get("/leave", protect, restrictTo("admin", "principal", "superadmin", "teacher", "staff"), getLeaveRequests);
-router.post("/leave", protect, restrictTo("teacher", "staff", "admin", "principal"), createLeave);
-router.put("/leave/:id", protect, restrictTo("admin", "principal", "superadmin"), setLeaveStatus);
+router.get("/", allowRoles("superadmin", "admin", "principal", "teacher"), staffController.getStaffMembers);
+router.get("/attendance", allowRoles("superadmin", "admin", "principal"), staffController.getStaffAttendance);
+router.post("/attendance", allowRoles("superadmin", "admin", "principal"), staffController.markStaffAttendance);
+
+router.get("/leave", staffController.getStaffLeaves);
+router.post("/leave", staffController.applyStaffLeave);
+router.put("/leave/:id/status", allowRoles("superadmin", "admin", "principal"), staffController.updateLeaveStatus);
 
 module.exports = router;

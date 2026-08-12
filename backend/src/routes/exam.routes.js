@@ -1,29 +1,21 @@
 const express = require("express");
 const router = express.Router();
-const {
-  listExams,
-  createExam,
-  updateExam,
-  deleteExam,
-  setPublished,
-  resultsForStudent,
-  forClass,
-  saveMarks,
-  updateResult,
-  getMeritList,
-} = require("../controllers/exam.controller");
-const { protect } = require("../middlewares/auth.middleware");
-const { restrictTo } = require("../middlewares/role.middleware");
+const examController = require("../controllers/exam.controller");
+const { allowRoles } = require("../middlewares/role.middleware");
 
-router.get("/", protect, listExams);
-router.post("/", protect, restrictTo("admin", "principal", "superadmin"), createExam);
-router.put("/:id", protect, restrictTo("admin", "principal", "superadmin"), updateExam); // examApi.updateExam
-router.delete("/:id", protect, restrictTo("admin", "principal", "superadmin"), deleteExam); // examApi.deleteExam
-router.put("/:id/publish", protect, restrictTo("admin", "principal"), setPublished);
-router.get("/results/for-student/:studentId", protect, resultsForStudent);
-router.get("/results/for-class", protect, forClass);
-router.post("/results", protect, restrictTo("teacher", "admin"), saveMarks);
-router.put("/results/:id", protect, restrictTo("teacher", "admin", "principal"), updateResult); // examApi.updateResult
-router.get("/merit-list", protect, restrictTo("admin", "principal", "superadmin"), getMeritList);
+router.get("/", examController.getExams);
+router.get("/schedules", examController.getExamSchedules);
+router.get("/results", examController.getExamResults);
+router.get("/my-results", examController.getMyExamResults);
+router.get("/child-results/:studentId", examController.getChildExamResults);
+router.get("/merit-list", examController.getMeritList);
+router.get("/:id", examController.getExamById);
+
+router.post("/", allowRoles("superadmin", "admin", "principal"), examController.createExam);
+router.put("/:id", allowRoles("superadmin", "admin", "principal"), examController.updateExam);
+router.delete("/:id", allowRoles("superadmin", "admin", "principal"), examController.deleteExam);
+
+router.post("/schedules", allowRoles("superadmin", "admin", "principal"), examController.createExamSchedule);
+router.post("/results", allowRoles("superadmin", "admin", "principal", "teacher"), examController.enterExamResults);
 
 module.exports = router;

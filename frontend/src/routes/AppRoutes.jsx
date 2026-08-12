@@ -33,6 +33,7 @@ import EnterMarks from "@/pages/teacher/EnterMarks";
 import TeacherMyAttendance from "@/pages/teacher/MyAttendance";
 import LessonPlans from "@/pages/teacher/LessonPlans";
 import TeacherNotices from "@/pages/teacher/Notices";
+import TeacherMessages from "@/pages/teacher/Messages";
 
 import ParentDashboard from "@/pages/parent/Dashboard";
 import ChildAttendance from "@/pages/parent/ChildAttendance";
@@ -290,6 +291,14 @@ export function AppRoutes() {
           element={
             <PageTitle title={`Notices · ${APP_NAME}`}>
               <TeacherNotices />
+            </PageTitle>
+          }
+        />
+        <Route
+          path="messages"
+          element={
+            <PageTitle title={`Messages · ${APP_NAME}`}>
+              <TeacherMessages />
             </PageTitle>
           }
         />

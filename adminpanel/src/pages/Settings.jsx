@@ -1,43 +1,113 @@
-/** Settings — school identity via the real backend /schools API.
- *  Admin users and academic-year cards are marked pending backend
- *  implementation (no such backend routes exist yet). */
+import { useState, useEffect } from "react";
+import { Settings as SettingsIcon, Save } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Loader } from "@/components/common/Loader";
-import { PendingModule } from "@/components/common/PendingModule";
-import { InstituteProfileCard } from "@/components/settings/InstituteProfileCard";
-import { BrandingPreviewCard } from "@/components/settings/BrandingPreviewCard";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useFetch } from "@/hooks/useFetch";
-import { schoolApi } from "@/services/schoolApi";
+import { settingsApi } from "@/services/settingsApi";
 
 export function Settings() {
-  // Admins/superadmins see their own school via GET /schools.
-  const { data: schools, loading } = useFetch(() => schoolApi.getSchools(), []);
-  const school = schools?.[0] ?? null;
+  const { data: settingsData, loading, refetch } = useFetch(() => settingsApi.getSettings(), []);
+  const [academicYear, setAcademicYear] = useState("2026-2027");
+  const [currency, setCurrency] = useState("PKR");
+  const [timezone, setTimezone] = useState("Asia/Karachi");
+  const [allowStudentLogin, setAllowStudentLogin] = useState(true);
+  const [autoAttendance, setAutoAttendance] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (settingsData?.data) {
+      const s = settingsData.data;
+      if (s.academicYear) setAcademicYear(s.academicYear);
+      if (s.currency) setCurrency(s.currency);
+      if (s.timezone) setTimezone(s.timezone);
+      if (s.allowStudentLogin !== undefined) setAllowStudentLogin(s.allowStudentLogin);
+      if (s.autoAttendance !== undefined) setAutoAttendance(s.autoAttendance);
+    }
+  }, [settingsData]);
+
+  const handleSave = async () => {
+    setBusy(true);
+    const res = await settingsApi.updateSettings({
+      academicYear,
+      currency,
+      timezone,
+      allowStudentLogin,
+      autoAttendance,
+    });
+    setBusy(false);
+    if (!res.success) {
+      toast.error(res.message || "Could not update settings");
+      return;
+    }
+    toast.success("System settings updated successfully");
+    void refetch();
+  };
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
-        title="Settings"
-        subtitle="School identity, admin access and branding."
+        title="System Settings"
+        subtitle="Manage academic year, default currency, timezone, and portal controls."
       />
-      {loading ? (
-        <Loader />
-      ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
-          <InstituteProfileCard school={school} />
-          <div className="space-y-4">
-            <PendingModule
-              title="Admin users"
-              description="Admin user management is pending backend implementation."
-            />
-            <PendingModule
-              title="Academic year"
-              description="Academic-year management is pending backend implementation."
-            />
-            <BrandingPreviewCard />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <SettingsIcon className="size-5 text-primary" /> General Configuration
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-2">
+              <Label>Academic Year</Label>
+              <Input value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} placeholder="2026-2027" />
+            </div>
+            <div className="space-y-2">
+              <Label>Currency Code</Label>
+              <Input value={currency} onChange={(e) => setCurrency(e.target.value)} placeholder="PKR" />
+            </div>
+            <div className="space-y-2">
+              <Label>Timezone</Label>
+              <Input value={timezone} onChange={(e) => setTimezone(e.target.value)} placeholder="Asia/Karachi" />
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="space-y-4 pt-4 border-t">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium text-sm">Allow Student Login</p>
+                <p className="text-xs text-muted-foreground">Permit students to log into their student portal account.</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={allowStudentLogin}
+                onChange={(e) => setAllowStudentLogin(e.target.checked)}
+                className="size-5 rounded"
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium text-sm">Automated QR Gate Attendance</p>
+                <p className="text-xs text-muted-foreground">Automatically mark check-in time upon QR scan without manual confirmation.</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={autoAttendance}
+                onChange={(e) => setAutoAttendance(e.target.checked)}
+                className="size-5 rounded"
+              />
+            </div>
+          </div>
+
+          <Button disabled={busy} onClick={() => void handleSave()} className="mt-4">
+            <Save className="size-4 mr-2" /> {busy ? "Saving..." : "Save Settings"}
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

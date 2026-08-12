@@ -18,19 +18,11 @@ const app = express();
 // Security headers (HSTS, X-Frame-Options, CSP, etc.)
 app.use(helmet());
 
-// CORS — allow ALL origins so any frontend/admin panel can access the API.
-// origin: true reflects the request's Origin header back, which works for
-// credentialed requests unlike the bare "*" wildcard.
-const corsOptions = {
-  origin: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
-  credentials: true,
-  optionsSuccessStatus: 200,
-};
-app.use(cors(corsOptions));
-// Handle OPTIONS preflight for every route before any other middleware.
-app.options("*", cors(corsOptions));
+// CORS — origins from env (falls back to "*" for local development).
+// NOTE: passing ["*"] (an array) silently drops the Access-Control-Allow-Origin
+// header in the cors package, so "*" must be passed as the boolean `true`
+// (reflect any origin) — verified against a live preflight.
+app.use(cors({ origin: env.corsOrigins.includes("*") ? true : env.corsOrigins }));
 
 // Parse JSON + urlencoded request bodies.
 app.use(express.json());

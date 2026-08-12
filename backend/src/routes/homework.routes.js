@@ -1,23 +1,15 @@
 const express = require("express");
 const router = express.Router();
-const {
-  forClass,
-  forStudent,
-  forTeacher,
-  postHomework,
-  submitHomework,
-  gradeSubmission,
-  submissionsFor,
-} = require("../controllers/homework.controller");
-const { protect } = require("../middlewares/auth.middleware");
-const { restrictTo } = require("../middlewares/role.middleware");
+const homeworkController = require("../controllers/homework.controller");
+const { allowRoles } = require("../middlewares/role.middleware");
 
-router.get("/for-class/:classId", protect, forClass);
-router.get("/for-student/:studentId", protect, forStudent);
-router.get("/for-teacher/:teacherId", protect, forTeacher);
-router.post("/", protect, restrictTo("teacher"), postHomework);
-router.post("/:homeworkId/submit", protect, restrictTo("student"), submitHomework);
-router.put("/:homeworkId/grade", protect, restrictTo("teacher"), gradeSubmission);
-router.get("/:homeworkId/submissions", protect, restrictTo("teacher", "admin", "principal"), submissionsFor);
+router.get("/", homeworkController.getHomework);
+router.post("/", allowRoles("superadmin", "admin", "principal", "teacher"), homeworkController.createHomework);
+router.put("/:id", allowRoles("superadmin", "admin", "principal", "teacher"), homeworkController.updateHomework);
+router.delete("/:id", allowRoles("superadmin", "admin", "principal", "teacher"), homeworkController.deleteHomework);
+
+router.post("/:id/submit", allowRoles("student"), homeworkController.submitHomework);
+router.get("/:id/submissions", allowRoles("superadmin", "admin", "principal", "teacher"), homeworkController.getSubmissions);
+router.put("/submissions/:submissionId/grade", allowRoles("superadmin", "admin", "principal", "teacher"), homeworkController.gradeSubmission);
 
 module.exports = router;

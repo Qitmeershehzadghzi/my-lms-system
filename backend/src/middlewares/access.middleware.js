@@ -21,7 +21,7 @@ const asyncHandler = require("../utils/asyncHandler");
 const requireActiveAccess = asyncHandler(async (req, res, next) => {
   if (!req.user || !req.user.id) throw new ApiError(401, "Not authenticated");
 
-  const user = await User.findById(req.user.id).select("isActive approvalStatus mustChangePassword");
+  const user = await User.findById(req.user.id).select("isActive approvalStatus mustChangePassword schoolId campusId");
   if (!user) throw new ApiError(401, "Account no longer exists");
 
   if (!user.isActive) {
@@ -36,6 +36,13 @@ const requireActiveAccess = asyncHandler(async (req, res, next) => {
   if (user.mustChangePassword) {
     throw new ApiError(403, "You must change your temporary password before continuing");
   }
+
+  // STALE-TOKEN GUARD: the tenant context in the JWT can become outdated (e.g.
+  // a school was just created/approved for this admin). Refresh schoolId and
+  // campusId from the DB so every request is scoped to the CURRENT tenant —
+  // never the possibly-null values stamped into an old access token.
+  req.user.schoolId = user.schoolId ? user.schoolId.toString() : null;
+  req.user.campusId = user.campusId ? user.campusId.toString() : null;
 
   next();
 });

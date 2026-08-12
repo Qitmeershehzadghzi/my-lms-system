@@ -1,93 +1,89 @@
-const dayjs = require("dayjs");
-const Timetable = require("../models/Timetable.model");
-const User = require("../models/User.model");
+const Timetable = require("../models/Timetable");
+const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
+const { resolveTenantTarget } = require("../services/tenant.service");
 
-// Adds teacherName (admin-panel Timetable grid shows it on each slot)
-const decorateEntries = async (entries) => {
-  const teacherIds = entries.map((e) => e.teacherId).filter(Boolean);
-  const teachers = teacherIds.length ? await User.find({ _id: { $in: teacherIds } }).select("name") : [];
-  const nameById = new Map(teachers.map((t) => [t._id.toString(), t.name]));
-  return entries.map((e) => ({
-    ...(e.toJSON ? e.toJSON() : e),
-    teacherName: nameById.get(String(e.teacherId)) ?? "—",
-  }));
-};
+const getTimetables = asyncHandler(async (req, res) => {
+  const { classId, teacherId, day } = req.query;
+  const filter = { ...req.tenantFilter };
+  if (classId) filter.classId = classId;
+  if (teacherId) filter.teacherId = teacherId;
+  if (day) filter.day = day;
 
-// Maps an admin-panel period number to start/end times (40-minute periods from 08:00)
-const timesFromPeriod = (period) => {
-  if (!period) return { start: "", end: "" };
-  const startMin = 8 * 60 + (period - 1) * 40;
-  const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  return { start: fmt(startMin), end: fmt(startMin + 40) };
-};
+  const timetable = await Timetable.find(filter)
+    .populate("classId", "name grade section")
+    .populate("teacherId", "name email grNumber")
+    .sort({ day: 1, timeSlot: 1 });
 
-// timetableApi.forClass(classId) — also admin-panel timetableApi.getTimetable(classId)
-const forClass = asyncHandler(async (req, res) => {
-  const entries = await Timetable.find({ classId: req.params.classId, schoolId: req.user.schoolId });
-  return success(res, await decorateEntries(entries), "Timetable fetched");
+  return success(res, timetable, "Timetables fetched");
 });
 
-// timetableApi.forTeacher(teacherId)
-const forTeacher = asyncHandler(async (req, res) => {
-  const entries = await Timetable.find({ teacherId: req.params.teacherId, schoolId: req.user.schoolId });
-  return success(res, entries, "Timetable fetched");
-});
+const getMyTimetable = asyncHandler(async (req, res) => {
+  const user = req.user;
+  const filter = { ...req.tenantFilter };
 
-// timetableApi.todayForClass(classId)
-const todayForClass = asyncHandler(async (req, res) => {
-  const day = dayjs().format("dddd");
-  const entries = await Timetable.find({ classId: req.params.classId, schoolId: req.user.schoolId, day });
-  return success(res, entries, "Today's timetable fetched");
-});
-
-// timetableApi.todayForTeacher(teacherId)
-const todayForTeacher = asyncHandler(async (req, res) => {
-  const day = dayjs().format("dddd");
-  const entries = await Timetable.find({ teacherId: req.params.teacherId, schoolId: req.user.schoolId, day });
-  return success(res, entries, "Today's timetable fetched");
-});
-
-// admin-panel — build/edit full timetable (upsert per class/day/period like the mock saveSlot)
-const createEntry = asyncHandler(async (req, res) => {
-  const { classId, day, period, subject, teacherId, start, end } = req.body;
-  const times = timesFromPeriod(period);
-  const existing = await Timetable.findOne({ schoolId: req.user.schoolId, classId, day, period });
-  if (existing) {
-    existing.subject = subject;
-    existing.teacherId = teacherId;
-    existing.start = start || times.start;
-    existing.end = end || times.end;
-    await existing.save();
-    return success(res, existing, "Timetable slot updated");
+  if (user.role === "teacher") {
+    filter.teacherId = user.id;
+  } else if (user.role === "student" && user.classId) {
+    filter.classId = user.classId;
   }
-  const entry = await Timetable.create({
-    schoolId: req.user.schoolId,
+
+  const timetable = await Timetable.find(filter)
+    .populate("classId", "name grade section")
+    .populate("teacherId", "name email grNumber")
+    .sort({ day: 1, timeSlot: 1 });
+
+  return success(res, timetable, "My timetable fetched");
+});
+
+const createTimetable = asyncHandler(async (req, res) => {
+  const { classId, day, timeSlot, subject, teacherId, room, campusId } = req.body;
+  if (!classId || !day || !timeSlot || !subject || !teacherId) {
+    throw new ApiError(400, "classId, day, timeSlot, subject, and teacherId are required");
+  }
+
+  const { schoolId: targetSchoolId, campusId: targetCampusId } = resolveTenantTarget(req, campusId);
+
+  const newEntry = await Timetable.create({
+    schoolId: targetSchoolId,
+    campusId: targetCampusId,
     classId,
     day,
-    period: period || null,
+    timeSlot,
     subject,
     teacherId,
-    start: start || times.start,
-    end: end || times.end,
+    room: room || "",
   });
-  return success(res, entry, "Timetable entry created", 201);
+
+  return success(res, newEntry, "Timetable entry created", 201);
 });
 
-const updateEntry = asyncHandler(async (req, res) => {
-  const patch = { ...req.body };
-  const entry = await Timetable.findOneAndUpdate(
-    { _id: req.params.id, schoolId: req.user.schoolId },
-    patch,
-    { new: true }
-  );
+const updateTimetable = asyncHandler(async (req, res) => {
+  const entry = await Timetable.findOne({ _id: req.params.id, ...req.tenantFilter });
+  if (!entry) throw new ApiError(404, "Timetable entry not found");
+
+  const fields = ["day", "timeSlot", "subject", "teacherId", "room", "isActive"];
+  fields.forEach((field) => {
+    if (req.body[field] !== undefined) entry[field] = req.body[field];
+  });
+
+  await entry.save();
   return success(res, entry, "Timetable entry updated");
 });
 
-const deleteEntry = asyncHandler(async (req, res) => {
-  await Timetable.findOneAndDelete({ _id: req.params.id, schoolId: req.user.schoolId });
-  return success(res, null, "Timetable entry deleted");
+const deleteTimetable = asyncHandler(async (req, res) => {
+  const entry = await Timetable.findOne({ _id: req.params.id, ...req.tenantFilter });
+  if (!entry) throw new ApiError(404, "Timetable entry not found");
+
+  await Timetable.deleteOne({ _id: entry._id });
+  return success(res, { id: req.params.id }, "Timetable entry deleted");
 });
 
-module.exports = { forClass, forTeacher, todayForClass, todayForTeacher, createEntry, updateEntry, deleteEntry };
+module.exports = {
+  getTimetables,
+  getMyTimetable,
+  createTimetable,
+  updateTimetable,
+  deleteTimetable,
+};

@@ -33,18 +33,23 @@ const campusView = (c) => ({
 
 /**
  * Loads a school by id, enforcing tenant scope:
- * - superadmin: any school
+ * - superadmin: any school (or scoped by x-tenant-school-id header / query)
  * - admin: only their own school (id must match the JWT schoolId)
  */
 const findScopedSchool = async (req) => {
   let paramId = req.params.schoolId;
+  const headerSchool = req.headers["x-tenant-school-id"] || req.query?.schoolId;
+
   if (!paramId || paramId === "mine" || paramId === "undefined" || paramId === "null") {
-    if (req.user.role !== "superadmin") {
+    if (headerSchool) {
+      paramId = headerSchool.toString();
+    } else if (req.user.role !== "superadmin") {
       const actor = await User.findById(req.user.id);
       if (actor?.schoolId) paramId = actor.schoolId.toString();
     }
   }
-  if (!paramId) return null;
+
+  if (!paramId || paramId === "mine") return null;
 
   const school = await School.findById(paramId);
   if (!school) return null;
@@ -57,8 +62,6 @@ const findScopedSchool = async (req) => {
 
 /**
  * GET /api/schools/suggest-code?name=...
- * Live AI suggestion of the 2-letter school code while the admin types the
- * name (the actual code is still allocated on creation to stay race-safe).
  */
 const suggestCode = asyncHandler(async (req, res) => {
   const { name } = req.query;
@@ -69,9 +72,6 @@ const suggestCode = asyncHandler(async (req, res) => {
 
 /**
  * POST /api/schools
- * Approved Admin creates their own school (or SuperAdmin on their behalf).
- * Backend generates the school code + first campus, and links the admin.
- * Returns fresh tokens so the admin's JWT carries schoolId + campusId.
  */
 const createSchool = asyncHandler(async (req, res) => {
   const { name, address, city, contactEmail, contactPhone, tagline, logoUrl } = req.body;
@@ -83,8 +83,6 @@ const createSchool = asyncHandler(async (req, res) => {
     if (actor.schoolId) throw new ApiError(400, "This admin already owns a school");
   }
 
-  // Code allocation is race-safe: on a duplicate-key error the code is
-  // regenerated and the insert retried (never returns a duplicate).
   const school = await createSchoolWithCode({
     name,
     address: address || "",
@@ -95,7 +93,6 @@ const createSchool = asyncHandler(async (req, res) => {
     logoUrl: logoUrl || "",
   });
 
-  // First campus is created automatically (campusNo = 1).
   const campus = await Campus.create({
     schoolId: school._id,
     name: "Main Campus",
@@ -122,7 +119,6 @@ const createSchool = asyncHandler(async (req, res) => {
 
 /**
  * GET /api/schools
- * SuperAdmin sees every school; Admin sees only their own.
  */
 const getSchools = asyncHandler(async (req, res) => {
   let filter = {};
@@ -144,7 +140,7 @@ const getSchoolById = asyncHandler(async (req, res) => {
 });
 
 /**
- * PUT /api/schools/:schoolId — update school details (code is immutable).
+ * PUT /api/schools/:schoolId
  */
 const updateSchool = asyncHandler(async (req, res) => {
   const school = await findScopedSchool(req);
@@ -159,8 +155,7 @@ const updateSchool = asyncHandler(async (req, res) => {
 });
 
 /**
- * POST /api/schools/:schoolId/campuses — Admin adds a campus; the system
- * assigns the next campus number (1..N).
+ * POST /api/schools/:schoolId/campuses
  */
 const createCampus = asyncHandler(async (req, res) => {
   const school = await findScopedSchool(req);
@@ -182,7 +177,13 @@ const createCampus = asyncHandler(async (req, res) => {
  */
 const getCampuses = asyncHandler(async (req, res) => {
   const school = await findScopedSchool(req);
-  if (!school) throw new ApiError(404, "School not found");
+  if (!school) {
+    if (req.user.role === "superadmin") {
+      const campuses = await Campus.find({}).sort({ campusNo: 1 });
+      return success(res, campuses.map(campusView), "Campuses fetched");
+    }
+    throw new ApiError(404, "School not found");
+  }
 
   const campuses = await Campus.find({ schoolId: school._id }).sort({ campusNo: 1 });
   return success(res, campuses.map(campusView), "Campuses fetched");

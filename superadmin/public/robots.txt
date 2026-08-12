@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /students
+Disallow: /teachers
+Disallow: /classes
+Disallow: /scan
+Disallow: /reports
+Disallow: /content
+Disallow: /settings

@@ -74,7 +74,6 @@ export function AdminUsersCard({ admins, onChanged }) {
           <SelectContent>
             <SelectItem value="Admin">Admin</SelectItem>
             <SelectItem value="Principal">Principal</SelectItem>
-            <SelectItem value="Super Admin">Super Admin</SelectItem>
           </SelectContent>
         </Select>
         <Button onClick={add} disabled={!name.trim() || !email.trim()}>
