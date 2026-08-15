@@ -21,17 +21,26 @@ app.use(helmet());
 
 // CORS — allow every origin by default so any deployed frontend (Vercel,
 // Netlify, a custom domain, or a local dev server) can call the API without
-// preflight failures. When CORS_ORIGINS contains a concrete comma-separated
-// list, only those origins are allowed.
+// preflight failures.
 const corsOrigin = env.corsOrigins.includes("*") ? true : env.corsOrigins;
-app.use(
-  cors({
-    origin: corsOrigin,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-Tenant-School-Id"],
-    credentials: false,
-  })
-);
+const corsConfig = {
+  origin: corsOrigin,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Requested-With",
+    "X-Tenant-School-Id",
+    "Accept",
+    "Origin",
+    "X-CSRF-Token",
+  ],
+  credentials: true,
+  optionsSuccessStatus: 204,
+};
+
+app.use(cors(corsConfig));
+app.options("*", cors(corsConfig));
 
 // Favicon handler — return 204 immediately (prevents browser favicon 404/500 noise)
 app.get("/favicon.ico", (req, res) => res.status(204).end());
