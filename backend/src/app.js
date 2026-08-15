@@ -5,6 +5,7 @@ const morgan = require("morgan");
 const rateLimit = require("express-rate-limit");
 
 const env = require("./config/env");
+const connectDB = require("./config/db");
 const routes = require("./routes/index");
 const notFound = require("./middlewares/notFound.middleware");
 const errorHandler = require("./middlewares/error.middleware");
@@ -22,9 +23,6 @@ app.use(helmet());
 // Netlify, a custom domain, or a local dev server) can call the API without
 // preflight failures. When CORS_ORIGINS contains a concrete comma-separated
 // list, only those origins are allowed.
-// NOTE: passing ["*"] (an array) silently drops the Access-Control-Allow-Origin
-// header in the cors package, so "*" must be passed as the boolean `true`
-// (reflect any origin) — verified against a live preflight.
 const corsOrigin = env.corsOrigins.includes("*") ? true : env.corsOrigins;
 app.use(
   cors({
@@ -34,6 +32,10 @@ app.use(
     credentials: false,
   })
 );
+
+// Favicon handler — return 204 immediately (prevents browser favicon 404/500 noise)
+app.get("/favicon.ico", (req, res) => res.status(204).end());
+app.get("/favicon.png", (req, res) => res.status(204).end());
 
 // Parse JSON + urlencoded request bodies.
 app.use(express.json());
@@ -45,12 +47,33 @@ if (env.nodeEnv === "development") {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Database connection middleware (Serverless & Persistent Safe)      */
+/* ------------------------------------------------------------------ */
+app.use(async (req, res, next) => {
+  // Allow basic health check to respond even if DB is still connecting
+  if (req.path === "/" || req.path === "/health") {
+    return next();
+  }
+
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("[boot] Database connection error:", error);
+    return res.status(503).json({
+      success: false,
+      data: null,
+      message: `Database is unavailable: ${error.message}. Please verify MONGO_URI in Vercel Environment Variables and ensure MongoDB Atlas Network Access allows 0.0.0.0/0.`,
+      errors: [],
+    });
+  }
+});
+
+/* ------------------------------------------------------------------ */
 /*  Rate limiting                                                      */
 /* ------------------------------------------------------------------ */
 
 // Prevents brute-force login attempts: max 20 tries per IP per 15 minutes.
-// The limit is configurable so the smoke test (which performs many logins in
-// one run) can raise it without touching production defaults.
 const limiterFor = (fallback) =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -73,6 +96,16 @@ app.use("/api/public", limiterFor(120));
 /* ------------------------------------------------------------------ */
 /*  Routes                                                             */
 /* ------------------------------------------------------------------ */
+
+// Root endpoint
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    message: "School Management System Backend API is active",
+    timestamp: new Date().toISOString(),
+    env: env.nodeEnv,
+  });
+});
 
 // Health check — used by load balancers / uptime monitors.
 app.get("/health", (req, res) => res.json({ success: true, message: "API is running" }));
