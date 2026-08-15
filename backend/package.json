@@ -4,7 +4,7 @@
   "description": "Multi-tenant school management backend — User/Role module (SuperAdmin, Admin, Principal, Teacher, Student, Parent) with School → Campus → Users hierarchy and GR-number generation",
   "main": "server.js",
   "engines": {
-    "node": ">=18.0.0"
+    "node": "22.x"
   },
   "scripts": {
     "start": "node server.js",
