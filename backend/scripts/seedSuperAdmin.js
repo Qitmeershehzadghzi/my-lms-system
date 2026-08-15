@@ -10,6 +10,11 @@
  * superadmin account is never overwritten.
  */
 require("dotenv").config();
+const dns = require("dns");
+try {
+  dns.setServers(["8.8.8.8", "8.8.4.4"]);
+} catch (e) {}
+
 const connectDB = require("../src/config/db");
 const User = require("../src/models/User.model");
 const RoleMaster = require("../src/models/RoleMaster");
