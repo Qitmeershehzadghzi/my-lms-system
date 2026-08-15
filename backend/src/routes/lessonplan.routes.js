@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const lessonPlanController = require("../controllers/lessonPlan.controller");
+const lessonPlanController = require("../controllers/lessonplan.controller");
 const { allowRoles } = require("../middlewares/role.middleware");
 
 router.get("/", lessonPlanController.getLessonPlans);

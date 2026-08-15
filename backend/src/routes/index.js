@@ -45,7 +45,7 @@ router.use("/homework", require("./homework.routes"));
 router.use("/staff", require("./staff.routes"));
 router.use("/settings", require("./settings.routes"));
 router.use("/messages", require("./message.routes"));
-router.use("/lesson-plans", require("./lessonPlan.routes"));
+router.use("/lesson-plans", require("./lessonplan.routes"));
 router.use("/books", require("./book.routes"));
 
 // File uploads (photos, logos → Cloudinary) — authenticated.
