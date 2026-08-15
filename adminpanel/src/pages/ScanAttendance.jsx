@@ -52,10 +52,10 @@ export function ScanAttendance() {
                 <label className="text-sm font-medium text-muted-foreground block mb-1.5">Scan Status</label>
                 <div className="grid grid-cols-4 gap-2">
                   {[
-                    { st: "present", label: "Present", color: "bg-emerald-600 text-white" },
-                    { st: "absent", label: "Absent", color: "bg-rose-600 text-white" },
-                    { st: "late", label: "Late", color: "bg-amber-600 text-white" },
-                    { st: "leave", label: "Leave", color: "bg-blue-600 text-white" },
+                    { st: "present", label: "Present", color: "bg-success text-white" },
+                    { st: "absent", label: "Absent", color: "bg-destructive text-white" },
+                    { st: "late", label: "Late", color: "bg-amber text-white" },
+                    { st: "leave", label: "Leave", color: "bg-sky text-white" },
                   ].map(({ st, label, color }) => (
                     <button
                       key={st}
@@ -89,9 +89,9 @@ export function ScanAttendance() {
         </Card>
 
         {lastScanned && (
-          <Card className={lastScanned.alreadyMarked ? "border-amber-500/30 bg-amber-50/20 dark:bg-amber-950/10" : "border-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/10"}>
+          <Card className={lastScanned.alreadyMarked ? "border-amber/30 bg-amber-soft/40" : "border-success/30 bg-success/10"}>
             <CardHeader>
-              <CardTitle className={`flex items-center gap-2 ${lastScanned.alreadyMarked ? "text-amber-600" : "text-emerald-600"}`}>
+              <CardTitle className={`flex items-center gap-2 ${lastScanned.alreadyMarked ? "text-amber" : "text-success"}`}>
                 {lastScanned.alreadyMarked ? <AlertCircle className="size-5" /> : <CheckCircle2 className="size-5" />}
                 {lastScanned.alreadyMarked ? "Attendance Updated" : "Attendance Verified"}
               </CardTitle>

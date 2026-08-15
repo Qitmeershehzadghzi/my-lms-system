@@ -351,6 +351,11 @@ FORCE_PASSWORD_CHANGE_ON_CREATE=false
 | GET | /api/idcard(/:userId) , /:userId/pdf[?upload=true] | role-based | ✅ |
 | POST | /api/upload | auth | ✅ |
 | GET | /api/dashboard | all roles | ✅ |
+| GET | /api/weak-topics/mine | student | ✅ |
+| GET | /api/weak-topics/child/:studentId | parent | ✅ |
+| GET | /api/weak-topics/student/:studentId | teacher/principal/admin/superadmin | ✅ |
+| POST | /api/weak-topics/student/:studentId/generate | teacher/principal/admin/superadmin | ✅ |
+| GET | /api/weak-topics/class/:classId | teacher/principal/admin/superadmin | ✅ |
 
 ---
 
@@ -369,6 +374,14 @@ FORCE_PASSWORD_CHANGE_ON_CREATE=false
 - Emails (OTP/welcome/notification) real SMTP
 - Role-aware dashboard, rate limiting, soft delete, validation (Joi)
 - Seed script + end-to-end smoke test
+- **AI Weak-Topic Report** — ExamResults se per-subject % + class average;
+  AI (OpenAI-compatible, `AI_API_KEY`) se English + simple Urdu summary aur
+  revision tips (AI na ho to deterministic fallback). Parent ko email (abhi)
+  + WhatsApp (jab `WHATSAPP_PHONE_ID`/`WHATSAPP_TOKEN` set ho) se notify,
+  `notifiedVia` audit trail ke saath. Teachers ke liye class-level weakness
+  overview. (Model: `WeakTopicReport`; services: `weakTopic.service.js` +
+  `whatsapp.service.js`; frontend: student/parent/teacher "Weak-Topic
+  Report" pages)
 
 **📋 ROADMAP — abhi nahi bana (frontend me pages hain, backend `NOT_AVAILABLE` marker deta hai):**
 - **Attendance** — QR scan se mark attendance + reports (base ready: `/api/public/qr/:code`)

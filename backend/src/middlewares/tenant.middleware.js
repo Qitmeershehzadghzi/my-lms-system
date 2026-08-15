@@ -8,25 +8,48 @@
  * cross-tenant data leak. We instead use an impossible filter ({ _id: null })
  * so every scoped query returns zero rows until a school is created.
  */
-const tenant = (req, res, next) => {
+const Campus = require("../models/Campus");
+
+const tenant = async (req, res, next) => {
   const user = req.user;
   if (!user) return next();
 
-  if (user.role === "superadmin") {
-    const targetSchoolId = req.headers["x-tenant-school-id"] || req.query?.schoolId;
-    req.tenantFilter = targetSchoolId ? { schoolId: targetSchoolId } : {};
-    return next();
+  try {
+    if (user.role === "superadmin") {
+      const targetSchoolId = req.headers["x-tenant-school-id"] || req.query?.schoolId;
+      req.tenantFilter = targetSchoolId ? { schoolId: targetSchoolId } : {};
+
+      // Pre-resolve the first campus for superadmin acting on behalf of a school
+      if (targetSchoolId) {
+        const firstCampus = await Campus.findOne({ schoolId: targetSchoolId }).sort({ campusNo: 1 });
+        req.tenantCampusId = firstCampus ? firstCampus._id.toString() : null;
+      }
+      return next();
+    }
+
+    // NO_SCHOOL_GUARD: never fall back to an unscoped filter.
+    const filter = user.schoolId ? { schoolId: user.schoolId } : { _id: null };
+
+    if ((user.role === "principal" || user.role === "teacher") && user.campusId) {
+      filter.campusId = user.campusId;
+    }
+
+    req.tenantFilter = filter;
+
+    // Pre-resolve the default campus for regular users
+    if (user.schoolId) {
+      if (user.campusId) {
+        req.tenantCampusId = user.campusId.toString();
+      } else {
+        const firstCampus = await Campus.findOne({ schoolId: user.schoolId }).sort({ campusNo: 1 });
+        req.tenantCampusId = firstCampus ? firstCampus._id.toString() : null;
+      }
+    }
+
+    next();
+  } catch (err) {
+    next(err);
   }
-
-  // NO_SCHOOL_GUARD: never fall back to an unscoped filter.
-  const filter = user.schoolId ? { schoolId: user.schoolId } : { _id: null };
-
-  if ((user.role === "principal" || user.role === "teacher") && user.campusId) {
-    filter.campusId = user.campusId;
-  }
-
-  req.tenantFilter = filter;
-  next();
 };
 
 module.exports = tenant;

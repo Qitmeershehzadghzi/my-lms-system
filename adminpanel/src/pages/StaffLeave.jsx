@@ -41,10 +41,10 @@ export function StaffLeave() {
         r.status === "pending" ? (
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => void handleUpdateStatus(r.id, "approved")}>
-              <Check className="size-4 mr-1 text-emerald-600" /> Approve
+              <Check className="size-4 mr-1 text-success" /> Approve
             </Button>
             <Button variant="outline" size="sm" onClick={() => void handleUpdateStatus(r.id, "rejected")}>
-              <X className="size-4 mr-1 text-rose-600" /> Reject
+              <X className="size-4 mr-1 text-rose" /> Reject
             </Button>
           </div>
         ) : (

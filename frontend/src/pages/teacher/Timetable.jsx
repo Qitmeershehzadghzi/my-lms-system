@@ -1,40 +1,98 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Clock3, MapPin, Users, School } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
-import { Loader } from "@/components/common/Loader";
+import { EmptyState, Skeleton } from "@/components/common/Loader";
 import { Badge } from "@/components/common/Badge";
 import { useFetch } from "@/hooks/useFetch";
 import { timetableApi } from "@/services/timetableApi";
 
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
 export default function TeacherTimetable() {
   const { data, loading } = useFetch(() => timetableApi.getMyTimetable(), []);
 
-  if (loading) return <Loader />;
-
   const items = Array.isArray(data?.data) ? data.data : [];
+
+  const grouped = DAYS.map((day) => ({
+    day,
+    entries: items
+      .filter((i) => (i.day || "").toLowerCase() === day.toLowerCase())
+      .sort((a, b) => String(a.timeSlot || "").localeCompare(String(b.timeSlot || ""))),
+  })).filter((g) => g.entries.length > 0);
 
   return (
     <div className="space-y-6">
-      <Card>
-        <div className="flex items-center gap-2">
-          <CalendarDays className="h-5 w-5 text-primary" />
-          <h1 className="font-display text-xl font-semibold">My Teaching Schedule</h1>
-        </div>
-      </Card>
+      <PageHeader
+        title="My Teaching Schedule"
+        subtitle="Your weekly classes, day by day."
+      />
 
-      {items.length === 0 ? (
-        <Card className="text-center py-8 text-muted-foreground">No timetable slots assigned yet.</Card>
+      {loading ? (
+        <div className="space-y-6">
+          {[0, 1].map((i) => (
+            <div key={i} className="space-y-3">
+              <Skeleton className="h-6 w-40" />
+              {[0, 1, 2].map((j) => (
+                <Skeleton key={j} className="h-20 w-full rounded-2xl" />
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : grouped.length === 0 ? (
+        <Card className="p-0">
+          <EmptyState
+            title="No classes scheduled yet"
+            description="Once your school assigns teaching periods, your weekly schedule will appear here."
+            icon={<CalendarDays className="size-6" />}
+          />
+        </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {items.map((item) => (
-            <Card key={item.id || item._id} className="p-4 space-y-2">
-              <div className="flex justify-between items-center">
-                <Badge variant="primary">{item.day}</Badge>
-                <span className="text-xs text-muted-foreground">{item.timeSlot}</span>
+        <div className="space-y-8">
+          {grouped.map(({ day, entries }) => (
+            <section key={day} className="animate-fade-up">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                  <CalendarDays className="size-4" />
+                </span>
+                <h2 className="font-display text-lg font-semibold">{day}</h2>
+                <Badge variant="muted" className="ml-auto">
+                  {entries.length} {entries.length === 1 ? "period" : "periods"}
+                </Badge>
               </div>
-              <p className="font-semibold text-lg">{item.subject}</p>
-              <p className="text-sm text-muted-foreground">Class: {item.classId?.name || "N/A"}</p>
-              {item.room && <p className="text-xs text-muted-foreground">Room: {item.room}</p>}
-            </Card>
+
+              <div className="space-y-3">
+                {entries.map((item) => (
+                  <Card
+                    key={item.id || item._id}
+                    className="group flex items-center gap-4 p-4 transition-all duration-200 hover:border-primary/25 hover:shadow-lift"
+                  >
+                    <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-primary-soft to-violet-soft text-primary">
+                      <Clock3 className="size-4" />
+                      <span className="mt-0.5 text-[10px] font-semibold leading-none">
+                        {String(item.timeSlot || "").split(" ")[0] || "—"}
+                      </span>
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-foreground">{item.subject}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1.5">
+                          <Users className="size-3.5" /> Class: {item.classId?.name || "N/A"}
+                        </span>
+                        {item.room && (
+                          <span className="flex items-center gap-1.5">
+                            <MapPin className="size-3.5" /> Room {item.room}
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1.5">
+                          <School className="size-3.5" /> {item.timeSlot}
+                        </span>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}

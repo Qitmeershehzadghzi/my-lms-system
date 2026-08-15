@@ -13,8 +13,8 @@ export function DueReports() {
     { key: "student", header: "Student", cell: (r) => `${r.student?.name || "Student"} (${r.student?.grNumber || "N/A"})` },
     { key: "class", header: "Class", cell: (r) => r.student?.class?.name || "N/A" },
     { key: "totalAssigned", header: "Total Fees", cell: (r) => <span className="font-mono">PKR {r.totalAssigned}</span> },
-    { key: "totalPaid", header: "Amount Paid", cell: (r) => <span className="font-mono text-emerald-600">PKR {r.totalPaid}</span> },
-    { key: "dueAmount", header: "Balance Due", cell: (r) => <span className="font-mono font-bold text-rose-600">PKR {r.dueAmount}</span> },
+    { key: "totalPaid", header: "Amount Paid", cell: (r) => <span className="font-mono text-success">PKR {r.totalPaid}</span> },
+    { key: "dueAmount", header: "Balance Due", cell: (r) => <span className="font-mono font-bold text-rose">PKR {r.dueAmount}</span> },
     {
       key: "status",
       header: "Status",

@@ -143,7 +143,7 @@ export function ManageContent() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Target Audience</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={targetRole} onChange={(e) => setTargetRole(e.target.value)}>
+              <select className="field field-select h-10" value={targetRole} onChange={(e) => setTargetRole(e.target.value)}>
                 <option value="all">All Users</option>
                 <option value="students">Students Only</option>
                 <option value="teachers">Teachers Only</option>

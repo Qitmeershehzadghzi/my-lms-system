@@ -1,5 +1,5 @@
 import { Inbox } from "lucide-react";
-import { Loader, EmptyState } from "@/components/common/Loader";
+import { EmptyState } from "@/components/common/Loader";
 import { Card } from "@/components/common/Card";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,18 @@ export function Table({
   return (
     <Card className={cn("p-0 overflow-hidden", className)}>
       {loading ? (
-        <Loader />
+        <div className="space-y-3 p-5">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-4">
+              {columns.map((col) => (
+                <span
+                  key={col.key}
+                  className={cn("skeleton-shimmer h-4 rounded-lg", i % 2 ? "w-1/3" : "w-1/4")}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
       ) : rows.length === 0 ? (
         <EmptyState
           title={emptyTitle}
@@ -32,11 +43,14 @@ export function Table({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border bg-muted/60 text-left">
+              <tr className="border-b border-border bg-muted/50 text-left">
                 {columns.map((col) => (
                   <th
                     key={col.key}
-                    className={cn("px-4 py-3 font-medium text-muted-foreground", col.className)}
+                    className={cn(
+                      "px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground",
+                      col.className,
+                    )}
                   >
                     {col.header}
                   </th>
@@ -47,7 +61,7 @@ export function Table({
               {rows.map((row) => (
                 <tr
                   key={rowKey(row)}
-                  className="border-b border-border/70 transition-colors last:border-0 hover:bg-muted/60"
+                  className="border-b border-border/70 transition-colors duration-150 last:border-0 hover:bg-primary-soft/40"
                 >
                   {columns.map((col) => (
                     <td key={col.key} className={cn("px-4 py-3 align-middle", col.className)}>

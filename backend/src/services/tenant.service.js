@@ -37,7 +37,7 @@ const resolveTenantTarget = (req, campusId) => {
     if (!schoolId) {
       throw new ApiError(400, "schoolId is required for this action");
     }
-    return { schoolId, campusId: campusId || req.body.campusId || null };
+    return { schoolId, campusId: campusId || req.body.campusId || req.tenantCampusId || null };
   }
 
   if (!req.user.schoolId) {
@@ -47,7 +47,7 @@ const resolveTenantTarget = (req, campusId) => {
     schoolId: req.user.schoolId,
     // Own campus takes precedence (same as legacy behavior) — a caller-supplied
     // campusId may only fill in when the user has no campus of their own.
-    campusId: req.user.campusId || campusId || null,
+    campusId: req.user.campusId || campusId || req.tenantCampusId || null,
   };
 };
 

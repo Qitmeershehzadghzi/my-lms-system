@@ -1,17 +1,10 @@
 const mongoose = require("mongoose");
 const idTransformPlugin = require("../utils/idTransformPlugin");
+const FeeStructure = require("./FeeStructure");
 
-// admin-panel feeApi.getStructure()/updateStructure() — fee amount defined per class/category
-const feeStructureSchema = new mongoose.Schema(
-  {
-    schoolId: { type: mongoose.Schema.Types.ObjectId, ref: "School", required: true },
-    classId: { type: mongoose.Schema.Types.ObjectId, ref: "Class", required: true },
-    term: { type: String, required: true, trim: true },
-    amount: { type: Number, required: true },
-  },
-  { timestamps: true }
-);
-feeStructureSchema.plugin(idTransformPlugin);
+// `FeeRecord` is NOT registered anywhere else, so it may live here.
+// `FeeStructure` MUST come from ./FeeStructure — registering it twice crashes
+// the process ("Cannot overwrite `FeeStructure` model once compiled").
 
 const paymentSchema = new mongoose.Schema(
   {
@@ -50,6 +43,6 @@ feeRecordSchema.virtual("total").get(function () {
 feeRecordSchema.plugin(idTransformPlugin);
 
 module.exports = {
-  FeeStructure: mongoose.model("FeeStructure", feeStructureSchema),
+  FeeStructure,
   FeeRecord: mongoose.model("FeeRecord", feeRecordSchema),
 };

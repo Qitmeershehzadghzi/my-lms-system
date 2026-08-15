@@ -122,7 +122,7 @@ export function Timetable() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Class *</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={classId} onChange={(e) => setClassId(e.target.value)}>
+              <select className="field field-select h-10" value={classId} onChange={(e) => setClassId(e.target.value)}>
                 <option value="">Select Class</option>
                 {classesList.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -131,7 +131,7 @@ export function Timetable() {
             </div>
             <div className="space-y-2">
               <Label>Teacher *</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
+              <select className="field field-select h-10" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
                 <option value="">Select Teacher</option>
                 {teachersList.map((t) => (
                   <option key={t.id} value={t.id}>{t.name}</option>
@@ -142,7 +142,7 @@ export function Timetable() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Day *</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={day} onChange={(e) => setDay(e.target.value)}>
+              <select className="field field-select h-10" value={day} onChange={(e) => setDay(e.target.value)}>
                 {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}

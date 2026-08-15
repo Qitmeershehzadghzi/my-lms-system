@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useFetch } from "@/hooks/useFetch";
 import { settingsApi } from "@/services/settingsApi";
 
@@ -77,28 +78,26 @@ export function Settings() {
           </div>
 
           <div className="space-y-4 pt-4 border-t">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/20 p-4">
               <div>
                 <p className="font-medium text-sm">Allow Student Login</p>
                 <p className="text-xs text-muted-foreground">Permit students to log into their student portal account.</p>
               </div>
-              <input
-                type="checkbox"
+              <Switch
                 checked={allowStudentLogin}
-                onChange={(e) => setAllowStudentLogin(e.target.checked)}
-                className="size-5 rounded"
+                onCheckedChange={setAllowStudentLogin}
+                aria-label="Allow student login"
               />
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/20 p-4">
               <div>
                 <p className="font-medium text-sm">Automated QR Gate Attendance</p>
                 <p className="text-xs text-muted-foreground">Automatically mark check-in time upon QR scan without manual confirmation.</p>
               </div>
-              <input
-                type="checkbox"
+              <Switch
                 checked={autoAttendance}
-                onChange={(e) => setAutoAttendance(e.target.checked)}
-                className="size-5 rounded"
+                onCheckedChange={setAutoAttendance}
+                aria-label="Automated QR gate attendance"
               />
             </div>
           </div>

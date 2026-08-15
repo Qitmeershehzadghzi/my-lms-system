@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Award } from "lucide-react";
+import { Award, Save } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
-import { Loader } from "@/components/common/Loader";
+import { Skeleton } from "@/components/common/Loader";
 import { useFetch } from "@/hooks/useFetch";
 import { classApi } from "@/services/classApi";
 import { examApi } from "@/services/examApi";
@@ -62,35 +63,42 @@ export default function TeacherEnterMarks() {
     }
   };
 
+  if (loadingStudents) return <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-2xl" />)}</div>;
+
   return (
     <div className="space-y-6">
-      <Card className="space-y-4">
-        <h1 className="font-display text-xl font-semibold flex items-center gap-2">
-          <Award className="h-5 w-5 text-primary" /> Enter Exam Marks
-        </h1>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <PageHeader title="Enter Marks" subtitle="Record exam results for a class." />
+
+      <Card className="space-y-4 p-5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet text-white shadow-md shadow-primary/25">
+            <Award className="size-4" />
+          </span>
+          <h2 className="font-display text-lg font-semibold">Marks entry setup</h2>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <label className="text-xs font-semibold">Exam Term</label>
-            <select className="w-full mt-1 p-2 border rounded" value={examId} onChange={(e) => setExamId(e.target.value)}>
-              <option value="">Select Exam</option>
+            <label className="field-label">Exam term</label>
+            <select className="field field-select" value={examId} onChange={(e) => setExamId(e.target.value)}>
+              <option value="">Select exam</option>
               {exams.map((ex) => (
                 <option key={ex.id || ex._id} value={ex.id || ex._id}>{ex.title}</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold">Class</label>
-            <select className="w-full mt-1 p-2 border rounded" value={classId} onChange={(e) => void handleClassSelect(e.target.value)}>
-              <option value="">Select Class</option>
+            <label className="field-label">Class</label>
+            <select className="field field-select" value={classId} onChange={(e) => void handleClassSelect(e.target.value)}>
+              <option value="">Select class</option>
               {classes.map((c) => (
                 <option key={c.id || c._id} value={c.id || c._id}>{c.name}</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold">Subject</label>
+            <label className="field-label">Subject</label>
             <input
-              className="w-full mt-1 p-2 border rounded"
+              className="field"
               placeholder="e.g. Mathematics"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
@@ -99,32 +107,37 @@ export default function TeacherEnterMarks() {
         </div>
       </Card>
 
-      {loadingStudents && <Loader />}
-
       {students.length > 0 && (
-        <Card className="space-y-4">
-          <div className="flex justify-between items-center border-b pb-3">
-            <h2 className="font-semibold text-lg">Student Marks Entry</h2>
+        <Card className="space-y-4 p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+            <div>
+              <h2 className="font-display text-lg font-semibold">Marks entry ({students.length} students)</h2>
+              <p className="text-xs text-muted-foreground">Out of 100 by default — adjust per student as needed.</p>
+            </div>
             <button
               disabled={saving}
               onClick={() => void handleSaveMarks()}
-              className="px-4 py-2 bg-primary text-white rounded text-sm font-medium"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/25 transition-all duration-200 hover:bg-primary/90 active:scale-[0.97] disabled:opacity-50"
             >
-              {saving ? "Saving..." : "Save Marks"}
+              <Save className="size-4" /> {saving ? "Saving…" : "Save marks"}
             </button>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2 px-5 pb-5">
             {students.map((s) => (
-              <div key={s.id || s._id} className="flex items-center justify-between p-3 border rounded">
-                <div>
-                  <p className="font-semibold text-sm">{s.name}</p>
+              <div
+                key={s.id || s._id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3 transition-colors hover:border-primary/25"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{s.name}</p>
                   <p className="text-xs text-muted-foreground">GR: {s.grNumber}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <input
                     type="number"
-                    className="w-20 p-1 border rounded text-center text-sm font-bold"
+                    min={0}
+                    className="field h-10 w-20 text-center font-bold tabular-nums"
                     value={marksMap[s.id || s._id]?.marksObtained || 0}
                     onChange={(e) =>
                       setMarksMap((prev) => ({
@@ -133,7 +146,7 @@ export default function TeacherEnterMarks() {
                       }))
                     }
                   />
-                  <span className="text-sm font-medium">/ 100</span>
+                  <span className="text-sm font-medium text-muted-foreground">/ 100</span>
                 </div>
               </div>
             ))}

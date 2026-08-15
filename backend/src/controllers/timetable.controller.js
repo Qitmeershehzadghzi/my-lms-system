@@ -1,4 +1,5 @@
 const Timetable = require("../models/Timetable");
+const Class = require("../models/Class");
 const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
@@ -7,9 +8,9 @@ const { resolveTenantTarget } = require("../services/tenant.service");
 const getTimetables = asyncHandler(async (req, res) => {
   const { classId, teacherId, day } = req.query;
   const filter = { ...req.tenantFilter };
-  if (classId) filter.classId = classId;
-  if (teacherId) filter.teacherId = teacherId;
-  if (day) filter.day = day;
+  if (classId && classId !== "all") filter.classId = classId;
+  if (teacherId && teacherId !== "all") filter.teacherId = teacherId;
+  if (day && day !== "all") filter.day = day;
 
   const timetable = await Timetable.find(filter)
     .populate("classId", "name grade section")
@@ -43,7 +44,23 @@ const createTimetable = asyncHandler(async (req, res) => {
     throw new ApiError(400, "classId, day, timeSlot, subject, and teacherId are required");
   }
 
-  const { schoolId: targetSchoolId, campusId: targetCampusId } = resolveTenantTarget(req, campusId);
+  let { schoolId: targetSchoolId, campusId: targetCampusId } = resolveTenantTarget(req, campusId);
+
+  // Robust campus fallback: If targetCampusId is missing, resolve from selected Class document or tenantCampusId
+  if (!targetCampusId && classId) {
+    const classObj = await Class.findById(classId);
+    if (classObj && classObj.campusId) {
+      targetCampusId = classObj.campusId;
+    }
+  }
+
+  if (!targetCampusId) {
+    targetCampusId = req.tenantCampusId || null;
+  }
+
+  if (!targetCampusId) {
+    throw new ApiError(400, "campusId is required to create a timetable entry");
+  }
 
   const newEntry = await Timetable.create({
     schoolId: targetSchoolId,
@@ -56,7 +73,11 @@ const createTimetable = asyncHandler(async (req, res) => {
     room: room || "",
   });
 
-  return success(res, newEntry, "Timetable entry created", 201);
+  const populated = await Timetable.findById(newEntry._id)
+    .populate("classId", "name grade section")
+    .populate("teacherId", "name email grNumber");
+
+  return success(res, populated, "Timetable entry created", 201);
 });
 
 const updateTimetable = asyncHandler(async (req, res) => {
@@ -69,7 +90,11 @@ const updateTimetable = asyncHandler(async (req, res) => {
   });
 
   await entry.save();
-  return success(res, entry, "Timetable entry updated");
+  const populated = await Timetable.findById(entry._id)
+    .populate("classId", "name grade section")
+    .populate("teacherId", "name email grNumber");
+
+  return success(res, populated, "Timetable entry updated");
 });
 
 const deleteTimetable = asyncHandler(async (req, res) => {

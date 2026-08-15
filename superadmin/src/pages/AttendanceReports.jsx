@@ -6,7 +6,6 @@ import { DataTable } from "@/components/common/DataTable";
 import { Modal } from "@/components/common/Modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFetch } from "@/hooks/useFetch";
@@ -138,12 +137,12 @@ export function AttendanceReports() {
       cell: (r) => {
         const colorClass =
           r.status === "present"
-            ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+            ? "bg-success hover:bg-success/90 text-white"
             : r.status === "absent"
-            ? "bg-rose-600 hover:bg-rose-700 text-white"
+            ? "bg-destructive hover:bg-destructive/90 text-white"
             : r.status === "late"
-            ? "bg-amber-600 hover:bg-amber-700 text-white"
-            : "bg-blue-600 hover:bg-blue-700 text-white";
+            ? "bg-amber hover:bg-amber/90 text-white"
+            : "bg-sky hover:bg-sky/90 text-white";
 
         return <span className={`px-2 py-0.5 rounded text-xs font-semibold uppercase ${colorClass}`}>{r.status}</span>;
       },
@@ -164,26 +163,26 @@ export function AttendanceReports() {
       />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <Card className="p-4 text-center">
+        <div className="surface-card p-4 text-center">
           <p className="text-sm text-muted-foreground">Total Scans</p>
-          <p className="text-2xl font-bold">{summary.total}</p>
-        </Card>
-        <Card className="p-4 text-center border-emerald-500/20">
-          <p className="text-sm text-emerald-600 font-medium">Present</p>
-          <p className="text-2xl font-bold text-emerald-600">{summary.present}</p>
-        </Card>
-        <Card className="p-4 text-center border-rose-500/20">
-          <p className="text-sm text-rose-600 font-medium">Absent</p>
-          <p className="text-2xl font-bold text-rose-600">{summary.absent}</p>
-        </Card>
-        <Card className="p-4 text-center border-amber-500/20">
-          <p className="text-sm text-amber-600 font-medium">Late</p>
-          <p className="text-2xl font-bold text-amber-600">{summary.late}</p>
-        </Card>
-        <Card className="p-4 text-center border-blue-500/20">
-          <p className="text-sm text-blue-600 font-medium">On Leave</p>
-          <p className="text-2xl font-bold text-blue-600">{summary.leave}</p>
-        </Card>
+          <p className="font-display text-2xl font-bold tabular-nums">{summary.total}</p>
+        </div>
+        <div className="surface-card border-success/25 p-4 text-center">
+          <p className="text-sm text-success font-medium">Present</p>
+          <p className="font-display text-2xl font-bold text-success tabular-nums">{summary.present}</p>
+        </div>
+        <div className="surface-card border-destructive/25 p-4 text-center">
+          <p className="text-sm text-rose font-medium">Absent</p>
+          <p className="font-display text-2xl font-bold text-rose tabular-nums">{summary.absent}</p>
+        </div>
+        <div className="surface-card border-amber/25 p-4 text-center">
+          <p className="text-sm text-amber font-medium">Late</p>
+          <p className="font-display text-2xl font-bold text-amber tabular-nums">{summary.late}</p>
+        </div>
+        <div className="surface-card border-sky/25 p-4 text-center">
+          <p className="text-sm text-sky font-medium">On Leave</p>
+          <p className="font-display text-2xl font-bold text-sky tabular-nums">{summary.leave}</p>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-4 surface-card p-4 rounded-md border">
@@ -200,7 +199,7 @@ export function AttendanceReports() {
         <div className="space-y-1">
           <Label className="text-xs">Role</Label>
           <select
-            className="w-36 h-9 px-2 text-xs border rounded-md"
+            className="field field-select h-9 w-36 text-xs"
             value={role}
             onChange={(e) => setRole(e.target.value)}
           >
@@ -215,7 +214,7 @@ export function AttendanceReports() {
         <div className="space-y-1">
           <Label className="text-xs">Status</Label>
           <select
-            className="w-36 h-9 px-2 text-xs border rounded-md"
+            className="field field-select h-9 w-36 text-xs"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
@@ -301,7 +300,7 @@ export function AttendanceReports() {
           <div className="space-y-2">
             <Label>Select Person *</Label>
             <select
-              className="w-full h-10 px-3 border rounded-md"
+              className="field field-select h-10"
               value={targetId}
               onChange={(e) => setTargetId(e.target.value)}
             >
@@ -333,17 +332,17 @@ export function AttendanceReports() {
             <Label>Status</Label>
             <div className="grid grid-cols-4 gap-2">
               {[
-                { st: "present", label: "Present", color: "bg-emerald-600 text-white" },
-                { st: "absent", label: "Absent", color: "bg-rose-600 text-white" },
-                { st: "late", label: "Late", color: "bg-amber-600 text-white" },
-                { st: "leave", label: "Leave", color: "bg-blue-600 text-white" },
+                { st: "present", label: "Present", color: "bg-success text-white" },
+                { st: "absent", label: "Absent", color: "bg-destructive text-white" },
+                { st: "late", label: "Late", color: "bg-amber text-white" },
+                { st: "leave", label: "Leave", color: "bg-sky text-white" },
               ].map(({ st, label, color }) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => setMarkStatus(st)}
                   className={`p-2 rounded text-xs font-semibold uppercase transition border ${
-                    markStatus === st ? `${color} border-transparent ring-2 ring-primary` : "bg-gray-50 text-gray-700 hover:bg-gray-100"
+                    markStatus === st ? `${color} border-transparent ring-2 ring-primary` : "bg-muted/40 text-foreground hover:bg-muted"
                   }`}
                 >
                   {label}

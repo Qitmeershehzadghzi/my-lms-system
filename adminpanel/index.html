@@ -2,19 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>School Admin Portal</title>
+    <title>Digitalize School System — Admin Panel</title>
     <meta
       name="description"
-      content="School admin panel — QR attendance, students, teachers, classes, exams, fees and notices."
+      content="Digitalize School System admin panel — QR attendance, students, teachers, classes, exams, fees and notices."
     />
-    <meta name="author" content="School Admin Portal" />
-    <meta property="og:title" content="School Admin Portal" />
+    <meta name="author" content="Digitalize School System" />
+    <meta property="og:title" content="Digitalize School System — Admin Panel" />
     <meta
       property="og:description"
-      content="School management dashboard for attendance, classes, exams and fees."
+      content="Digitalize School System — professional LMS with QR attendance, fee management, exams and more."
     />
+    <meta property="og:image" content="/logo.png" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,6 +27,20 @@
     />
   </head>
   <body>
+    <script>
+      // Apply the saved (or system) theme before React loads to avoid a flash.
+      (function () {
+        try {
+          var theme = localStorage.getItem("lms.theme");
+          if (
+            theme === "dark" ||
+            (!theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)
+          ) {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

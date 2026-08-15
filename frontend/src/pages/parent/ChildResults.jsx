@@ -1,10 +1,19 @@
-import { Award } from "lucide-react";
+import { Trophy, Award, MessageSquareQuote, Users } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
-import { Loader } from "@/components/common/Loader";
+import { EmptyState, Skeleton } from "@/components/common/Loader";
 import { Badge } from "@/components/common/Badge";
 import { useAuth } from "@/context/AuthContext";
 import { useFetch } from "@/hooks/useFetch";
 import { examApi } from "@/services/examApi";
+import { cn } from "@/lib/utils";
+
+const pctOf = (r) => {
+  const max = Number(r.maxMarks);
+  const got = Number(r.marksObtained);
+  if (!max || Number.isNaN(max)) return 0;
+  return Math.max(0, Math.min(100, Math.round((got / max) * 100)));
+};
 
 export default function ParentChildResults() {
   const { user } = useAuth();
@@ -15,36 +24,80 @@ export default function ParentChildResults() {
     [firstChildId]
   );
 
-  if (loading) return <Loader />;
+  if (loading) return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}</div>;
 
   const results = Array.isArray(data?.data) ? data.data : [];
 
+  if (!firstChildId) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Child Results" subtitle="Your child's exam grades." />
+        <Card className="p-0">
+          <EmptyState
+            title="No child linked yet"
+            description="Contact the school office to link your child to this parent account."
+            icon={<Users className="size-6" />}
+          />
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <Card>
-        <div className="flex items-center gap-2">
-          <Award className="h-5 w-5 text-primary" />
-          <h1 className="font-display text-xl font-semibold">Child Exam Results</h1>
-        </div>
-      </Card>
+      <PageHeader title="Child Results" subtitle="Your child's exam grades, subject by subject." />
 
-      {!firstChildId ? (
-        <Card className="text-center py-8 text-muted-foreground">No child linked to parent account.</Card>
-      ) : results.length === 0 ? (
-        <Card className="text-center py-8 text-muted-foreground">No exam results recorded for child.</Card>
+      {results.length === 0 ? (
+        <Card className="p-0">
+          <EmptyState
+            title="No results published yet"
+            description="When the school publishes exam results, grades and scores will appear here."
+            icon={<Trophy className="size-6" />}
+          />
+        </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {results.map((res) => (
-            <Card key={res.id || res._id} className="p-4 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-xs font-semibold text-muted-foreground">{res.examId?.title || "Exam"}</span>
-                <Badge variant="primary">Grade {res.grade}</Badge>
-              </div>
-              <p className="font-semibold text-lg">{res.subject}</p>
-              <p className="text-sm font-mono text-primary">Score: {res.marksObtained} / {res.maxMarks}</p>
-              {res.remarks && <p className="text-xs text-muted-foreground">Remarks: {res.remarks}</p>}
-            </Card>
-          ))}
+          {results.map((res) => {
+            const pct = pctOf(res);
+            return (
+              <Card key={res.id || res._id} className="p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {res.examId?.title || "Exam"}
+                    </p>
+                    <p className="mt-0.5 font-display text-lg font-semibold">{res.subject}</p>
+                  </div>
+                  <Badge variant="primary" className="shrink-0">
+                    <Award className="size-3" /> Grade {res.grade}
+                  </Badge>
+                </div>
+
+                <div className="mt-4 flex items-center gap-3">
+                  <span className="font-mono text-sm font-bold tabular-nums">
+                    {res.marksObtained} <span className="font-normal text-muted-foreground">/ {res.maxMarks}</span>
+                  </span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all duration-700",
+                        pct >= 80 ? "bg-success" : pct >= 60 ? "bg-primary" : pct >= 40 ? "bg-amber" : "bg-rose",
+                      )}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <span className="text-xs font-semibold tabular-nums text-muted-foreground">{pct}%</span>
+                </div>
+
+                {res.remarks && (
+                  <p className="mt-3 flex items-start gap-2 rounded-lg bg-muted/50 p-2.5 text-xs text-muted-foreground">
+                    <MessageSquareQuote className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                    {res.remarks}
+                  </p>
+                )}
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

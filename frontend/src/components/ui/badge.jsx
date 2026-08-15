@@ -1,15 +1,12 @@
 import * as React from "react";
 import { cva } from "class-variance-authority";
-
 import { cn } from "@/lib/utils";
-import { jsx as _jsxDEV } from "react/jsx-runtime";
-
 const badgeVariants = cva(
-  "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
+        default: "border-transparent bg-primary text-primary-foreground shadow-sm shadow-primary/25 hover:bg-primary/85",
         secondary:
           "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive:
@@ -22,14 +19,7 @@ const badgeVariants = cva(
     },
   },
 );
-
 function Badge({ className, variant, ...props }) {
-  return /*#__PURE__*/ _jsxDEV(
-    "div",
-    { className: cn(badgeVariants({ variant }), className), ...props },
-    void 0,
-    false,
-  );
+  return <div className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
-
 export { Badge, badgeVariants };

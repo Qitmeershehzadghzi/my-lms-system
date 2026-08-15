@@ -18,11 +18,22 @@ const app = express();
 // Security headers (HSTS, X-Frame-Options, CSP, etc.)
 app.use(helmet());
 
-// CORS — origins from env (falls back to "*" for local development).
+// CORS — allow every origin by default so any deployed frontend (Vercel,
+// Netlify, a custom domain, or a local dev server) can call the API without
+// preflight failures. When CORS_ORIGINS contains a concrete comma-separated
+// list, only those origins are allowed.
 // NOTE: passing ["*"] (an array) silently drops the Access-Control-Allow-Origin
 // header in the cors package, so "*" must be passed as the boolean `true`
 // (reflect any origin) — verified against a live preflight.
-app.use(cors({ origin: env.corsOrigins.includes("*") ? true : env.corsOrigins }));
+const corsOrigin = env.corsOrigins.includes("*") ? true : env.corsOrigins;
+app.use(
+  cors({
+    origin: corsOrigin,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-Tenant-School-Id"],
+    credentials: false,
+  })
+);
 
 // Parse JSON + urlencoded request bodies.
 app.use(express.json());

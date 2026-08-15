@@ -115,7 +115,7 @@ export function ExamSchedule() {
           </div>
           <div className="space-y-2">
             <Label>Exam Type</Label>
-            <select className="w-full h-10 px-3 border rounded-md" value={examType} onChange={(e) => setExamType(e.target.value)}>
+            <select className="field field-select h-10" value={examType} onChange={(e) => setExamType(e.target.value)}>
               {["Midterm", "Final", "Monthly Test", "Quiz", "Terminal"].map((t) => (
                 <option key={t} value={t}>{t}</option>
               ))}

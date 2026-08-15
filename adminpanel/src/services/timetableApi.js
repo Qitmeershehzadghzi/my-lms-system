@@ -1,21 +1,36 @@
 import { apiFetch } from "./apiClient";
-import { SUBJECTS } from "@/utils/constants";
 
 export const timetableApi = {
-  async getTimetable(classId) {
-    if (!classId || classId === "all") {
-      return { success: true, data: [] };
+  async getTimetable(params) {
+    let q = "";
+    if (typeof params === "string") {
+      if (params && params !== "all") q = `classId=${params}`;
+    } else if (params && typeof params === "object") {
+      q = new URLSearchParams(params).toString();
     }
-    return apiFetch(`/timetable/for-class/${classId}`);
+    return apiFetch(`/timetable${q ? `?${q}` : ""}`);
   },
-  async saveSlot(payload) {
+  async getMyTimetable() {
+    return apiFetch("/timetable/my");
+  },
+  async createPeriod(payload) {
     return apiFetch("/timetable", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
-  async getSubjectOptions() {
-    return { success: true, data: [...SUBJECTS] };
+  async saveSlot(payload) {
+    return this.createPeriod(payload);
+  },
+  async updatePeriod(id, payload) {
+    return apiFetch(`/timetable/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+  async deletePeriod(id) {
+    return apiFetch(`/timetable/${id}`, {
+      method: "DELETE",
+    });
   },
 };
-

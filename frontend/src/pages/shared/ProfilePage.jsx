@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Card } from "@/components/common/Card";
 import { Badge } from "@/components/common/Badge";
+import { PageHeader } from "@/components/common/PageHeader";
 import { useAuth } from "@/context/AuthContext";
 import { getMe } from "@/services/authApi";
 import { initials } from "@/utils/formatters";
@@ -53,105 +54,79 @@ export function ProfilePage({ subtitle }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-semibold">Profile</h1>
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
-      </div>
+      <PageHeader title="Profile" subtitle={subtitle} />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="flex flex-col items-center text-center">
-          <div className="flex h-24 w-24 items-center justify-center rounded-full gradient-primary text-3xl font-bold text-primary-foreground shadow-md">
-            {initials(current.name)}
+        <Card className="flex flex-col items-center p-6 text-center">
+          <div className="relative">
+            <span className="absolute inset-0 rounded-full bg-primary/15 blur-xl" />
+            <div className="relative flex h-24 w-24 items-center justify-center rounded-full gradient-primary text-3xl font-bold text-primary-foreground shadow-md">
+              {initials(current.name)}
+            </div>
           </div>
           <div className="mt-4 font-display text-xl font-semibold">{current.name}</div>
           <Badge variant="teal" className="mt-1 capitalize">
             {current.role}
           </Badge>
-          <div className="mt-4 w-full rounded-lg bg-muted p-3 text-left text-xs">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Email</span>
-              <span className="max-w-[60%] truncate">{current.email}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Phone</span>
-              <span>{current.phone || "—"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Joined</span>
-              <span>{current.joinedAt}</span>
-            </div>
-            {current.grNumber && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">GR number</span>
-                <span>{current.grNumber}</span>
+
+          <div className="mt-5 w-full space-y-2.5 rounded-xl bg-muted/50 p-4 text-left text-xs">
+            {[
+              ["Email", current.email],
+              ["Phone", current.phone || "—"],
+              ["Joined", current.joinedAt],
+              ...(current.grNumber ? [["GR number", current.grNumber]] : []),
+              ...(current.employeeNo ? [["Employee No.", current.employeeNo]] : []),
+              ...(current.subject ? [["Subject", current.subject]] : []),
+              ...(current.school?.name ? [["School", current.school.name]] : []),
+              ...(current.campus?.name ? [["Campus", current.campus.name]] : []),
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3">
+                <span className="shrink-0 text-muted-foreground">{k}</span>
+                <span className="min-w-0 truncate font-medium text-foreground">{v || "—"}</span>
               </div>
-            )}
-            {current.employeeNo && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Employee No.</span>
-                <span>{current.employeeNo}</span>
-              </div>
-            )}
-            {current.subject && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Subject</span>
-                <span>{current.subject}</span>
-              </div>
-            )}
-            {current.school && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">School</span>
-                <span className="max-w-[60%] truncate">{current.school.name}</span>
-              </div>
-            )}
-            {current.campus && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Campus</span>
-                <span>{current.campus.name}</span>
-              </div>
-            )}
+            ))}
           </div>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="p-6 lg:col-span-2">
           <h2 className="font-display text-lg font-semibold">Edit information</h2>
           <form onSubmit={onSave} className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="text-sm sm:col-span-2">
-              <div className="mb-1 font-medium">Full name</div>
+            <div className="sm:col-span-2">
+              <label className="field-label">Full name</label>
               <input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full rounded-lg border border-input bg-card px-3 py-2"
+                className="field"
               />
-            </label>
-            <label className="text-sm">
-              <div className="mb-1 font-medium">Email</div>
+            </div>
+            <div>
+              <label className="field-label">Email</label>
               <input
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full rounded-lg border border-input bg-card px-3 py-2"
+                className="field"
               />
-            </label>
-            <label className="text-sm">
-              <div className="mb-1 font-medium">Phone</div>
+            </div>
+            <div>
+              <label className="field-label">Phone</label>
               <input
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full rounded-lg border border-input bg-card px-3 py-2"
+                className="field"
               />
-            </label>
-            <div className="flex items-center gap-3 sm:col-span-2">
+            </div>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                className="shine inline-flex h-10 items-center rounded-xl gradient-brand px-5 text-sm font-semibold text-white shadow-lg shadow-primary/25 transition-all duration-200 hover:opacity-95 active:scale-[0.98] disabled:opacity-60"
               >
-                {saving ? "Saving..." : "Save changes"}
+                {saving ? "Saving…" : "Save changes"}
               </button>
               <Link
                 to="/change-password"
-                className="rounded-lg border border-input bg-card px-5 py-2.5 text-sm font-medium hover:bg-muted"
+                className="inline-flex h-10 items-center rounded-xl border border-input bg-card px-5 text-sm font-medium transition-colors hover:bg-muted"
               >
                 Change password
               </Link>

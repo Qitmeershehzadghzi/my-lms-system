@@ -50,7 +50,16 @@ const createClass = asyncHandler(async (req, res) => {
   const { name, grade, section, classTeacherId, room, capacity, subjects, campusId } = req.body;
   if (!name || !grade) throw new ApiError(400, "name and grade are required");
 
-  const { schoolId: targetSchoolId, campusId: targetCampusId } = resolveTenantTarget(req, campusId);
+  let { schoolId: targetSchoolId, campusId: targetCampusId } = resolveTenantTarget(req, campusId);
+
+  // Fallback: if targetCampusId is not resolved, default to the school's first/main campus
+  if (targetSchoolId && !targetCampusId) {
+    const Campus = require("../models/Campus");
+    const firstCampus = await Campus.findOne({ schoolId: targetSchoolId }).sort({ campusNo: 1 });
+    if (firstCampus) {
+      targetCampusId = firstCampus._id;
+    }
+  }
 
   if (!targetSchoolId || !targetCampusId) {
     throw new ApiError(400, "schoolId and campusId are required");

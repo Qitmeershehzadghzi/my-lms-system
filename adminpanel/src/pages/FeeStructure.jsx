@@ -118,7 +118,7 @@ export function FeeStructure() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Fee Type</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={feeType} onChange={(e) => setFeeType(e.target.value)}>
+              <select className="field field-select h-10" value={feeType} onChange={(e) => setFeeType(e.target.value)}>
                 {["Tuition Fee", "Admission Fee", "Exam Fee", "Transport Fee", "Library Fee", "Miscellaneous"].map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
@@ -136,7 +136,7 @@ export function FeeStructure() {
             </div>
             <div className="space-y-2">
               <Label>Frequency</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+              <select className="field field-select h-10" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
                 {["Monthly", "One-Time", "Termly", "Yearly"].map((f) => (
                   <option key={f} value={f}>{f}</option>
                 ))}
