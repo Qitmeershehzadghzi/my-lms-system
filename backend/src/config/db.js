@@ -15,7 +15,10 @@ let indexesSynced = false;
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(env.mongoUri, {
-      serverSelectionTimeoutMS: 15000,
+      // Keep the connection attempt under Vercel's 10s function limit so a
+      // slow/unreachable MongoDB returns a clean 503 instead of killing the
+      // serverless function (FUNCTION_INVOCATION_FAILED).
+      serverSelectionTimeoutMS: 8000,
     });
     logger.info(`MongoDB connected: ${conn.connection.host}`);
 
@@ -23,7 +26,12 @@ const connectDB = async () => {
     // userId + date) so a student can be marked only once per day. If
     // duplicate rows already exist Mongo refuses to build the index — run
     // `node scripts/dedupAttendance.js` once to clean them, then restart.
-    if (!indexesSynced) {
+    //
+    // SERVERLESS: skip on Vercel — indexes already live in MongoDB and
+    // re-running syncIndexes() on every cold start just adds latency (and can
+    // fail on pre-existing duplicates). Run it via a persistent server or a
+    // one-off script instead.
+    if (!indexesSynced && process.env.VERCEL !== "1") {
       indexesSynced = true;
       try {
         const Attendance = require("../models/Attendance");
