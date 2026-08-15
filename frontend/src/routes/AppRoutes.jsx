@@ -18,6 +18,7 @@ import StudentTimetable from "@/pages/student/Timetable";
 import ClassContent from "@/pages/student/ClassContent";
 import Homework from "@/pages/student/Homework";
 import ExamResults from "@/pages/student/ExamResults";
+import StudentWeakTopics from "@/pages/student/WeakTopics";
 import MyQRCard from "@/pages/student/MyQRCard";
 import StudentNotices from "@/pages/student/Notices";
 import { ProfilePage } from "@/pages/shared/ProfilePage";
@@ -34,10 +35,12 @@ import TeacherMyAttendance from "@/pages/teacher/MyAttendance";
 import LessonPlans from "@/pages/teacher/LessonPlans";
 import TeacherNotices from "@/pages/teacher/Notices";
 import TeacherMessages from "@/pages/teacher/Messages";
+import TeacherWeakTopics from "@/pages/teacher/WeakTopics";
 
 import ParentDashboard from "@/pages/parent/Dashboard";
 import ChildAttendance from "@/pages/parent/ChildAttendance";
 import ChildResults from "@/pages/parent/ChildResults";
+import ParentChildWeakTopics from "@/pages/parent/ChildWeakTopics";
 import FeeStatus from "@/pages/parent/FeeStatus";
 import ParentNotices from "@/pages/parent/Notices";
 import MessagesTeacher from "@/pages/parent/MessagesTeacher";
@@ -179,6 +182,14 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="weak-topics"
+          element={
+            <PageTitle title={`Weak-Topic Report · ${APP_NAME}`}>
+              <StudentWeakTopics />
+            </PageTitle>
+          }
+        />
+        <Route
           path="qr"
           element={
             <PageTitle title={`My QR Card · ${APP_NAME}`}>
@@ -271,6 +282,14 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="weak-topics"
+          element={
+            <PageTitle title={`Weak-Topic Reports · ${APP_NAME}`}>
+              <TeacherWeakTopics />
+            </PageTitle>
+          }
+        />
+        <Route
           path="attendance"
           element={
             <PageTitle title={`My Attendance · ${APP_NAME}`}>
@@ -335,6 +354,14 @@ export function AppRoutes() {
           element={
             <PageTitle title={`Child Results · ${APP_NAME}`}>
               <ChildResults />
+            </PageTitle>
+          }
+        />
+        <Route
+          path="child-weak-topics"
+          element={
+            <PageTitle title={`Child Weak-Topic Report · ${APP_NAME}`}>
+              <ParentChildWeakTopics />
             </PageTitle>
           }
         />

@@ -1,5 +1,10 @@
 const mongoose = require("mongoose");
 const idTransformPlugin = require("../utils/idTransformPlugin");
+const Message = require("./Message");
+
+// `MessageThread` is NOT registered anywhere else, so it may live here.
+// `Message` MUST come from ./Message — registering it twice crashes the
+// process ("Cannot overwrite `Message` model once compiled").
 
 // Matches messageApi.js threadsForParent() summaries
 const threadSchema = new mongoose.Schema(
@@ -15,29 +20,7 @@ const threadSchema = new mongoose.Schema(
 );
 threadSchema.plugin(idTransformPlugin);
 
-// Matches messageApi.js messagesForThread(): { id, threadId, parentId, teacherId, studentId,
-// sender, from, to, body, sentAt, read }
-const messageSchema = new mongoose.Schema(
-  {
-    threadId: { type: mongoose.Schema.Types.ObjectId, ref: "MessageThread", required: true },
-    parentId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    teacherId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    studentId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    sender: { type: String, enum: ["teacher", "parent"], required: true },
-    from: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    to: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    body: { type: String, required: true },
-    read: { type: Boolean, default: false },
-  },
-  { timestamps: true }
-);
-
-messageSchema.virtual("sentAt").get(function () {
-  return this.createdAt;
-});
-messageSchema.plugin(idTransformPlugin);
-
 module.exports = {
   MessageThread: mongoose.model("MessageThread", threadSchema),
-  Message: mongoose.model("Message", messageSchema),
+  Message,
 };

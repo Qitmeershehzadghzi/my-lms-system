@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Save, CalendarRange } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
-import { Loader } from "@/components/common/Loader";
+import { EmptyState, Skeleton } from "@/components/common/Loader";
+import { Badge } from "@/components/common/Badge";
 import { useFetch } from "@/hooks/useFetch";
 import { classApi } from "@/services/classApi";
 import { lessonPlanApi } from "@/services/lessonPlanApi";
@@ -45,60 +47,86 @@ export default function TeacherLessonPlans() {
     }
   };
 
-  if (loading) return <Loader />;
+  if (loading) return <div className="space-y-4"><Skeleton className="h-96 w-full rounded-2xl" /></div>;
 
   return (
     <div className="space-y-6">
-      <Card className="space-y-4">
-        <h1 className="font-display text-xl font-semibold flex items-center gap-2">
-          <BookOpen className="h-5 w-5 text-primary" /> Teacher Lesson Plans
-        </h1>
-        <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <PageHeader title="Lesson Plans" subtitle="Plan your teaching week by week." />
+
+      <Card className="space-y-4 p-5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet text-white shadow-md shadow-primary/25">
+            <BookOpen className="size-4" />
+          </span>
+          <h2 className="font-display text-lg font-semibold">Create a lesson plan</h2>
+        </div>
+        <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label className="text-xs font-semibold">Class *</label>
-            <select className="w-full mt-1 p-2 border rounded" value={classId} onChange={(e) => setClassId(e.target.value)}>
-              <option value="">Select Class</option>
+            <label className="field-label">Class *</label>
+            <select className="field field-select" value={classId} onChange={(e) => setClassId(e.target.value)}>
+              <option value="">Select class</option>
               {classes.map((c) => (
                 <option key={c.id || c._id} value={c.id || c._id}>{c.name}</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold">Subject *</label>
-            <input className="w-full mt-1 p-2 border rounded" placeholder="e.g. Mathematics" value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <label className="field-label">Subject *</label>
+            <input className="field" placeholder="e.g. Mathematics" value={subject} onChange={(e) => setSubject(e.target.value)} />
           </div>
           <div>
-            <label className="text-xs font-semibold">Topic Title *</label>
-            <input className="w-full mt-1 p-2 border rounded" placeholder="e.g. Introduction to Algebra" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <label className="field-label">Topic title *</label>
+            <input className="field" placeholder="e.g. Introduction to Algebra" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div>
-            <label className="text-xs font-semibold">Week Number *</label>
-            <input type="number" className="w-full mt-1 p-2 border rounded" value={weekNumber} onChange={(e) => setWeekNumber(e.target.value)} />
+            <label className="field-label flex items-center gap-1.5">
+              <CalendarRange className="size-4 text-primary" /> Week number *
+            </label>
+            <input type="number" min={1} className="field" value={weekNumber} onChange={(e) => setWeekNumber(e.target.value)} />
           </div>
           <div className="md:col-span-2">
-            <label className="text-xs font-semibold">Plan Details / Learning Objectives *</label>
-            <textarea className="w-full mt-1 p-2 border rounded h-20" placeholder="Describe the lesson plan..." value={description} onChange={(e) => setDescription(e.target.value)} />
+            <label className="field-label">Plan details / learning objectives *</label>
+            <textarea
+              className="field min-h-24 resize-y"
+              placeholder="Describe the lesson plan..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
           </div>
           <div className="md:col-span-2">
-            <button disabled={busy} type="submit" className="w-full py-2 bg-primary text-white font-medium rounded">
-              {busy ? "Saving..." : "Save Lesson Plan"}
+            <button
+              disabled={busy}
+              type="submit"
+              className="shine flex h-11 w-full items-center justify-center gap-2 rounded-xl gradient-brand text-sm font-semibold text-white shadow-lg shadow-primary/25 transition-all duration-200 hover:opacity-95 active:scale-[0.98] disabled:opacity-60"
+            >
+              <Save className="size-4" />
+              {busy ? "Saving…" : "Save lesson plan"}
             </button>
           </div>
         </form>
       </Card>
 
       <div className="space-y-4">
-        <h2 className="font-semibold text-lg">My Saved Lesson Plans</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="font-display text-lg font-semibold">My saved plans</h2>
+          <Badge variant="muted" className="ml-auto">{plans.length} plans</Badge>
+        </div>
         {plans.length === 0 ? (
-          <Card className="text-center py-6 text-muted-foreground">No lesson plans created yet.</Card>
+          <Card className="p-0">
+            <EmptyState
+              title="No lesson plans yet"
+              description="Plans you save will be listed here, ready to reference next time you teach."
+              icon={<BookOpen className="size-6" />}
+            />
+          </Card>
         ) : (
           plans.map((p) => (
-            <Card key={p.id || p._id} className="p-4 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="font-semibold text-lg">Week {p.weekNumber}: {p.title}</span>
-                <span className="text-xs text-primary font-medium">{p.subject} ({p.classId?.name || "Class"})</span>
+            <Card key={p.id || p._id} className="p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-display text-lg font-semibold">Week {p.weekNumber}: {p.title}</span>
+                <Badge variant="teal">{p.subject} · {p.classId?.name || "Class"}</Badge>
               </div>
-              <p className="text-sm text-muted-foreground">{p.description}</p>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{p.description}</p>
             </Card>
           ))
         )}

@@ -95,6 +95,15 @@ export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMess
     scrollToBottom();
   }, [text, activeId, sending, sendMessage, user, scrollToBottom]);
 
+  /* ------------------------------ helpers ------------------------------ */
+  const isMine = useCallback(
+    (m) => {
+      const sid = m.senderId?.id || m.senderId?._id?.toString();
+      return sid === user?.id;
+    },
+    [user?.id]
+  );
+
   /* --------------------------- real-time ------------------------------- */
   useEffect(() => {
     const unsubNew = subscribe("message:new", (msg) => {
@@ -181,14 +190,6 @@ export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMess
 
   const timeOf = (iso) =>
     iso ? new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
-
-  const isMine = useCallback(
-    (m) => {
-      const sid = m.senderId?.id || m.senderId?._id?.toString();
-      return sid === user?.id;
-    },
-    [user?.id]
-  );
 
   return (
     <div className="grid gap-4 lg:grid-cols-[340px_1fr]">

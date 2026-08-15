@@ -60,7 +60,7 @@ export function FeeCollection() {
     { key: "receiptNo", header: "Receipt #", cell: (r) => <span className="font-mono font-medium">{r.receiptNo}</span> },
     { key: "student", header: "Student", cell: (r) => `${r.studentId?.name || "Student"} (${r.studentId?.grNumber || "N/A"})` },
     { key: "feeHead", header: "Fee Head", cell: (r) => r.feeStructureId?.title || "N/A" },
-    { key: "amountPaid", header: "Amount Paid", cell: (r) => <span className="font-semibold text-emerald-600 font-mono">PKR {r.amountPaid}</span> },
+    { key: "amountPaid", header: "Amount Paid", cell: (r) => <span className="font-semibold text-success font-mono">PKR {r.amountPaid}</span> },
     { key: "paymentMethod", header: "Method", cell: (r) => <Badge variant="outline">{r.paymentMethod}</Badge> },
     { key: "paymentDate", header: "Date", cell: (r) => new Date(r.paymentDate).toLocaleDateString() },
     { key: "status", header: "Status", cell: (r) => <Badge variant={r.status === "paid" ? "default" : "secondary"}>{r.status?.toUpperCase()}</Badge> },
@@ -102,7 +102,7 @@ export function FeeCollection() {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Student *</Label>
-            <select className="w-full h-10 px-3 border rounded-md" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
+            <select className="field field-select h-10" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
               <option value="">Select Student</option>
               {studentsList.map((s) => (
                 <option key={s.id} value={s.id}>{s.name} ({s.grNumber})</option>
@@ -112,7 +112,7 @@ export function FeeCollection() {
           <div className="space-y-2">
             <Label>Fee Structure *</Label>
             <select
-              className="w-full h-10 px-3 border rounded-md"
+              className="field field-select h-10"
               value={feeStructureId}
               onChange={(e) => {
                 setFeeStructureId(e.target.value);
@@ -133,7 +133,7 @@ export function FeeCollection() {
             </div>
             <div className="space-y-2">
               <Label>Payment Method</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+              <select className="field field-select h-10" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
                 {["Cash", "Online", "Cheque", "Bank Transfer"].map((m) => (
                   <option key={m} value={m}>{m}</option>
                 ))}

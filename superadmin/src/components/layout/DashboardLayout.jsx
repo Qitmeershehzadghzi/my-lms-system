@@ -9,7 +9,10 @@ export function DashboardLayout({ children }) {
         <AppSidebar />
         <SidebarInset className="flex min-w-0 flex-1 flex-col">
           <Topbar />
-          <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
+          <main className="relative flex-1 px-4 py-6 lg:px-8">
+            <div className="app-ambient" />
+            <div className="relative z-10 animate-fade-in">{children}</div>
+          </main>
           <Footer />
         </SidebarInset>
       </div>

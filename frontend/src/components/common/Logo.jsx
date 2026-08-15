@@ -1,33 +1,38 @@
-import { GraduationCap } from "lucide-react";
-import { INSTITUTE } from "@/utils/constants";
-import { useAuth } from "@/context/AuthContext";
-
-/** Brand mark used in the sidebar, navbar, and login page. */
-export function Logo({ compact = false }) {
-  const { user } = useAuth();
-  const schoolName = user?.school?.name || user?.schoolName || INSTITUTE.name;
-  const campusName = user?.campus?.name
-    ? `${user.campus.name} (Campus ${user.campus.campusNo || 1})`
-    : user?.school?.code
-    ? `Code: ${user.school.code}`
-    : INSTITUTE.tagline;
-
+/**
+ * Logo — Digitalize School System (Frontend Portal)
+ * Uses the actual branded logo image.
+ * compact=true → icon only, compact=false → icon + wordmark
+ */
+export function Logo({ className = "size-10", compact = false }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="relative flex h-10 w-10 items-center justify-center rounded-xl gradient-primary shadow-md ring-2 ring-teal/50">
-        <GraduationCap className="h-5 w-5 text-primary-foreground" strokeWidth={2.2} />
-        <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full bg-teal ring-2 ring-background" />
-      </div>
+    <span className="inline-flex items-center gap-2.5 select-none">
+      <img
+        src="/logo.png"
+        alt="Digitalize School System"
+        className={`${className} shrink-0 rounded-xl object-contain`}
+        style={{
+          filter: "drop-shadow(0 2px 8px rgba(99,102,241,0.45))",
+        }}
+      />
+
       {!compact && (
-        <div className="leading-tight">
-          <div className="font-display text-base font-semibold text-foreground truncate max-w-[180px]">
-            {schoolName}
-          </div>
-          <div className="text-[10px] uppercase tracking-widest text-teal-foreground truncate max-w-[180px]">
-            {campusName}
-          </div>
-        </div>
+        <span className="leading-tight">
+          <span
+            className="block font-display text-sm font-bold tracking-tight"
+            style={{
+              background: "linear-gradient(120deg, #6366f1, #06b6d4)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}
+          >
+            Digitalize
+          </span>
+          <span className="block text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+            School System
+          </span>
+        </span>
       )}
-    </div>
+    </span>
   );
 }

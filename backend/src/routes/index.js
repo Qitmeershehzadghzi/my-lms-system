@@ -37,6 +37,7 @@ router.use("/classes", require("./class.routes"));
 router.use("/timetable", require("./timetable.routes"));
 router.use("/attendance", require("./attendance.routes"));
 router.use("/exams", require("./exam.routes"));
+router.use("/weak-topics", require("./weakTopic.routes"));
 router.use("/fees", require("./fee.routes"));
 router.use("/content", require("./content.routes"));
 router.use("/notices", require("./notice.routes"));

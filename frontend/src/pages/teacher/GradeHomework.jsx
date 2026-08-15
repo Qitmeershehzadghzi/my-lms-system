@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { ClipboardList, CheckCircle } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
-import { Loader } from "@/components/common/Loader";
+import { EmptyState, Skeleton } from "@/components/common/Loader";
 import { Badge } from "@/components/common/Badge";
 import { useFetch } from "@/hooks/useFetch";
 import { homeworkApi } from "@/services/homeworkApi";
+import { cn } from "@/lib/utils";
+
+const GRADES = ["A+", "A", "B", "C", "F"];
 
 export default function TeacherGradeHomework() {
   const { data, loading } = useFetch(() => homeworkApi.getHomework(), []);
@@ -36,47 +40,90 @@ export default function TeacherGradeHomework() {
     }
   };
 
-  if (loading) return <Loader />;
+  if (loading) return <div className="space-y-4"><Skeleton className="h-28 w-full rounded-2xl" /></div>;
 
   return (
     <div className="space-y-6">
-      <Card className="space-y-4">
-        <h1 className="font-display text-xl font-semibold flex items-center gap-2">
-          <ClipboardList className="h-5 w-5 text-primary" /> Grade Homework Submissions
-        </h1>
-        <div>
-          <label className="text-xs font-semibold">Select Assignment</label>
-          <select className="w-full mt-1 p-2 border rounded" value={selectedHwId} onChange={(e) => void handleSelectHw(e.target.value)}>
-            <option value="">Select Homework</option>
-            {homeworkList.map((hw) => (
-              <option key={hw.id || hw._id} value={hw.id || hw._id}>{hw.title} ({hw.subject})</option>
-            ))}
-          </select>
+      <PageHeader title="Grade Homework" subtitle="Review and grade student submissions." />
+
+      <Card className="space-y-4 p-5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet text-white shadow-md shadow-primary/25">
+            <ClipboardList className="size-4" />
+          </span>
+          <h2 className="font-display text-lg font-semibold">Select assignment</h2>
         </div>
+        <select
+          className="field field-select"
+          value={selectedHwId}
+          onChange={(e) => void handleSelectHw(e.target.value)}
+        >
+          <option value="">Select homework</option>
+          {homeworkList.map((hw) => (
+            <option key={hw.id || hw._id} value={hw.id || hw._id}>{hw.title} ({hw.subject})</option>
+          ))}
+        </select>
       </Card>
 
-      {loadingSub && <Loader />}
+      {loadingSub && (
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+          ))}
+        </div>
+      )}
 
-      {submissions.length > 0 && (
+      {!loadingSub && selectedHwId && submissions.length === 0 && (
+        <Card className="p-0">
+          <EmptyState
+            title="No submissions yet"
+            description="When students submit this assignment, their answers will appear here for grading."
+            icon={<ClipboardList className="size-6" />}
+          />
+        </Card>
+      )}
+
+      {submissions.length > 0 && !loadingSub && (
         <div className="space-y-4">
           {submissions.map((sub) => (
-            <Card key={sub.id || sub._id} className="p-4 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="font-semibold">{sub.studentId?.name || "Student"} ({sub.studentId?.grNumber})</span>
-                <Badge variant={sub.status === "graded" ? "success" : "warning"}>{sub.status?.toUpperCase()}</Badge>
+            <Card key={sub.id || sub._id} className="p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">{sub.studentId?.name || "Student"}</span>
+                {sub.studentId?.grNumber && (
+                  <span className="text-xs text-muted-foreground">({sub.studentId.grNumber})</span>
+                )}
+                <Badge
+                  variant={sub.status === "graded" ? "success" : "warning"}
+                  dot
+                  className="ml-auto"
+                >
+                  {sub.status?.toUpperCase()}
+                </Badge>
               </div>
-              <p className="text-sm bg-gray-50 p-2 rounded border">{sub.submissionText || "No text provided"}</p>
-              <div className="flex items-center gap-2 pt-2">
-                <span className="text-xs font-semibold">Assign Grade:</span>
-                {["A+", "A", "B", "C", "F"].map((g) => (
+              <p className="mt-3 whitespace-pre-wrap rounded-xl border border-border bg-muted/30 p-3 text-sm text-foreground">
+                {sub.submissionText || "No text provided"}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">Assign grade:</span>
+                {GRADES.map((g) => (
                   <button
                     key={g}
                     onClick={() => void handleGrade(sub.id || sub._id, g)}
-                    className="px-2 py-1 bg-primary/10 hover:bg-primary text-primary hover:text-white text-xs font-bold rounded"
+                    className={cn(
+                      "h-9 min-w-9 rounded-lg border px-2.5 text-xs font-bold transition-all duration-150 active:scale-[0.95]",
+                      sub.grade === g
+                        ? "border-primary bg-primary text-white shadow-sm"
+                        : "border-border bg-card text-primary hover:bg-primary-soft",
+                    )}
                   >
                     {g}
                   </button>
                 ))}
+                {sub.grade && (
+                  <span className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-success">
+                    <CheckCircle className="size-4" /> Current: {sub.grade}
+                  </span>
+                )}
               </div>
             </Card>
           ))}

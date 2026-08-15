@@ -38,6 +38,11 @@ const env = {
   aiBaseUrl: (process.env.AI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, ""),
   aiModel: process.env.AI_MODEL || "gpt-4o-mini",
 
+  // WhatsApp Business Cloud API — parent notifications (weak-topic reports,
+  // fee reminders, bus pickup alerts). Empty = gracefully skipped.
+  whatsappPhoneId: process.env.WHATSAPP_PHONE_ID || "",
+  whatsappToken: process.env.WHATSAPP_TOKEN || "",
+
   // Default credentials for accounts created by admins/principals.
   // The plan: every user's default password is "123", told to them by the
   // principal/admin. Configurable so production can tighten it.

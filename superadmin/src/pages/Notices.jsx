@@ -134,7 +134,7 @@ export function Notices() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Target Audience</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={targetAudience} onChange={(e) => setTargetAudience(e.target.value)}>
+              <select className="field field-select h-10" value={targetAudience} onChange={(e) => setTargetAudience(e.target.value)}>
                 <option value="all">Everyone (All)</option>
                 <option value="students">Students Only</option>
                 <option value="teachers">Teachers Only</option>
@@ -143,7 +143,7 @@ export function Notices() {
             </div>
             <div className="space-y-2">
               <Label>Priority</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={priority} onChange={(e) => setPriority(e.target.value)}>
+              <select className="field field-select h-10" value={priority} onChange={(e) => setPriority(e.target.value)}>
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High (Urgent)</option>

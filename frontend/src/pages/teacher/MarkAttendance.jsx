@@ -1,10 +1,20 @@
-import { useState, useEffect } from "react";
-import { CheckCircle2, Calendar } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2, Calendar, Users } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
-import { Loader } from "@/components/common/Loader";
+import { Skeleton } from "@/components/common/Loader";
+import { Badge } from "@/components/common/Badge";
 import { useFetch } from "@/hooks/useFetch";
 import { classApi } from "@/services/classApi";
 import { attendanceApi } from "@/services/attendanceApi";
+import { cn } from "@/lib/utils";
+
+const STATUS_OPTIONS = [
+  { st: "present", label: "Present", active: "bg-success text-white border-success shadow-sm", dot: "bg-success" },
+  { st: "absent", label: "Absent", active: "bg-rose text-white border-rose shadow-sm", dot: "bg-rose" },
+  { st: "late", label: "Late", active: "bg-amber text-white border-amber shadow-sm", dot: "bg-amber" },
+  { st: "leave", label: "Leave", active: "bg-sky text-white border-sky shadow-sm", dot: "bg-sky" },
+];
 
 export default function TeacherMarkAttendance() {
   const { data: classesData, loading: loadingClasses } = useFetch(() => classApi.getClasses(), []);
@@ -76,17 +86,26 @@ export default function TeacherMarkAttendance() {
     }
   };
 
-  if (loadingClasses) return <Loader />;
+  if (loadingClasses) return <div className="space-y-4"><Skeleton className="h-40 w-full rounded-2xl" /><Skeleton className="h-80 w-full rounded-2xl" /></div>;
+
+  const presentCount = Object.values(attendance).filter((s) => s === "present" || s === "late").length;
 
   return (
     <div className="space-y-6">
-      <Card className="space-y-4">
-        <h1 className="font-display text-xl font-semibold">Mark Class Attendance</h1>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <PageHeader title="Mark Attendance" subtitle="Take the daily roll for a class." />
+
+      <Card className="space-y-4 p-5">
+        <div className="flex items-center gap-2">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet text-white shadow-md shadow-primary/25">
+            <Users className="size-4" />
+          </span>
+          <h2 className="font-display text-lg font-semibold">Attendance setup</h2>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label className="text-sm font-medium">Select Class</label>
+            <label className="field-label">Select class</label>
             <select
-              className="w-full mt-1 p-2 border rounded-md"
+              className="field field-select"
               value={selectedClassId}
               onChange={(e) => handleClassChange(e.target.value)}
             >
@@ -99,12 +118,12 @@ export default function TeacherMarkAttendance() {
             </select>
           </div>
           <div>
-            <label className="text-sm font-medium flex items-center gap-1">
-              <Calendar className="h-4 w-4" /> Attendance Date
+            <label className="field-label flex items-center gap-1.5">
+              <Calendar className="size-4 text-primary" /> Attendance date
             </label>
             <input
               type="date"
-              className="w-full mt-1 p-2 border rounded-md"
+              className="field"
               value={selectedDate}
               onChange={(e) => handleDateChange(e.target.value)}
             />
@@ -112,51 +131,59 @@ export default function TeacherMarkAttendance() {
         </div>
       </Card>
 
-      {loadingRoster && <Loader />}
+      {loadingRoster && (
+        <div className="space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-14 w-full rounded-2xl" />
+          ))}
+        </div>
+      )}
 
-      {students.length > 0 && (
-        <Card className="space-y-4">
-          <div className="flex justify-between items-center border-b pb-3">
-            <h2 className="font-semibold text-lg">
-              Student Roster ({students.length}) — {selectedDate}
-            </h2>
+      {students.length > 0 && !loadingRoster && (
+        <Card className="space-y-4 p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+            <div>
+              <h2 className="font-display text-lg font-semibold">Student roster ({students.length})</h2>
+              <p className="text-xs text-muted-foreground">
+                {selectedDate} · {presentCount} marked present/late
+              </p>
+            </div>
             <button
               disabled={saving}
               onClick={() => void handleSave()}
-              className="px-4 py-2 bg-primary text-white rounded-md text-sm font-medium flex items-center gap-2 hover:opacity-90 transition"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/25 transition-all duration-200 hover:bg-primary/90 active:scale-[0.97] disabled:opacity-50"
             >
-              <CheckCircle2 className="h-4 w-4" /> {saving ? "Saving..." : "Save Attendance"}
+              <CheckCircle2 className="size-4" /> {saving ? "Saving…" : "Save attendance"}
             </button>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 px-5 pb-5">
             {students.map((s) => {
               const studentId = s.id || s._id;
+              const current = attendance[studentId] || "present";
               return (
-                <div key={studentId} className="flex items-center justify-between p-3 border rounded-md">
-                  <div>
-                    <p className="font-semibold text-sm">{s.name}</p>
+                <div
+                  key={studentId}
+                  className="flex flex-col gap-3 rounded-xl border border-border bg-muted/20 p-3 transition-colors hover:border-primary/25 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{s.name}</p>
                     <p className="text-xs text-muted-foreground">GR: {s.grNumber}</p>
                   </div>
-                  <div className="flex gap-2">
-                    {["present", "absent", "late", "leave"].map((st) => (
+                  <div className="grid shrink-0 grid-cols-4 gap-1.5">
+                    {STATUS_OPTIONS.map(({ st, label, active }) => (
                       <button
                         key={st}
                         type="button"
                         onClick={() => setAttendance((prev) => ({ ...prev, [studentId]: st }))}
-                        className={`px-3 py-1 text-xs rounded uppercase font-semibold transition ${
-                          attendance[studentId] === st
-                            ? st === "present"
-                              ? "bg-emerald-600 text-white"
-                              : st === "absent"
-                              ? "bg-rose-600 text-white"
-                              : st === "late"
-                              ? "bg-amber-600 text-white"
-                              : "bg-blue-600 text-white"
-                            : "bg-gray-100 text-gray-700"
-                        }`}
+                        className={cn(
+                          "h-9 rounded-lg border px-2.5 text-[11px] font-semibold uppercase tracking-wide transition-all duration-150 active:scale-[0.96]",
+                          current === st
+                            ? active
+                            : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground",
+                        )}
                       >
-                        {st}
+                        {label}
                       </button>
                     ))}
                   </div>
@@ -164,9 +191,23 @@ export default function TeacherMarkAttendance() {
               );
             })}
           </div>
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/20 px-5 py-3">
+            {STATUS_OPTIONS.map(({ st, label, dot }) => (
+              <Badge key={st} variant="muted">
+                <span className={cn("size-1.5 rounded-full", dot)} />
+                {label}: {Object.values(attendance).filter((v) => v === st).length}
+              </Badge>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {!loadingRoster && selectedClassId && students.length === 0 && (
+        <Card className="p-8 text-center text-sm text-muted-foreground">
+          No students found in this class yet.
         </Card>
       )}
     </div>
   );
 }
-

@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Inbox, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Loader } from "@/components/common/Loader";
+import { SkeletonTable } from "@/components/common/Loader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { cn } from "@/lib/utils";
 export function DataTable({
@@ -63,9 +63,9 @@ export function DataTable({
     }
   };
   return (
-    <div className="surface-card overflow-hidden">
+    <div className="surface-card animate-fade-up overflow-hidden">
       {(searchable || toolbar) && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/30 px-4 py-3.5">
           {searchable && (
             <div className="relative min-w-56 flex-1">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -76,7 +76,7 @@ export function DataTable({
                   setPage(0);
                 }}
                 placeholder={searchPlaceholder}
-                className="pl-9"
+                className="bg-card pl-9"
               />
             </div>
           )}
@@ -85,31 +85,34 @@ export function DataTable({
       )}
 
       {loading ? (
-        <Loader />
+        <SkeletonTable rows={8} cols={columns.length} />
       ) : visible.length === 0 ? (
         <EmptyState icon={Inbox} title={emptyTitle} description={emptyDescription} />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border bg-muted/60 text-left">
+              <tr className="border-b border-border bg-muted/50 text-left">
                 {columns.map((col) => (
                   <th
                     key={col.key}
-                    className={cn("px-4 py-3 font-medium text-muted-foreground", col.className)}
+                    className={cn(
+                      "px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground",
+                      col.className,
+                    )}
                   >
                     {col.sortable ? (
                       <button
                         type="button"
                         onClick={() => toggleSort(col.key)}
-                        className="inline-flex items-center gap-1 hover:text-foreground"
+                        className="inline-flex items-center gap-1.5 rounded-md hover:text-foreground transition-colors"
                       >
                         {col.header}
                         {sortKey === col.key &&
                           (sortDir === "asc" ? (
-                            <ArrowUp className="size-3" />
+                            <ArrowUp className="size-3 text-primary" />
                           ) : (
-                            <ArrowDown className="size-3" />
+                            <ArrowDown className="size-3 text-primary" />
                           ))}
                       </button>
                     ) : (
@@ -125,8 +128,8 @@ export function DataTable({
                   key={rowKey(row)}
                   onClick={() => onRowClick?.(row)}
                   className={cn(
-                    "border-b border-border/70 last:border-0 transition-colors",
-                    onRowClick && "cursor-pointer hover:bg-primary-soft/50",
+                    "border-b border-border/70 last:border-0 transition-colors duration-150",
+                    onRowClick && "cursor-pointer hover:bg-primary-soft/40",
                   )}
                 >
                   {columns.map((col) => (
@@ -142,7 +145,7 @@ export function DataTable({
       )}
 
       {!loading && filtered.length > pageSize && (
-        <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
           <span>
             Showing {current * pageSize + 1}–{Math.min(filtered.length, (current + 1) * pageSize)}{" "}
             of {filtered.length}
@@ -153,10 +156,11 @@ export function DataTable({
               size="sm"
               disabled={current === 0}
               onClick={() => setPage(current - 1)}
+              className="size-8 p-0"
             >
               <ChevronLeft className="size-4" />
             </Button>
-            <span>
+            <span className="tabular-nums">
               Page {current + 1} / {pageCount}
             </span>
             <Button
@@ -164,6 +168,7 @@ export function DataTable({
               size="sm"
               disabled={current >= pageCount - 1}
               onClick={() => setPage(current + 1)}
+              className="size-8 p-0"
             >
               <ChevronRight className="size-4" />
             </Button>

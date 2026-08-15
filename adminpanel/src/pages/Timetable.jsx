@@ -26,9 +26,23 @@ export function Timetable() {
   const [room, setRoom] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const rows = Array.isArray(timetables?.data) ? timetables.data : Array.isArray(timetables) ? timetables : [];
-  const classesList = Array.isArray(classesData?.data) ? classesData.data : Array.isArray(classesData) ? classesData : [];
-  const teachersList = Array.isArray(teachersData?.data) ? teachersData.data : Array.isArray(teachersData) ? teachersData : [];
+  const rows = Array.isArray(timetables?.data)
+    ? timetables.data
+    : Array.isArray(timetables)
+    ? timetables
+    : [];
+
+  const classesList = Array.isArray(classesData?.data)
+    ? classesData.data
+    : Array.isArray(classesData)
+    ? classesData
+    : [];
+
+  const teachersList = Array.isArray(teachersData?.data)
+    ? teachersData.data
+    : Array.isArray(teachersData)
+    ? teachersData
+    : [];
 
   const handleCreate = async () => {
     if (!classId || !teacherId || !subject.trim()) {
@@ -36,34 +50,43 @@ export function Timetable() {
       return;
     }
     setBusy(true);
-    const res = await timetableApi.createPeriod({
-      classId,
-      teacherId,
-      day,
-      timeSlot,
-      subject: subject.trim(),
-      room: room.trim(),
-    });
-    setBusy(false);
-    if (!res.success) {
-      toast.error(res.message || "Could not add timetable period");
-      return;
+    try {
+      const res = await timetableApi.createPeriod({
+        classId,
+        teacherId,
+        day,
+        timeSlot,
+        subject: subject.trim(),
+        room: room.trim(),
+      });
+      if (!res.success) {
+        toast.error(res.message || "Could not add timetable period");
+        return;
+      }
+      toast.success("Period added to timetable");
+      setSubject("");
+      setRoom("");
+      setModalOpen(false);
+      void refetch();
+    } catch (err) {
+      toast.error(err.message || "An unexpected error occurred while saving period");
+    } finally {
+      setBusy(false);
     }
-    toast.success("Period added to timetable");
-    setSubject("");
-    setRoom("");
-    setModalOpen(false);
-    void refetch();
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Are you sure?")) return;
-    const res = await timetableApi.deletePeriod(id);
-    if (res.success) {
-      toast.success("Period deleted");
-      void refetch();
-    } else {
-      toast.error(res.message || "Could not delete period");
+    if (!confirm("Are you sure you want to delete this period?")) return;
+    try {
+      const res = await timetableApi.deletePeriod(id);
+      if (res.success) {
+        toast.success("Period deleted");
+        void refetch();
+      } else {
+        toast.error(res.message || "Could not delete period");
+      }
+    } catch (err) {
+      toast.error(err.message || "Could not delete period");
     }
   };
 
@@ -78,7 +101,7 @@ export function Timetable() {
       key: "actions",
       header: "Actions",
       cell: (r) => (
-        <Button variant="ghost" size="icon" onClick={() => void handleDelete(r.id)}>
+        <Button variant="ghost" size="icon" onClick={() => void handleDelete(r._id || r.id)}>
           <Trash2 className="size-4 text-destructive" />
         </Button>
       ),
@@ -101,7 +124,7 @@ export function Timetable() {
         columns={columns}
         rows={rows}
         loading={loading}
-        rowKey={(r) => r.id}
+        rowKey={(r) => r._id || r.id}
         searchPlaceholder="Search timetable by subject or day..."
         emptyTitle="No timetable entries"
         emptyDescription="Add period allocations for your classes."
@@ -122,19 +145,23 @@ export function Timetable() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Class *</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={classId} onChange={(e) => setClassId(e.target.value)}>
+              <select className="field field-select h-10" value={classId} onChange={(e) => setClassId(e.target.value)}>
                 <option value="">Select Class</option>
                 {classesList.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
+                  <option key={c._id || c.id} value={c._id || c.id}>
+                    {c.name} {c.section ? `(${c.section})` : ""}
+                  </option>
                 ))}
               </select>
             </div>
             <div className="space-y-2">
               <Label>Teacher *</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
+              <select className="field field-select h-10" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
                 <option value="">Select Teacher</option>
                 {teachersList.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
+                  <option key={t._id || t.id} value={t._id || t.id}>
+                    {t.name}
+                  </option>
                 ))}
               </select>
             </div>
@@ -142,8 +169,8 @@ export function Timetable() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Day *</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={day} onChange={(e) => setDay(e.target.value)}>
-                {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d) => (
+              <select className="field field-select h-10" value={day} onChange={(e) => setDay(e.target.value)}>
+                {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}
               </select>

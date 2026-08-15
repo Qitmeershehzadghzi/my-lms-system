@@ -1,9 +1,8 @@
-/** AppSidebar — persistent collapsible navigation for the admin panel. */
+/** AppSidebar — persistent collapsible navigation for the Super Admin panel */
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
   Award,
-  ArrowLeft,
   Banknote,
   BookOpen,
   Building2,
@@ -23,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { INSTITUTE } from "@/utils/constants";
 import {
   Sidebar,
@@ -90,7 +90,7 @@ export function AppSidebar() {
   const navFiltered = NAV.filter((item) => {
     // If item is superadmin-only, non-superadmin cannot see it
     if (item.superOnly && !isSuper) return false;
-    
+
     // For superadmin: if NO active school selected, show ONLY Overview and Platform groups!
     if (isSuper && !activeSchool) {
       if (item.group !== "Overview" && item.group !== "Platform") {
@@ -107,21 +107,35 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-sidebar-border">
-      <SidebarHeader className="border-b border-sidebar-border/60 px-3 py-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <Logo className="size-9 shrink-0" />
+      {/* ── Header ─────────────────────────────────────────── */}
+      <SidebarHeader
+        className="px-3 py-4 space-y-3"
+        style={{
+          background:
+            "linear-gradient(180deg, color-mix(in oklab, var(--color-sidebar) 96%, var(--color-primary) 4%) 0%, var(--color-sidebar) 100%)",
+          borderBottom: "1px solid var(--color-sidebar-border)",
+        }}
+      >
+        <div className="flex items-center gap-2.5">
+          <Logo className="size-9 shrink-0" compact={collapsed} />
           {!collapsed && (
-            <div className="leading-tight">
-              <p className="font-display text-lg font-semibold text-sidebar-foreground">
-                {activeSchool?.name || admin?.school?.name || admin?.schoolName || "Super Admin Portal"}
+            <div className="min-w-0">
+              <p
+                className="font-display text-base font-bold truncate leading-tight"
+                style={{ color: "var(--color-sidebar-foreground)" }}
+              >
+                {activeSchool?.name || admin?.school?.name || "Super Admin"}
               </p>
-              <p className="text-[10px] uppercase tracking-widest text-sidebar-primary">
+              <p
+                className="text-[10px] uppercase tracking-[0.1em] font-semibold mt-0.5"
+                style={{ color: "var(--color-sidebar-primary)" }}
+              >
                 {isSuper
-                  ? activeSchool ? `Active School (${activeSchool.code || "Selected"})` : "Platform Super Admin"
+                  ? activeSchool
+                    ? `School: ${activeSchool.code || "Selected"}`
+                    : "Platform Control"
                   : admin?.campus?.name
-                  ? `${admin.campus.name} (Campus ${admin.campus.campusNo || 1})`
-                  : admin?.school?.code
-                  ? `Code: ${admin.school.code}`
+                  ? `${admin.campus.name} · Campus ${admin.campus.campusNo || 1}`
                   : INSTITUTE.tagline}
               </p>
             </div>
@@ -129,12 +143,33 @@ export function AppSidebar() {
         </div>
 
         {isSuper && activeSchool && !collapsed && (
-          <div className="flex items-center justify-between gap-2 p-2 bg-primary/10 rounded-md text-xs">
-            <span className="font-medium text-primary truncate">🏫 {activeSchool.name}</span>
+          <div
+            className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs"
+            style={{
+              background: "color-mix(in oklab, var(--color-primary) 12%, transparent)",
+              border: "1px solid color-mix(in oklab, var(--color-primary) 22%, transparent)",
+            }}
+          >
+            <span
+              className="flex min-w-0 items-center gap-2 font-semibold"
+              style={{ color: "var(--color-sidebar-primary)" }}
+            >
+              <span
+                className="flex size-5 shrink-0 items-center justify-center rounded-md"
+                style={{
+                  background:
+                    "linear-gradient(135deg, oklch(0.52 0.19 155), oklch(0.72 0.17 200))",
+                }}
+              >
+                <School className="size-3 text-white" />
+              </span>
+              <span className="truncate">{activeSchool.name}</span>
+            </span>
             <button
               onClick={() => clearActiveSchool()}
-              className="p-1 text-muted-foreground hover:text-foreground hover:bg-background/80 rounded transition-colors"
-              title="Exit School Scope / All Schools"
+              className="shrink-0 rounded-md p-1 transition-colors"
+              style={{ color: "color-mix(in oklab, var(--color-sidebar-primary) 70%, transparent)" }}
+              title="Exit School Scope"
             >
               <X className="size-3.5" />
             </button>
@@ -142,30 +177,78 @@ export function AppSidebar() {
         )}
       </SidebarHeader>
 
-      <SidebarContent>
+      {/* ── Nav ────────────────────────────────────────────── */}
+      <SidebarContent
+        style={{
+          background:
+            "linear-gradient(180deg, color-mix(in oklab, var(--color-sidebar) 97%, var(--color-primary-dark) 3%) 0%, var(--color-sidebar) 100%)",
+        }}
+      >
         {GROUPS.map((group) => {
-          const itemsInGroup = navFiltered.filter((n) => n.group === group);
-          if (!itemsInGroup.length) return null;
-
+          const items = navFiltered.filter((n) => n.group === group);
+          if (!items.length) return null;
           return (
             <SidebarGroup key={group}>
-              {!collapsed && <SidebarGroupLabel>{group}</SidebarGroupLabel>}
+              {!collapsed && (
+                <SidebarGroupLabel
+                  style={{
+                    fontSize: "0.65rem",
+                    fontWeight: 700,
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                    color: "color-mix(in oklab, var(--color-sidebar-foreground) 55%, transparent)",
+                    padding: "0.75rem 0.75rem 0.25rem",
+                  }}
+                >
+                  {group}
+                </SidebarGroupLabel>
+              )}
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {itemsInGroup.map((item) => (
-                    <SidebarMenuItem key={item.url}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={pathname.startsWith(item.url)}
-                        tooltip={item.title}
-                      >
-                        <Link to={item.url} className="flex items-center gap-2">
-                          <item.icon className="size-4" />
-                          {!collapsed && <span>{item.title}</span>}
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
+                  {items.map((item) => {
+                    const isActive = pathname.startsWith(item.url);
+                    return (
+                      <SidebarMenuItem key={item.url}>
+                        <SidebarMenuButton asChild isActive={isActive} tooltip={item.title}>
+                          <Link
+                            to={item.url}
+                            className="group relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200"
+                            style={
+                              isActive
+                                ? {
+                                    background:
+                                      "linear-gradient(135deg, color-mix(in oklab, var(--color-primary) 22%, transparent), color-mix(in oklab, var(--color-cyan) 14%, transparent))",
+                                    color: "var(--color-sidebar-primary)",
+                                    border: "1px solid color-mix(in oklab, var(--color-primary) 25%, transparent)",
+                                    boxShadow:
+                                      "0 2px 8px color-mix(in oklab, var(--color-primary) 20%, transparent), inset 0 1px 0 oklch(1 0 0 / 0.05)",
+                                  }
+                                : {
+                                    color: "color-mix(in oklab, var(--color-sidebar-foreground) 68%, transparent)",
+                                    border: "1px solid transparent",
+                                  }
+                            }
+                          >
+                            {isActive && (
+                              <span
+                                className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-r-full"
+                                style={{
+                                  background:
+                                    "linear-gradient(180deg, oklch(0.65 0.18 155), oklch(0.78 0.16 200))",
+                                  boxShadow: "0 0 8px oklch(0.65 0.18 155 / 0.7)",
+                                }}
+                              />
+                            )}
+                            <item.icon
+                              className="size-4 shrink-0 transition-transform duration-200 group-hover:scale-110"
+                              style={isActive ? { color: "var(--color-sidebar-primary)" } : {}}
+                            />
+                            {!collapsed && <span className="truncate">{item.title}</span>}
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
@@ -173,27 +256,43 @@ export function AppSidebar() {
         })}
       </SidebarContent>
 
+      {/* ── Footer ─────────────────────────────────────────── */}
       {!collapsed && (
-        <SidebarFooter className="border-t border-sidebar-border/60 p-3 text-[11px] text-sidebar-foreground/70 flex flex-col gap-1">
-          {isSuper ? (
-            activeSchool ? (
-              <div className="flex justify-between items-center w-full">
-                <span>Managing: <strong>{activeSchool.code || activeSchool.name}</strong></span>
-                <button
-                  onClick={() => clearActiveSchool()}
-                  className="text-primary text-[10px] font-semibold underline"
-                >
-                  Exit School
-                </button>
-              </div>
-            ) : (
-              <span>Super Admin · platform scope</span>
-            )
-          ) : isPrincipal ? (
-            `Principal · ${admin?.campus?.name || "Campus Head"}`
-          ) : (
-            "School Admin Panel · v1.0"
-          )}
+        <SidebarFooter
+          style={{
+            background: "color-mix(in oklab, var(--color-sidebar) 94%, var(--color-primary-dark) 6%)",
+            borderTop: "1px solid var(--color-sidebar-border)",
+            padding: "0.75rem",
+          }}
+        >
+          <div
+            className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-[11px]"
+            style={{
+              background: "color-mix(in oklab, var(--color-primary) 8%, transparent)",
+              border: "1px solid color-mix(in oklab, var(--color-primary) 15%, transparent)",
+              color: "color-mix(in oklab, var(--color-sidebar-foreground) 75%, transparent)",
+            }}
+          >
+            <span className="relative flex size-2 shrink-0">
+              <span
+                className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60"
+                style={{ backgroundColor: "oklch(0.72 0.17 155)" }}
+              />
+              <span
+                className="relative inline-flex size-2 rounded-full"
+                style={{ backgroundColor: "oklch(0.72 0.17 155)" }}
+              />
+            </span>
+            <span className="truncate">
+              {isSuper
+                ? activeSchool
+                  ? `Managing: ${activeSchool.code || activeSchool.name}`
+                  : "Super Admin · Platform Control"
+                : isPrincipal
+                ? `Principal · ${admin?.campus?.name || "Campus Head"}`
+                : "Digitalize · v2.0"}
+            </span>
+          </div>
         </SidebarFooter>
       )}
     </Sidebar>

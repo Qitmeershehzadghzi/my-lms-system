@@ -1,18 +1,9 @@
 const mongoose = require("mongoose");
 const idTransformPlugin = require("../utils/idTransformPlugin");
+const Exam = require("./Exam");
 
-// Matches examApi.js: { id, name, term, date }
-const examSchema = new mongoose.Schema(
-  {
-    schoolId: { type: mongoose.Schema.Types.ObjectId, ref: "School", required: true },
-    name: { type: String, required: true, trim: true },
-    term: { type: String, trim: true },
-    date: { type: String, required: true },
-    published: { type: Boolean, default: false }, // admin-panel setPublished()
-  },
-  { timestamps: true }
-);
-examSchema.plugin(idTransformPlugin);
+// `Result` is NOT registered anywhere else, so it may live here. `Exam` MUST
+// come from ./Exam — registering it twice crashes the process.
 
 // Matches examApi.js result rows: { id, examId, studentId, classId, subject, teacherId, marks, maxMarks }
 // examName/examTerm/percentage/grade are computed at response time (see result.service.js)
@@ -33,6 +24,6 @@ resultSchema.index({ examId: 1, studentId: 1, subject: 1 }, { unique: true });
 resultSchema.plugin(idTransformPlugin);
 
 module.exports = {
-  Exam: mongoose.model("Exam", examSchema),
+  Exam,
   Result: mongoose.model("Result", resultSchema),
 };

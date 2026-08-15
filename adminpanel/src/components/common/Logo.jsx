@@ -1,24 +1,40 @@
-/** Logo — generic school mark: open book + graduation cap in brand blue/teal. */
-export function Logo({ className = "size-10" }) {
+/**
+ * Logo — Digitalize School System
+ * Uses the actual logo image integrated from the branding assets.
+ * compact=true → icon only (square crop), compact=false → icon + wordmark
+ */
+export function Logo({ className = "size-10", compact = false }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} role="img" aria-label="School logo">
-      <circle cx="32" cy="32" r="30" fill="var(--primary)" />
-      <circle cx="32" cy="32" r="26" fill="none" stroke="var(--teal)" strokeWidth="1.5" />
-      {/* Open book */}
-      <path
-        d="M17 26c5-2.5 9.5-1.5 15 3 5.5-4.5 10-5.5 15-3v17c-5-2.5-9.5-1.5-15 3-5.5-4.5-10-5.5-15-3V26Z"
-        fill="var(--primary-foreground)"
+    <span className="inline-flex items-center gap-2.5 select-none">
+      {/* Logo image */}
+      <img
+        src="/logo.png"
+        alt="Digitalize School System"
+        className={`${className} shrink-0 rounded-xl object-contain`}
+        style={{
+          filter: "drop-shadow(0 2px 8px rgba(99,102,241,0.45))",
+        }}
       />
-      <path d="M32 29v17" stroke="var(--primary)" strokeWidth="1.6" />
-      {/* Graduation cap */}
-      <path d="M32 15l15 6-15 6-15-6 15-6Z" fill="var(--teal)" />
-      <path
-        d="M21 22.5V29c0 2 5 4 11 4s11-2 11-4v-6.5"
-        fill="none"
-        stroke="var(--teal)"
-        strokeWidth="1.8"
-      />
-      <circle cx="47" cy="22.5" r="1.6" fill="var(--teal)" />
-    </svg>
+
+      {/* Wordmark — hidden when compact */}
+      {!compact && (
+        <span className="leading-tight">
+          <span
+            className="block font-display text-sm font-bold tracking-tight"
+            style={{
+              background: "linear-gradient(120deg, #6366f1, #06b6d4)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}
+          >
+            Digitalize
+          </span>
+          <span className="block text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+            School System
+          </span>
+        </span>
+      )}
+    </span>
   );
 }

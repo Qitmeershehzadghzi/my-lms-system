@@ -280,8 +280,8 @@ function CampusDetail({ campus, onBack }) {
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-4">
         {[
-          { label: "Teachers", count: teacherRows.length, icon: Users, color: "bg-blue-500/10 text-blue-600" },
-          { label: "Students", count: studentRows.length, icon: GraduationCap, color: "bg-emerald-500/10 text-emerald-600" },
+          { label: "Teachers", count: teacherRows.length, icon: Users, color: "bg-blue-500/10 text-sky" },
+          { label: "Students", count: studentRows.length, icon: GraduationCap, color: "bg-success/10 text-success" },
           { label: "Parents",  count: parentRows.length,  icon: UserRound, color: "bg-violet-500/10 text-violet-600" },
         ].map(({ label, count, icon: Icon, color }) => (
           <div key={label} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">

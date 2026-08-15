@@ -93,7 +93,7 @@ export function StaffAttendance() {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Staff Member *</Label>
-            <select className="w-full h-10 px-3 border rounded-md" value={staffId} onChange={(e) => setStaffId(e.target.value)}>
+            <select className="field field-select h-10" value={staffId} onChange={(e) => setStaffId(e.target.value)}>
               <option value="">Select Teacher / Staff</option>
               {teachersList.map((t) => (
                 <option key={t.id} value={t.id}>{t.name} ({t.email})</option>
@@ -103,7 +103,7 @@ export function StaffAttendance() {
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>Status</Label>
-              <select className="w-full h-10 px-3 border rounded-md" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <select className="field field-select h-10" value={status} onChange={(e) => setStatus(e.target.value)}>
                 <option value="present">Present</option>
                 <option value="absent">Absent</option>
                 <option value="late">Late</option>
