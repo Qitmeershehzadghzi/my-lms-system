@@ -1,21 +1,9 @@
 {
   "version": 2,
-  "functions": {
-    "api/index.js": {
-      "maxDuration": 10
-    }
-  },
-  "routes": [
+  "rewrites": [
     {
-      "src": "/(.*)",
-      "methods": ["OPTIONS"],
-      "dest": "/api/index",
-      "headers": {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type,Authorization,X-Requested-With,X-Tenant-School-Id"
-      }
-    },
-    { "src": "/(.*)", "dest": "/api/index" }
+      "source": "/(.*)",
+      "destination": "/api/index.js"
+    }
   ]
 }

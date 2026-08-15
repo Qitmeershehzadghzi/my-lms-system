@@ -8,7 +8,7 @@ require("dotenv").config();
 const env = {
   nodeEnv: process.env.NODE_ENV || "development",
   port: process.env.PORT || 5000,
-  mongoUri: process.env.MONGO_URI || "mongodb://localhost:27017/school_management",
+  mongoUri: process.env.MONGO_URI || process.env.MONGODB_URI || "mongodb://localhost:27017/school_management",
 
   // JWT
   jwtSecret: process.env.JWT_SECRET || "dev_jwt_secret_change_me",
