@@ -1,6 +1,5 @@
 {
   "version": 2,
-  "builds": [{ "src": "api/index.js", "use": "@vercel/node" }],
   "functions": {
     "api/index.js": {
       "runtime": "nodejs22.x",
@@ -11,13 +10,13 @@
     {
       "src": "/(.*)",
       "methods": ["OPTIONS"],
-      "dest": "api/index.js",
+      "dest": "/api/index",
       "headers": {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type,Authorization,X-Requested-With,X-Tenant-School-Id"
       }
     },
-    { "src": "/(.*)", "dest": "api/index.js" }
+    { "src": "/(.*)", "dest": "/api/index" }
   ]
 }
