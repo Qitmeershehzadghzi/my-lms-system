@@ -1,7 +1,7 @@
 /** ApprovalPending — shown to a school admin whose registration is still
  *  pending. The backend allows the login but blocks every other API until the
  *  Super Admin approves. This screen polls /auth/me and auto-continues the
- *  moment the account is approved. */ 
+ *  moment the account is approved. */
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -88,7 +88,11 @@ export function ApprovalPending() {
 
           <div className="mt-6 flex flex-col gap-2">
             <Button onClick={() => void checkStatus()} disabled={checking}>
-              {checking ? <RefreshCw className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+              {checking ? (
+                <RefreshCw className="size-4 animate-spin" />
+              ) : (
+                <RefreshCw className="size-4" />
+              )}
               {checking ? "Checking..." : "Check approval status"}
             </Button>
             <Button variant="ghost" onClick={() => void signOut()}>

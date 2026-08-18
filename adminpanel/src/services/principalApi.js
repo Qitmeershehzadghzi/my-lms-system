@@ -14,7 +14,8 @@ import { apiFetch } from "./apiClient";
 export const principalApi = {
   async getPrincipals(filters) {
     const params = new URLSearchParams();
-    if (filters?.campusId && filters.campusId !== "all") params.append("campusId", filters.campusId);
+    if (filters?.campusId && filters.campusId !== "all")
+      params.append("campusId", filters.campusId);
     if (filters?.status && filters.status !== "all") params.append("status", filters.status);
     if (filters?.search) params.append("search", filters.search);
     const query = params.toString();

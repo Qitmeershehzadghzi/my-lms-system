@@ -5,6 +5,7 @@ const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
 const { resolveTenantTarget } = require("../services/tenant.service");
+const { log: audit } = require("../services/audit.service");
 
 const getFeeStructures = asyncHandler(async (req, res) => {
   const { campusId, classId, feeType } = req.query;
@@ -46,9 +47,18 @@ const updateFeeStructure = asyncHandler(async (req, res) => {
   const structure = await FeeStructure.findOne({ _id: req.params.id, ...req.tenantFilter });
   if (!structure) throw new ApiError(404, "Fee structure not found");
 
-  const fields = ["title", "classId", "feeType", "amount", "dueDate", "frequency", "isActive"];
+  const fields = ["title", "classId", "feeType", "amount", "dueDate", "frequency", "isActive", "discountRules"];
   fields.forEach((f) => {
     if (req.body[f] !== undefined) structure[f] = req.body[f];
+  });
+
+  await audit(req, {
+    module: "fees",
+    action: "fees.manage_concessions",
+    description: `Updated fee structure "${structure.title}"${req.body.discountRules ? " (discount rules updated)" : ""}`,
+    targetType: "FeeStructure",
+    targetId: structure._id,
+    after: { title: structure.title, amount: structure.amount, discountRules: structure.discountRules },
   });
 
   await structure.save();
@@ -189,6 +199,58 @@ const getChildFeeStatus = asyncHandler(async (req, res) => {
   return success(res, collections, "Child fee history fetched");
 });
 
+/**
+ * POST /api/fees/concessions/assign
+ * Assigns an individual scholarship / concession to a student (Module 3).
+ * The concession is stored on the User and applied by concession.service at
+ * challan generation time.
+ */
+const assignStudentConcession = asyncHandler(async (req, res) => {
+  const { studentId, ruleCode, label, discountType, value, startDate, endDate, isActive } = req.body;
+  const student = await User.findOne({ _id: studentId, role: "student", ...req.tenantFilter });
+  if (!student) throw new ApiError(404, "Student not found");
+
+  const concession = {
+    ruleCode: ruleCode || "CUSTOM",
+    label: label || "Concession",
+    discountType: discountType || "percentage",
+    value: Number(value),
+    startDate: startDate || null,
+    endDate: endDate || null,
+    isActive: isActive !== undefined ? isActive : true,
+    assignedBy: req.user.id,
+  };
+
+  student.concessions = student.concessions || [];
+  // Replace an existing rule with the same code (idempotent assignment).
+  const idx = student.concessions.findIndex((c) => c.ruleCode === concession.ruleCode);
+  if (idx >= 0) student.concessions[idx] = concession;
+  else student.concessions.push(concession);
+
+  await student.save();
+
+  await audit(req, {
+    module: "fees",
+    action: "fees.manage_concessions",
+    description: `${label || "Concession"} (${value}${discountType === "percentage" ? "%" : " PKR"}) assigned to ${student.name}`,
+    targetType: "User",
+    targetId: student._id,
+    after: { studentId, ruleCode: concession.ruleCode, discountType, value, isActive: concession.isActive },
+  });
+
+  return success(res, { studentId, concessions: student.concessions }, "Concession assigned");
+});
+
+/**
+ * GET /api/fees/concessions/student/:studentId
+ * Lists a student's assigned concessions (tenant-scoped).
+ */
+const getStudentConcessions = asyncHandler(async (req, res) => {
+  const student = await User.findOne({ _id: req.params.studentId, role: "student", ...req.tenantFilter });
+  if (!student) throw new ApiError(404, "Student not found");
+  return success(res, student.concessions || [], "Student concessions fetched");
+});
+
 module.exports = {
   getFeeStructures,
   createFeeStructure,
@@ -199,4 +261,6 @@ module.exports = {
   getDueReports,
   getMyFeeStatus,
   getChildFeeStatus,
+  assignStudentConcession,
+  getStudentConcessions,
 };

@@ -54,4 +54,3 @@ export const examApi = {
     return apiFetch(`/exams/merit-list${query ? `?${query}` : ""}`);
   },
 };
-

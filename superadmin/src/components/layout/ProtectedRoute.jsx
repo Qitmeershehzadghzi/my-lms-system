@@ -15,9 +15,7 @@ export function ProtectedRoute({ children }) {
 
   // Approved admin whose account is not linked to a school yet.
   const isSchoolLessAdmin =
-    !!admin &&
-    admin.role?.toLowerCase().replace(/\s+/g, "") === "admin" &&
-    !admin.schoolId;
+    !!admin && admin.role?.toLowerCase().replace(/\s+/g, "") === "admin" && !admin.schoolId;
 
   useEffect(() => {
     if (!ready) return;
@@ -28,7 +26,15 @@ export function ProtectedRoute({ children }) {
       navigate("/change-password", { replace: true });
     else if (isSchoolLessAdmin && location.pathname !== "/create-school")
       navigate("/create-school", { replace: true });
-  }, [ready, isAuthenticated, pending, mustChangePassword, isSchoolLessAdmin, navigate, location.pathname]);
+  }, [
+    ready,
+    isAuthenticated,
+    pending,
+    mustChangePassword,
+    isSchoolLessAdmin,
+    navigate,
+    location.pathname,
+  ]);
 
   if (
     !ready ||

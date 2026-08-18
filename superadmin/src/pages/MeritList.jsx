@@ -1,4 +1,4 @@
-import { Award, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +7,11 @@ import { examApi } from "@/services/examApi";
 
 export function MeritList() {
   const { data: meritData, loading } = useFetch(() => examApi.getMeritList(), []);
-  const rows = Array.isArray(meritData?.data) ? meritData.data : Array.isArray(meritData) ? meritData : [];
+  const rows = Array.isArray(meritData?.data)
+    ? meritData.data
+    : Array.isArray(meritData)
+      ? meritData
+      : [];
 
   const columns = [
     {
@@ -24,10 +28,18 @@ export function MeritList() {
         </div>
       ),
     },
-    { key: "student", header: "Student Name", cell: (r) => `${r.student?.name || "Student"} (${r.student?.grNumber || "N/A"})` },
+    {
+      key: "student",
+      header: "Student Name",
+      cell: (r) => `${r.student?.name || "Student"} (${r.student?.grNumber || "N/A"})`,
+    },
     { key: "class", header: "Class", cell: (r) => r.class?.name || "N/A" },
     { key: "total", header: "Total Score", cell: (r) => `${r.totalObtained} / ${r.totalMax}` },
-    { key: "percentage", header: "Percentage", cell: (r) => <span className="font-semibold text-primary">{r.percentage}%</span> },
+    {
+      key: "percentage",
+      header: "Percentage",
+      cell: (r) => <span className="font-semibold text-primary">{r.percentage}%</span>,
+    },
   ];
 
   return (

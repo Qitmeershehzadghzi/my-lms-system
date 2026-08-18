@@ -113,7 +113,7 @@ export function Login() {
         toast.error(res.message || "Invalid credentials");
         return;
       }
-      const { user, mustChangePassword, pending } = res.data || {};
+      const { mustChangePassword, pending } = res.data || {};
       if (pending) {
         toast.info("Account pending approval by the platform administrator");
         navigate("/approval-pending", { replace: true });
@@ -200,7 +200,9 @@ export function Login() {
               </span>
               <div>
                 <p className="text-xs font-semibold">Platform-wide visibility</p>
-                <p className="text-[11px] text-muted-foreground">Every tenant, every module, live</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Every tenant, every module, live
+                </p>
               </div>
             </div>
             <p className="hidden text-xs text-muted-foreground md:block">{INSTITUTE.address}</p>

@@ -1,6 +1,14 @@
 /** ManageStudents — searchable roster with CRUD and backend-generated QR ID cards. */
 import { useMemo, useState } from "react";
-import { Download, IdCard as IdCardIcon, KeyRound, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import {
+  Download,
+  IdCard as IdCardIcon,
+  KeyRound,
+  Pencil,
+  Plus,
+  Printer,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -73,9 +81,7 @@ export function ManageStudents() {
   /** Opens the ID-card dialog with BACKEND-generated card JSON. */
   const openCards = async (ids) => {
     const results = await Promise.all(ids.map((id) => idCardApi.getStudentCard(id)));
-    const views = results
-      .filter((r) => r.success && r.data)
-      .map((r) => toCardView(r.data));
+    const views = results.filter((r) => r.success && r.data).map((r) => toCardView(r.data));
     if (!views.length) {
       toast.error("Could not load ID cards from the backend");
       return;
@@ -309,9 +315,7 @@ export function ManageStudents() {
         onOpenChange={(open) => !open && setResetTarget(null)}
         title={`Reset password — ${resetTarget?.name ?? ""}`}
         description="The backend issues a new temporary password and forces a change on next login."
-        footer={
-          <Button onClick={() => void doResetPassword()}>Reset password</Button>
-        }
+        footer={<Button onClick={() => void doResetPassword()}>Reset password</Button>}
       >
         <p className="text-sm text-muted-foreground">Continue to reset this student's password?</p>
       </Modal>

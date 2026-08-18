@@ -10,9 +10,24 @@ import { attendanceApi } from "@/services/attendanceApi";
 import { cn } from "@/lib/utils";
 
 const STATUS_OPTIONS = [
-  { st: "present", label: "Present", active: "bg-success text-white border-success shadow-sm", dot: "bg-success" },
-  { st: "absent", label: "Absent", active: "bg-rose text-white border-rose shadow-sm", dot: "bg-rose" },
-  { st: "late", label: "Late", active: "bg-amber text-white border-amber shadow-sm", dot: "bg-amber" },
+  {
+    st: "present",
+    label: "Present",
+    active: "bg-success text-white border-success shadow-sm",
+    dot: "bg-success",
+  },
+  {
+    st: "absent",
+    label: "Absent",
+    active: "bg-rose text-white border-rose shadow-sm",
+    dot: "bg-rose",
+  },
+  {
+    st: "late",
+    label: "Late",
+    active: "bg-amber text-white border-amber shadow-sm",
+    dot: "bg-amber",
+  },
   { st: "leave", label: "Leave", active: "bg-sky text-white border-sky shadow-sm", dot: "bg-sky" },
 ];
 
@@ -25,7 +40,11 @@ export default function TeacherMarkAttendance() {
   const [loadingRoster, setLoadingRoster] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const classes = Array.isArray(classesData?.data) ? classesData.data : Array.isArray(classesData) ? classesData : [];
+  const classes = Array.isArray(classesData?.data)
+    ? classesData.data
+    : Array.isArray(classesData)
+      ? classesData
+      : [];
 
   const loadRosterAndAttendance = async (classId, date) => {
     if (!classId) {
@@ -75,7 +94,11 @@ export default function TeacherMarkAttendance() {
     if (!selectedClassId || students.length === 0) return;
     setSaving(true);
     const records = Object.entries(attendance).map(([userId, status]) => ({ userId, status }));
-    const res = await attendanceApi.markBatch({ classId: selectedClassId, date: selectedDate, records });
+    const res = await attendanceApi.markBatch({
+      classId: selectedClassId,
+      date: selectedDate,
+      records,
+    });
     setSaving(false);
     if (res.success) {
       alert("Class attendance saved successfully!");
@@ -86,9 +109,17 @@ export default function TeacherMarkAttendance() {
     }
   };
 
-  if (loadingClasses) return <div className="space-y-4"><Skeleton className="h-40 w-full rounded-2xl" /><Skeleton className="h-80 w-full rounded-2xl" /></div>;
+  if (loadingClasses)
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-40 w-full rounded-2xl" />
+        <Skeleton className="h-80 w-full rounded-2xl" />
+      </div>
+    );
 
-  const presentCount = Object.values(attendance).filter((s) => s === "present" || s === "late").length;
+  const presentCount = Object.values(attendance).filter(
+    (s) => s === "present" || s === "late",
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -143,7 +174,9 @@ export default function TeacherMarkAttendance() {
         <Card className="space-y-4 p-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div>
-              <h2 className="font-display text-lg font-semibold">Student roster ({students.length})</h2>
+              <h2 className="font-display text-lg font-semibold">
+                Student roster ({students.length})
+              </h2>
               <p className="text-xs text-muted-foreground">
                 {selectedDate} · {presentCount} marked present/late
               </p>

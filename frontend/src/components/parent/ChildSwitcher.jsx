@@ -56,10 +56,19 @@ export function ChildSwitcher({ children, childId, setChildId }) {
                 {k.name?.charAt(0) || "?"}
               </span>
               <span className="min-w-0">
-                <span className={cn("block truncate text-sm font-semibold", active ? "text-primary" : "text-foreground")}>
+                <span
+                  className={cn(
+                    "block truncate text-sm font-semibold",
+                    active ? "text-primary" : "text-foreground",
+                  )}
+                >
                   {k.name}
                 </span>
-                {k.rollNo && <span className="block truncate text-xs text-muted-foreground">Roll {k.rollNo}</span>}
+                {k.rollNo && (
+                  <span className="block truncate text-xs text-muted-foreground">
+                    Roll {k.rollNo}
+                  </span>
+                )}
               </span>
             </button>
           );

@@ -43,7 +43,6 @@ export function CreateSchool() {
       navigate("/dashboard", { replace: true });
     }
   }, [admin, navigate]);
-  if (admin && admin.role !== "admin") return <Navigate to="/dashboard" replace />;
 
   const loadRequest = async () => {
     const res = await schoolApi.getMySchoolRequest().catch(() => null);
@@ -61,6 +60,9 @@ export function CreateSchool() {
     const id = setInterval(() => void loadRequest(), 15000);
     return () => clearInterval(id);
   }, [request]);
+
+  // Non-admin users belong on the dashboard.
+  if (admin && admin.role !== "admin") return <Navigate to="/dashboard" replace />;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -202,9 +204,8 @@ function SchoolForm({ admin, busy, form, set, submit }) {
   return (
     <form onSubmit={submit} className="rounded-2xl border bg-card p-6 shadow-sm">
       <div className="mb-5 flex items-center gap-2 rounded-lg bg-primary-soft/50 p-3 text-xs text-primary">
-        <Sparkles className="size-4 shrink-0" />
-        A 2-letter school code (e.g. AK for “AK Academy”) is generated automatically when approved,
-        along with the first campus.
+        <Sparkles className="size-4 shrink-0" />A 2-letter school code (e.g. AK for “AK Academy”) is
+        generated automatically when approved, along with the first campus.
       </div>
 
       <div className="space-y-4">
@@ -226,7 +227,11 @@ function SchoolForm({ admin, busy, form, set, submit }) {
           </div>
           <div className="space-y-2">
             <Label>Contact phone</Label>
-            <Input value={form.contactPhone} onChange={set("contactPhone")} placeholder="+92 3xx xxxxxxx" />
+            <Input
+              value={form.contactPhone}
+              onChange={set("contactPhone")}
+              placeholder="+92 3xx xxxxxxx"
+            />
           </div>
         </div>
 

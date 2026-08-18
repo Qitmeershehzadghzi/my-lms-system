@@ -28,7 +28,9 @@ export function AuthProvider({ children }) {
           setUser(res.data);
           try {
             localStorage.setItem("lms.auth.user", JSON.stringify(res.data));
-          } catch {}
+          } catch {
+            // Storage may be unavailable (private mode) — non-fatal.
+          }
         }
       });
     }
@@ -59,16 +61,13 @@ export function AuthProvider({ children }) {
     return res;
   }, []);
 
-  const changePassword = useCallback(
-    async (currentPassword, newPassword) => {
-      const res = await apiChangePassword(currentPassword, newPassword);
-      if (res.success) {
-        setUser((prev) => (prev ? { ...prev, mustChangePassword: false } : prev));
-      }
-      return res;
-    },
-    [],
-  );
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
+    const res = await apiChangePassword(currentPassword, newPassword);
+    if (res.success) {
+      setUser((prev) => (prev ? { ...prev, mustChangePassword: false } : prev));
+    }
+    return res;
+  }, []);
 
   return (
     <AuthContext.Provider

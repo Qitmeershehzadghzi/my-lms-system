@@ -1,4 +1,4 @@
-import { Trophy, Award, MessageSquareQuote, Users } from "lucide-react";
+import { Trophy, Award, MessageSquareQuote, Users, FileDown } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
 import { EmptyState, Skeleton } from "@/components/common/Loader";
@@ -21,10 +21,17 @@ export default function ParentChildResults() {
 
   const { data, loading } = useFetch(
     () => (firstChildId ? examApi.getChildResults(firstChildId) : Promise.resolve({ data: [] })),
-    [firstChildId]
+    [firstChildId],
   );
 
-  if (loading) return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}</div>;
+  if (loading)
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
 
   const results = Array.isArray(data?.data) ? data.data : [];
 
@@ -43,9 +50,26 @@ export default function ParentChildResults() {
     );
   }
 
+  const reportPdfUrl = examApi.getReportCardPdfUrl(firstChildId);
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Child Results" subtitle="Your child's exam grades, subject by subject." />
+      <PageHeader
+        title="Child Results & Progress Report"
+        subtitle="Your child's exam grades and official Urdu-ready result card."
+        actions={
+          results.length > 0 && (
+            <a
+              href={reportPdfUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition shadow-sm"
+            >
+              <FileDown className="size-4" /> Download Official Report Card (PDF)
+            </a>
+          )
+        }
+      />
 
       {results.length === 0 ? (
         <Card className="p-0">
@@ -60,7 +84,10 @@ export default function ParentChildResults() {
           {results.map((res) => {
             const pct = pctOf(res);
             return (
-              <Card key={res.id || res._id} className="p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift">
+              <Card
+                key={res.id || res._id}
+                className="p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -75,18 +102,27 @@ export default function ParentChildResults() {
 
                 <div className="mt-4 flex items-center gap-3">
                   <span className="font-mono text-sm font-bold tabular-nums">
-                    {res.marksObtained} <span className="font-normal text-muted-foreground">/ {res.maxMarks}</span>
+                    {res.marksObtained}{" "}
+                    <span className="font-normal text-muted-foreground">/ {res.maxMarks}</span>
                   </span>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                     <div
                       className={cn(
                         "h-full rounded-full transition-all duration-700",
-                        pct >= 80 ? "bg-success" : pct >= 60 ? "bg-primary" : pct >= 40 ? "bg-amber" : "bg-rose",
+                        pct >= 80
+                          ? "bg-success"
+                          : pct >= 60
+                            ? "bg-primary"
+                            : pct >= 40
+                              ? "bg-amber"
+                              : "bg-rose",
                       )}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className="text-xs font-semibold tabular-nums text-muted-foreground">{pct}%</span>
+                  <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                    {pct}%
+                  </span>
                 </div>
 
                 {res.remarks && (

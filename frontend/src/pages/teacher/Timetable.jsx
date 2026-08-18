@@ -22,10 +22,7 @@ export default function TeacherTimetable() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="My Teaching Schedule"
-        subtitle="Your weekly classes, day by day."
-      />
+      <PageHeader title="My Teaching Schedule" subtitle="Your weekly classes, day by day." />
 
       {loading ? (
         <div className="space-y-6">

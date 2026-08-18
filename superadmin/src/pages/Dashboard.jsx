@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { Loader } from "@/components/common/Loader";
 import { Button } from "@/components/ui/button";
@@ -26,11 +25,44 @@ import { formatDate, initials } from "@/utils/formatters";
 function PlatformCards({ counts }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      <StatCard label="Total schools" value={counts.totalSchools ?? 0} icon={School} note="All tenants" delay={0} />
-      <StatCard label="Active schools" value={counts.activeSchools ?? 0} icon={Building2} tone="teal" note="Currently live" delay={60} />
-      <StatCard label="Suspended schools" value={counts.suspendedSchools ?? 0} icon={Building2} tone="amber" note="Paused" delay={120} />
-      <StatCard label="Pending admins" value={counts.pendingAdmins ?? 0} icon={ShieldCheck} tone="violet" note="Awaiting approval" delay={180} />
-      <StatCard label="Pending schools" value={counts.pendingSchoolRequests ?? 0} icon={Clock3} note="School requests" delay={240} />
+      <StatCard
+        label="Total schools"
+        value={counts.totalSchools ?? 0}
+        icon={School}
+        note="All tenants"
+        delay={0}
+      />
+      <StatCard
+        label="Active schools"
+        value={counts.activeSchools ?? 0}
+        icon={Building2}
+        tone="teal"
+        note="Currently live"
+        delay={60}
+      />
+      <StatCard
+        label="Suspended schools"
+        value={counts.suspendedSchools ?? 0}
+        icon={Building2}
+        tone="amber"
+        note="Paused"
+        delay={120}
+      />
+      <StatCard
+        label="Pending admins"
+        value={counts.pendingAdmins ?? 0}
+        icon={ShieldCheck}
+        tone="violet"
+        note="Awaiting approval"
+        delay={180}
+      />
+      <StatCard
+        label="Pending schools"
+        value={counts.pendingSchoolRequests ?? 0}
+        icon={Clock3}
+        note="School requests"
+        delay={240}
+      />
     </div>
   );
 }
@@ -42,11 +74,11 @@ export function Dashboard() {
   // Live platform feeds
   const { data: pendingAdmins, refetch: refetchAdmins } = useFetch(
     () => adminApi.getPendingApprovals(),
-    []
+    [],
   );
   const { data: pendingSchools, refetch: refetchSchools } = useFetch(
     () => schoolApi.getSchoolRequests("pending"),
-    []
+    [],
   );
 
   const [busyId, setBusyId] = useState(null);
@@ -88,10 +120,9 @@ export function Dashboard() {
       toast.error(res.message || `Could not ${decision} school request`);
       return;
     }
-    toast.success(
-      decision === "approve" ? "School request approved" : "School request rejected",
-      { description: request.schoolName }
-    );
+    toast.success(decision === "approve" ? "School request approved" : "School request rejected", {
+      description: request.schoolName,
+    });
     void refetchSchools();
     void refetch();
   };
@@ -152,7 +183,10 @@ export function Dashboard() {
                 New school admin signups awaiting platform approval.
               </p>
             </div>
-            <Link to="/approvals" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+            <Link
+              to="/approvals"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+            >
               View all ({adminList.length}) <ArrowRight className="size-3" />
             </Link>
           </div>
@@ -160,7 +194,10 @@ export function Dashboard() {
           {adminList.length ? (
             <ul className="divide-y divide-border rounded-xl border border-border">
               {adminList.map((u) => (
-                <li key={u.id} className="flex flex-col items-start justify-between gap-3 p-4 transition-colors hover:bg-primary-soft/20 sm:flex-row sm:items-center">
+                <li
+                  key={u.id}
+                  className="flex flex-col items-start justify-between gap-3 p-4 transition-colors hover:bg-primary-soft/20 sm:flex-row sm:items-center"
+                >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full gradient-brand text-xs font-bold text-white shadow-sm">
                       {initials(u.name)}
@@ -194,7 +231,9 @@ export function Dashboard() {
               ))}
             </ul>
           ) : (
-            <p className="py-2 text-sm text-muted-foreground">No pending admin approvals right now.</p>
+            <p className="py-2 text-sm text-muted-foreground">
+              No pending admin approvals right now.
+            </p>
           )}
         </section>
 
@@ -206,7 +245,10 @@ export function Dashboard() {
                 Requests submitted by approved admins to create their school workspace.
               </p>
             </div>
-            <Link to="/schools" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+            <Link
+              to="/schools"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+            >
               View all ({schoolList.length}) <ArrowRight className="size-3" />
             </Link>
           </div>
@@ -214,7 +256,10 @@ export function Dashboard() {
           {schoolList.length ? (
             <ul className="divide-y divide-border rounded-xl border border-border">
               {schoolList.map((s) => (
-                <li key={s.id} className="flex flex-col items-start justify-between gap-3 p-4 transition-colors hover:bg-primary-soft/20 sm:flex-row sm:items-center">
+                <li
+                  key={s.id}
+                  className="flex flex-col items-start justify-between gap-3 p-4 transition-colors hover:bg-primary-soft/20 sm:flex-row sm:items-center"
+                >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl gradient-brand text-white shadow-sm">
                       <School className="size-5" />
@@ -248,7 +293,9 @@ export function Dashboard() {
               ))}
             </ul>
           ) : (
-            <p className="py-2 text-sm text-muted-foreground">No pending school requests right now.</p>
+            <p className="py-2 text-sm text-muted-foreground">
+              No pending school requests right now.
+            </p>
           )}
         </section>
       </div>

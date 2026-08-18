@@ -9,6 +9,16 @@ router.use("/auth", require("./auth.routes"));
 // Public QR-gate lookup (attendance scanning) — no auth required.
 router.use("/public", require("./public.routes"));
 
+// Provider webhooks (1BILL/1LINK payment reconciliation) — authenticated by
+// HMAC signature, not JWT.
+router.use("/webhooks", require("./webhook.routes"));
+
+// Certificate QR verification — anyone with the hash can verify genuineness.
+router.use("/certificates", require("./certificatePublic.routes"));
+
+// Biometric device push listener — devices authenticate via per-device token.
+router.use("/biometric", require("./biometricPublic.routes"));
+
 // Everything below requires a valid JWT + active access + tenant scoping.
 const { protect } = require("../middlewares/auth.middleware");
 const forcePasswordChange = require("../middlewares/forcePasswordChange.middleware");
@@ -47,6 +57,14 @@ router.use("/settings", require("./settings.routes"));
 router.use("/messages", require("./message.routes"));
 router.use("/lesson-plans", require("./lessonplan.routes"));
 router.use("/books", require("./book.routes"));
+router.use("/expenses", require("./expense.routes"));
+router.use("/payroll", require("./payroll.routes"));
+router.use("/finance", require("./finance.routes"));
+
+// ── Commercial upgrade (2026) ────────────────────────────────────────────
+router.use("/certificates", require("./certificate.routes"));
+router.use("/academics", require("./academics.routes"));
+router.use("/biometric", require("./biometric.routes"));
 
 // File uploads (photos, logos → Cloudinary) — authenticated.
 router.use("/upload", require("./upload.routes"));

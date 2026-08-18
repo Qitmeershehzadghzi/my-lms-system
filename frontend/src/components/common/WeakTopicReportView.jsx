@@ -41,7 +41,10 @@ export function WeakTopicReportView({ report }) {
               strokeWidth="4"
               strokeLinecap="round"
               strokeDasharray={`${report.overall?.percentage ?? 0} 100`}
-              className={cn("transition-all duration-700", barColor(report.overall?.percentage ?? 0))}
+              className={cn(
+                "transition-all duration-700",
+                barColor(report.overall?.percentage ?? 0),
+              )}
             />
           </svg>
           <span className="absolute font-display text-lg font-bold tabular-nums">
@@ -54,8 +57,8 @@ export function WeakTopicReportView({ report }) {
             <Badge variant={overallMeta.badge}>{overallMeta.label}</Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Based on {subjects.length} subject{subjects.length === 1 ? "" : "s"} across the recorded exams,
-            compared against the class average.
+            Based on {subjects.length} subject{subjects.length === 1 ? "" : "s"} across the recorded
+            exams, compared against the class average.
           </p>
         </div>
       </Card>
@@ -88,7 +91,10 @@ export function WeakTopicReportView({ report }) {
                 </div>
                 <div className="relative h-2.5 overflow-hidden rounded-full bg-muted">
                   <div
-                    className={cn("h-full rounded-full transition-all duration-700", barColor(s.percentage))}
+                    className={cn(
+                      "h-full rounded-full transition-all duration-700",
+                      barColor(s.percentage),
+                    )}
                     style={{ width: `${Math.min(100, Math.max(0, s.percentage))}%` }}
                   />
                   {hasClassAvg && (
@@ -106,7 +112,11 @@ export function WeakTopicReportView({ report }) {
                       gap >= 0 ? "text-success" : "text-muted-foreground",
                     )}
                   >
-                    {gap >= 0 ? <TrendingUp className="size-3" /> : <TrendingDown className="size-3" />}
+                    {gap >= 0 ? (
+                      <TrendingUp className="size-3" />
+                    ) : (
+                      <TrendingDown className="size-3" />
+                    )}
                     {gap >= 0
                       ? `${gap}% above class average`
                       : `${Math.abs(gap)}% below class average`}

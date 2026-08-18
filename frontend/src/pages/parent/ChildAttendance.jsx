@@ -20,11 +20,19 @@ export default function ParentChildAttendance() {
   const firstChildId = user?.childrenIds?.[0] || user?.children?.[0]?.id;
 
   const { data, loading } = useFetch(
-    () => (firstChildId ? attendanceApi.getChildAttendance(firstChildId) : Promise.resolve({ data: [] })),
-    [firstChildId]
+    () =>
+      firstChildId ? attendanceApi.getChildAttendance(firstChildId) : Promise.resolve({ data: [] }),
+    [firstChildId],
   );
 
-  if (loading) return <div className="space-y-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}</div>;
+  if (loading)
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-16 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
 
   const records = Array.isArray(data?.data) ? data.data : [];
 
@@ -54,22 +62,42 @@ export default function ParentChildAttendance() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Child Attendance"
-        subtitle="Your child's daily attendance record."
-      />
+      <PageHeader title="Child Attendance" subtitle="Your child's daily attendance record." />
 
       {records.length > 0 && (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
-            { key: "present", label: "Present", value: summary.present, icon: CheckCircle2, cls: "text-success" },
+            {
+              key: "present",
+              label: "Present",
+              value: summary.present,
+              icon: CheckCircle2,
+              cls: "text-success",
+            },
             { key: "late", label: "Late", value: summary.late, icon: Clock3, cls: "text-amber" },
-            { key: "absent", label: "Absent", value: summary.absent, icon: XCircle, cls: "text-rose" },
-            { key: "leave", label: "On leave", value: summary.leave, icon: UserX, cls: "text-muted-foreground" },
+            {
+              key: "absent",
+              label: "Absent",
+              value: summary.absent,
+              icon: XCircle,
+              cls: "text-rose",
+            },
+            {
+              key: "leave",
+              label: "On leave",
+              value: summary.leave,
+              icon: UserX,
+              cls: "text-muted-foreground",
+            },
           ].map((s) => (
             <Card key={s.key} className="p-4">
               <div className="flex items-center gap-3">
-                <span className={cn("flex size-10 items-center justify-center rounded-xl bg-muted/60", s.cls)}>
+                <span
+                  className={cn(
+                    "flex size-10 items-center justify-center rounded-xl bg-muted/60",
+                    s.cls,
+                  )}
+                >
                   <s.icon className="size-5" />
                 </span>
                 <div>
@@ -93,18 +121,32 @@ export default function ParentChildAttendance() {
       ) : (
         <div className="space-y-3">
           {records.map((r) => {
-            const meta = STATUS_META[String(r.status || "").toLowerCase()] ?? { label: r.status, icon: CalendarCheck, variant: "muted" };
+            const meta = STATUS_META[String(r.status || "").toLowerCase()] ?? {
+              label: r.status,
+              icon: CalendarCheck,
+              variant: "muted",
+            };
             return (
-              <Card key={r.id || r._id} className="flex items-center justify-between gap-3 p-4 transition-colors hover:border-primary/20">
+              <Card
+                key={r.id || r._id}
+                className="flex items-center justify-between gap-3 p-4 transition-colors hover:border-primary/20"
+              >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground">
                     <meta.icon className="size-5" />
                   </span>
                   <div className="min-w-0">
                     <p className="font-semibold text-sm">
-                      {new Date(r.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+                      {new Date(r.date).toLocaleDateString("en-GB", {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
                     </p>
-                    <p className="text-xs text-muted-foreground">Check-in: {r.checkInTime || "N/A"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Check-in: {r.checkInTime || "N/A"}
+                    </p>
                   </div>
                 </div>
                 <Badge variant={meta.variant} dot className="shrink-0">

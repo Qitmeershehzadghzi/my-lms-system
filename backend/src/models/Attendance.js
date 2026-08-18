@@ -13,6 +13,15 @@ const attendanceSchema = createSchema({
   qrCode: { type: String, trim: true, default: "" },
   checkInTime: { type: String, trim: true, default: "" },
   remarks: { type: String, trim: true, default: "" },
+  // Biometric / device source tracking (additive — manual & QR flows unaffected)
+  source: {
+    type: String,
+    enum: ["manual", "qr", "biometric", "import"],
+    default: "manual",
+    index: true,
+  },
+  deviceId: { type: String, trim: true, default: "", index: true },
+  biometricId: { type: String, trim: true, default: "" },
 });
 
 attendanceSchema.index({ schoolId: 1, campusId: 1, userId: 1, date: 1 }, { unique: true });

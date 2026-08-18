@@ -72,11 +72,7 @@ export function AdminApprovals() {
       className: "w-44 text-right",
       cell: (row) => (
         <div className="flex justify-end gap-2">
-          <Button
-            size="sm"
-            disabled={busyId === row.id}
-            onClick={() => void approve(row)}
-          >
+          <Button size="sm" disabled={busyId === row.id} onClick={() => void approve(row)}>
             <Check className="size-4" /> Approve
           </Button>
           <Button

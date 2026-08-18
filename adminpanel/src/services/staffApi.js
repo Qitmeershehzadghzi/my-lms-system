@@ -27,7 +27,7 @@ export const staffApi = {
     return apiFetch("/staff/leave");
   },
   async setLeaveStatus(id, status) {
-    return apiFetch(`/staff/leave/${id}`, {
+    return apiFetch(`/staff/leave/${id}/status`, {
       method: "PUT",
       body: JSON.stringify({ status }),
     });
@@ -46,9 +46,16 @@ export const staffApi = {
   },
   async getLeaveCandidates() {
     const [tRes, sRes] = await Promise.all([apiFetch("/teachers"), apiFetch("/staff")]);
-    const teachersList = (tRes.data || []).map((t) => ({ id: t.id || t._id, name: t.name, type: "teacher" }));
-    const staffList = (sRes.data || []).map((s) => ({ id: s.id || s._id, name: s.name, type: "staff" }));
+    const teachersList = (tRes.data || []).map((t) => ({
+      id: t.id || t._id,
+      name: t.name,
+      type: "teacher",
+    }));
+    const staffList = (sRes.data || []).map((s) => ({
+      id: s.id || s._id,
+      name: s.name,
+      type: "staff",
+    }));
     return { success: true, data: [...teachersList, ...staffList] };
   },
 };
-

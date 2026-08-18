@@ -35,7 +35,10 @@ export function ChangePassword() {
       return;
     }
     toast.success("Password changed");
-    const isSuper = String(admin?.role ?? "").toLowerCase().replace(/\s+/g, "") === "superadmin";
+    const isSuper =
+      String(admin?.role ?? "")
+        .toLowerCase()
+        .replace(/\s+/g, "") === "superadmin";
     navigate(isSuper ? "/register-school" : "/", { replace: true });
   };
 

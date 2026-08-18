@@ -72,8 +72,7 @@ export const authApi = {
 
   /** POST /auth/refresh — rotate the refresh token into a fresh pair. */
   async refresh() {
-    const refreshToken =
-      typeof window !== "undefined" ? localStorage.getItem(REFRESH_KEY) : null;
+    const refreshToken = typeof window !== "undefined" ? localStorage.getItem(REFRESH_KEY) : null;
     if (!refreshToken) return { success: false, message: "No refresh token", data: null };
     const res = await apiFetch(`${AUTH_BASE}/refresh`, {
       method: "POST",

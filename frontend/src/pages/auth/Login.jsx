@@ -172,8 +172,8 @@ export default function Login() {
                 </span>
               </h2>
               <p className="mt-4 text-sm text-muted-foreground">
-                {INSTITUTE.name} — attendance, timetables, homework, exam results, fees and
-                notices for students, teachers and parents.
+                {INSTITUTE.name} — attendance, timetables, homework, exam results, fees and notices
+                for students, teachers and parents.
               </p>
 
               <ul className="mt-8 space-y-3">
@@ -247,7 +247,9 @@ export default function Login() {
                     autoComplete="username"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder={role === "parent" ? "parent@email.com" : "you@school.edu or GR-01-0001"}
+                    placeholder={
+                      role === "parent" ? "parent@email.com" : "you@school.edu or GR-01-0001"
+                    }
                     className="h-9 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm transition-all duration-200 hover:border-primary/30 focus:border-ring/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
                   />
                 </label>

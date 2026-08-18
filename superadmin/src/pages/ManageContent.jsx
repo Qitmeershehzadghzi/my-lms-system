@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Plus, Trash2, FileText } from "lucide-react";
+import { Plus, Trash2, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
@@ -21,7 +21,11 @@ export function ManageContent() {
   const [subject, setSubject] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const rows = Array.isArray(contentData?.data) ? contentData.data : Array.isArray(contentData) ? contentData : [];
+  const rows = Array.isArray(contentData?.data)
+    ? contentData.data
+    : Array.isArray(contentData)
+      ? contentData
+      : [];
 
   const handleCreate = async () => {
     if (!title.trim() || !fileUrl.trim()) {
@@ -77,12 +81,21 @@ export function ManageContent() {
       ),
     },
     { key: "subject", header: "Subject", cell: (r) => r.subject || "General" },
-    { key: "targetRole", header: "Audience", cell: (r) => <Badge variant="outline">{r.targetRole}</Badge> },
+    {
+      key: "targetRole",
+      header: "Audience",
+      cell: (r) => <Badge variant="outline">{r.targetRole}</Badge>,
+    },
     {
       key: "link",
       header: "File Link",
       cell: (r) => (
-        <a href={r.fileUrl} target="_blank" rel="noreferrer" className="text-xs text-primary underline">
+        <a
+          href={r.fileUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="text-xs text-primary underline"
+        >
           Open File
         </a>
       ),
@@ -126,7 +139,10 @@ export function ManageContent() {
         title="Upload Content Material"
         description="Share files and learning resources."
         footer={
-          <Button disabled={!title.trim() || !fileUrl.trim() || busy} onClick={() => void handleCreate()}>
+          <Button
+            disabled={!title.trim() || !fileUrl.trim() || busy}
+            onClick={() => void handleCreate()}
+          >
             {busy ? "Uploading..." : "Upload Material"}
           </Button>
         }
@@ -134,16 +150,28 @@ export function ManageContent() {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Title *</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Physics Chapter 1 Notes" />
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Physics Chapter 1 Notes"
+            />
           </div>
           <div className="space-y-2">
             <Label>File URL (Cloudinary / PDF / Docs) *</Label>
-            <Input value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} placeholder="https://res.cloudinary.com/..." />
+            <Input
+              value={fileUrl}
+              onChange={(e) => setFileUrl(e.target.value)}
+              placeholder="https://res.cloudinary.com/..."
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Target Audience</Label>
-              <select className="field field-select h-10" value={targetRole} onChange={(e) => setTargetRole(e.target.value)}>
+              <select
+                className="field field-select h-10"
+                value={targetRole}
+                onChange={(e) => setTargetRole(e.target.value)}
+              >
                 <option value="all">All Users</option>
                 <option value="students">Students Only</option>
                 <option value="teachers">Teachers Only</option>
@@ -151,12 +179,20 @@ export function ManageContent() {
             </div>
             <div className="space-y-2">
               <Label>Subject</Label>
-              <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Physics" />
+              <Input
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="e.g. Physics"
+              />
             </div>
           </div>
           <div className="space-y-2">
             <Label>Description</Label>
-            <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief summary..." />
+            <Input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Brief summary..."
+            />
           </div>
         </div>
       </Modal>

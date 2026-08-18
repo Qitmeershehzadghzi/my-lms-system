@@ -48,6 +48,24 @@ const env = {
   // principal/admin. Configurable so production can tighten it.
   defaultUserPassword: process.env.DEFAULT_USER_PASSWORD || "123",
   forcePasswordChangeOnCreate: process.env.FORCE_PASSWORD_CHANGE_ON_CREATE === "true",
+
+  // ── Commercial upgrade (2026) ────────────────────────────────────────────
+  // Public app URL used in certificate QR verification links.
+  publicAppUrl: (process.env.PUBLIC_APP_URL || "http://localhost:5173").replace(/\/+$/, ""),
+  // Secret mixed into certificate verification hashes.
+  certificateHashSecret: process.env.CERTIFICATE_HASH_SECRET || "dev_certificate_secret_change_me",
+
+  // 1BILL / 1LINK automated fee payments (Module 4).
+  onebillEnabled: process.env.ONEBILL_ENABLED === "true",
+  onebillMerchantId: process.env.ONEBILL_MERCHANT_ID || "",
+  onebillSecretKey: process.env.ONEBILL_SECRET_KEY || "",
+  onebillBillerCode: process.env.ONEBILL_BILLER_CODE || "0001",
+  onebillDevMode: process.env.ONEBILL_DEV_MODE === "true",
+
+  // Biometric attendance (Module 5). BIOMETRIC_DEV_MODE accepts device pushes
+  // without registering a device or token — development fallback only.
+  biometricDevMode: process.env.BIOMETRIC_DEV_MODE === "true",
+  biometricSchoolStartTime: process.env.BIOMETRIC_SCHOOL_START_TIME || "08:00",
 };
 
 module.exports = env;

@@ -24,8 +24,10 @@ export const attendanceApi = {
     const params = new URLSearchParams();
     if (filters?.classId && filters.classId !== "all") params.append("classId", filters.classId);
     if (filters?.status && filters.status !== "all") params.append("status", filters.status);
-    if (filters?.personType && filters.personType !== "all") params.append("personType", filters.personType);
-    if (filters?.personId && filters.personId !== "all") params.append("personId", filters.personId);
+    if (filters?.personType && filters.personType !== "all")
+      params.append("personType", filters.personType);
+    if (filters?.personId && filters.personId !== "all")
+      params.append("personId", filters.personId);
     if (filters?.from) params.append("from", filters.from);
     if (filters?.to) params.append("to", filters.to);
     const query = params.toString();

@@ -2,14 +2,7 @@
  *  /principals routes: list, create, edit, delete, status, reset-password,
  *  id-card. */
 import { useEffect, useMemo, useState } from "react";
-import {
-  IdCard as IdCardIcon,
-  KeyRound,
-  Pencil,
-  Plus,
-  ShieldCheck,
-  Trash2,
-} from "lucide-react";
+import { IdCard as IdCardIcon, KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -33,7 +26,14 @@ import { idCardApi } from "@/services/idCardApi";
 import { schoolApi } from "@/services/schoolApi";
 import { useAuth } from "@/hooks/useAuth";
 
-const EMPTY = { name: "", email: "", phone: "", campusId: "", department: "", designation: "Principal" };
+const EMPTY = {
+  name: "",
+  email: "",
+  phone: "",
+  campusId: "",
+  department: "",
+  designation: "Principal",
+};
 
 function toRow(p) {
   return {
@@ -216,9 +216,7 @@ export function ManagePrincipals() {
 
   const openCards = async (ids) => {
     const results = await Promise.all(ids.map((id) => idCardApi.getPrincipalCard(id)));
-    const views = results
-      .filter((r) => r.success && r.data)
-      .map((r) => toCardView(r.data));
+    const views = results.filter((r) => r.success && r.data).map((r) => toCardView(r.data));
     if (!views.length) {
       toast.error("Could not load ID cards from the backend");
       return;
@@ -264,16 +262,36 @@ export function ManagePrincipals() {
         className: "w-56 text-right",
         cell: (row) => (
           <div className="flex justify-end gap-1">
-            <Button variant="ghost" size="icon" aria-label="ID card" onClick={() => void openCards([row.id])}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="ID card"
+              onClick={() => void openCards([row.id])}
+            >
               <IdCardIcon className="size-4" />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Reset password" onClick={() => setResetTarget(row)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Reset password"
+              onClick={() => setResetTarget(row)}
+            >
               <KeyRound className="size-4" />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Toggle status" onClick={() => void toggleStatus(row)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Toggle status"
+              onClick={() => void toggleStatus(row)}
+            >
               <ShieldCheck className="size-4" />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Edit principal" onClick={() => openForm(row)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Edit principal"
+              onClick={() => openForm(row)}
+            >
               <Pencil className="size-4" />
             </Button>
             <Button
@@ -329,7 +347,10 @@ export function ManagePrincipals() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Full name</Label>
-              <Input value={values.name} onChange={(e) => setValues((v) => ({ ...v, name: e.target.value }))} />
+              <Input
+                value={values.name}
+                onChange={(e) => setValues((v) => ({ ...v, name: e.target.value }))}
+              />
             </div>
             <div className="space-y-2">
               <Label>Email</Label>
@@ -341,12 +362,18 @@ export function ManagePrincipals() {
             </div>
             <div className="space-y-2">
               <Label>Phone</Label>
-              <Input value={values.phone} onChange={(e) => setValues((v) => ({ ...v, phone: e.target.value }))} />
+              <Input
+                value={values.phone}
+                onChange={(e) => setValues((v) => ({ ...v, phone: e.target.value }))}
+              />
             </div>
             <div className="space-y-2">
               <Label>Campus</Label>
               {(campuses ?? []).length > 0 ? (
-                <Select value={values.campusId} onValueChange={(v) => setValues((s) => ({ ...s, campusId: v }))}>
+                <Select
+                  value={values.campusId}
+                  onValueChange={(v) => setValues((s) => ({ ...s, campusId: v }))}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Select campus" />
                   </SelectTrigger>
@@ -360,7 +387,9 @@ export function ManagePrincipals() {
                 </Select>
               ) : (
                 <div className="rounded-lg border border-dashed border-primary/40 bg-primary-soft/30 p-3 text-xs">
-                  <p className="mb-2 font-medium text-foreground">No campus found for your school yet.</p>
+                  <p className="mb-2 font-medium text-foreground">
+                    No campus found for your school yet.
+                  </p>
                   <Button
                     type="button"
                     size="sm"
@@ -396,13 +425,11 @@ export function ManagePrincipals() {
         onOpenChange={(open) => !open && setResetTarget(null)}
         title={`Reset password — ${resetTarget?.name ?? ""}`}
         description="The backend will issue a new temporary password and force a change on next login."
-        footer={
-          <Button onClick={() => void doResetPassword()}>
-            Reset password
-          </Button>
-        }
+        footer={<Button onClick={() => void doResetPassword()}>Reset password</Button>}
       >
-        <p className="text-sm text-muted-foreground">Continue to reset this principal's password?</p>
+        <p className="text-sm text-muted-foreground">
+          Continue to reset this principal's password?
+        </p>
       </Modal>
 
       <Modal

@@ -1,9 +1,25 @@
 import { Link, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, CalendarCheck, BookOpen, QrCode,
-  User as UserIcon, Users, Upload, ClipboardList, GraduationCap,
-  ClipboardEdit, BookMarked, Megaphone, FileText, ListChecks,
-  Wallet, MessageSquare, Sparkles, LogOut, Menu, X,
+  LayoutDashboard,
+  CalendarCheck,
+  BookOpen,
+  QrCode,
+  User as UserIcon,
+  Users,
+  Upload,
+  ClipboardList,
+  GraduationCap,
+  ClipboardEdit,
+  BookMarked,
+  Megaphone,
+  FileText,
+  ListChecks,
+  Wallet,
+  MessageSquare,
+  Sparkles,
+  LogOut,
+  Menu,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "@/components/common/Logo";
@@ -20,7 +36,8 @@ const STUDENT_NAV = [
   { to: "/student/content", label: "Class Content", icon: FileText },
   { to: "/student/homework", label: "Homework", icon: ClipboardList },
   { to: "/student/exam-results", label: "Exam Results", icon: GraduationCap },
-  { to: "/student/weak-topics", label: "Weak-Topic Report", icon: Sparkles },
+  { to: "/student/weak-topics", label: "Weak-Topic Report", icon: Sparkles, tag: "AI Soon" },
+  { to: "/student/library", label: "Library", icon: BookMarked, tag: "v2 Soon" },
   { to: "/student/qr", label: "My QR Card", icon: QrCode },
   { to: "/student/notices", label: "Notices", icon: Megaphone },
   { to: "/student/profile", label: "Profile", icon: UserIcon },
@@ -35,9 +52,10 @@ const TEACHER_NAV = [
   { to: "/teacher/grade-homework", label: "Grade Homework", icon: ListChecks },
   { to: "/teacher/mark", label: "Mark Attendance", icon: ClipboardEdit },
   { to: "/teacher/marks", label: "Enter Marks", icon: GraduationCap },
-  { to: "/teacher/weak-topics", label: "Weak-Topic Reports", icon: Sparkles },
+  { to: "/teacher/weak-topics", label: "Weak-Topic Reports", icon: Sparkles, tag: "AI Soon" },
   { to: "/teacher/attendance", label: "My Attendance", icon: CalendarCheck },
-  { to: "/teacher/lesson-plans", label: "Lesson Plans", icon: BookMarked },
+  { to: "/teacher/salary-slips", label: "Salary Slips", icon: Wallet, tag: "v2 Soon" },
+  { to: "/teacher/lesson-plans", label: "Lesson Plans", icon: BookMarked, tag: "v2 Soon" },
   { to: "/teacher/notices", label: "Notices", icon: Megaphone },
   { to: "/teacher/messages", label: "Messages", icon: MessageSquare },
   { to: "/teacher/profile", label: "Profile", icon: UserIcon },
@@ -47,7 +65,7 @@ const PARENT_NAV = [
   { to: "/parent/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/parent/child-attendance", label: "Child Attendance", icon: CalendarCheck },
   { to: "/parent/child-results", label: "Child Results", icon: GraduationCap },
-  { to: "/parent/child-weak-topics", label: "Weak-Topic Report", icon: Sparkles },
+  { to: "/parent/child-weak-topics", label: "Weak-Topic Report", icon: Sparkles, tag: "AI Soon" },
   { to: "/parent/fee-status", label: "Fee Status", icon: Wallet },
   { to: "/parent/notices", label: "Notices", icon: Megaphone },
   { to: "/parent/messages", label: "Messages", icon: MessageSquare },
@@ -103,15 +121,20 @@ export function DashboardLayout({ children, role }) {
               className={cn(
                 "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
               )}
-              style={active ? {
-                background: `linear-gradient(135deg, ${accent.from}28, ${accent.to}1a)`,
-                color: "var(--color-sidebar-primary)",
-                border: `1px solid ${accent.from}30`,
-                boxShadow: `0 2px 8px ${accent.from}25`,
-              } : {
-                color: "color-mix(in oklab, var(--color-sidebar-foreground) 72%, transparent)",
-                border: "1px solid transparent",
-              }}
+              style={
+                active
+                  ? {
+                      background: `linear-gradient(135deg, ${accent.from}28, ${accent.to}1a)`,
+                      color: "var(--color-sidebar-primary)",
+                      border: `1px solid ${accent.from}30`,
+                      boxShadow: `0 2px 8px ${accent.from}25`,
+                    }
+                  : {
+                      color:
+                        "color-mix(in oklab, var(--color-sidebar-foreground) 72%, transparent)",
+                      border: "1px solid transparent",
+                    }
+              }
             >
               {/* Active left pill */}
               {active && (
@@ -124,10 +147,18 @@ export function DashboardLayout({ children, role }) {
                 />
               )}
               <item.icon
-                className={cn("size-4 transition-all duration-200", active ? "scale-110" : "group-hover:scale-105")}
+                className={cn(
+                  "size-4 transition-all duration-200",
+                  active ? "scale-110" : "group-hover:scale-105",
+                )}
                 style={active ? { color: "var(--color-sidebar-primary)" } : {}}
               />
               <span className="flex-1 truncate">{item.label}</span>
+              {item.tag && (
+                <span className="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wide uppercase bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">
+                  {item.tag}
+                </span>
+              )}
               {isMessages && unread > 0 && (
                 <span
                   className="flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold text-white shadow-sm"
@@ -160,7 +191,10 @@ export function DashboardLayout({ children, role }) {
             {user ? initials(user.name) : "?"}
           </div>
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold" style={{ color: "var(--color-sidebar-foreground)" }}>
+            <div
+              className="truncate text-sm font-semibold"
+              style={{ color: "var(--color-sidebar-foreground)" }}
+            >
               {user?.name}
             </div>
             <div
@@ -180,10 +214,12 @@ export function DashboardLayout({ children, role }) {
             color: "var(--color-destructive)",
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.background = "color-mix(in oklab, var(--color-destructive) 14%, transparent)";
+            e.currentTarget.style.background =
+              "color-mix(in oklab, var(--color-destructive) 14%, transparent)";
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.background = "color-mix(in oklab, var(--color-destructive) 7%, transparent)";
+            e.currentTarget.style.background =
+              "color-mix(in oklab, var(--color-destructive) 7%, transparent)";
           }}
         >
           <LogOut className="h-4 w-4" /> Sign out
@@ -225,7 +261,8 @@ export function DashboardLayout({ children, role }) {
             background: "color-mix(in oklab, var(--color-background) 88%, transparent)",
             backdropFilter: "blur(20px) saturate(1.8)",
             borderBottom: "1px solid var(--color-border)",
-            boxShadow: "0 4px 24px -8px color-mix(in oklab, var(--color-foreground) 12%, transparent)",
+            boxShadow:
+              "0 4px 24px -8px color-mix(in oklab, var(--color-foreground) 12%, transparent)",
           }}
         >
           <Logo className="size-8" compact />
@@ -280,15 +317,22 @@ export function DashboardLayout({ children, role }) {
                 style={
                   active
                     ? { color: "var(--color-primary)" }
-                    : { color: "color-mix(in oklab, var(--color-muted-foreground) 78%, transparent)" }
+                    : {
+                        color:
+                          "color-mix(in oklab, var(--color-muted-foreground) 78%, transparent)",
+                      }
                 }
               >
                 <span
                   className="flex h-7 w-12 items-center justify-center rounded-full transition-all"
-                  style={active ? {
-                    background: `linear-gradient(135deg, ${accent.from}22, ${accent.to}18)`,
-                    border: `1px solid ${accent.from}28`,
-                  } : {}}
+                  style={
+                    active
+                      ? {
+                          background: `linear-gradient(135deg, ${accent.from}22, ${accent.to}18)`,
+                          border: `1px solid ${accent.from}28`,
+                        }
+                      : {}
+                  }
                 >
                   <item.icon className="h-5 w-5" />
                 </span>

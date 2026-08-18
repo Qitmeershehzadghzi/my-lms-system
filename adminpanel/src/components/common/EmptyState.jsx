@@ -9,7 +9,9 @@ export function EmptyState({ icon: Icon, title, description, action }) {
       </span>
       <div>
         <p className="font-display text-xl font-semibold">{title}</p>
-        {description ? <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{description}</p> : null}
+        {description ? (
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+        ) : null}
       </div>
       {action}
     </div>

@@ -10,10 +10,6 @@ import {
   ChevronLeft,
   Search,
   Download,
-  IdCard as IdCardIcon,
-  KeyRound,
-  Pencil,
-  Trash2,
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -36,7 +32,7 @@ import { downloadCsv } from "@/utils/formatters";
 const TABS = [
   { key: "teachers", label: "Teachers", icon: Users },
   { key: "students", label: "Students", icon: GraduationCap },
-  { key: "parents",  label: "Parents",  icon: UserRound },
+  { key: "parents", label: "Parents", icon: UserRound },
 ];
 
 function toTeacherRow(t) {
@@ -56,9 +52,10 @@ function toParentRow(p) {
 function CampusList({ campuses, loading, onSelect }) {
   const [search, setSearch] = useState("");
 
-  const filtered = (campuses ?? []).filter((c) =>
-    c.name.toLowerCase().includes(search.toLowerCase()) ||
-    (c.location || "").toLowerCase().includes(search.toLowerCase()),
+  const filtered = (campuses ?? []).filter(
+    (c) =>
+      c.name.toLowerCase().includes(search.toLowerCase()) ||
+      (c.location || "").toLowerCase().includes(search.toLowerCase()),
   );
 
   if (loading) {
@@ -146,14 +143,11 @@ function CampusDetail({ campus, onBack }) {
     () => studentApi.getStudents({ campusId: campus.id }),
     [campus.id],
   );
-  const { data: parents, loading: pLoading } = useFetch(
-    () => parentApi.getParents(),
-    [],
-  );
+  const { data: parents, loading: pLoading } = useFetch(() => parentApi.getParents(), []);
 
   const teacherRows = useMemo(() => (teachers ?? []).map(toTeacherRow), [teachers]);
   const studentRows = useMemo(() => (students ?? []).map(toStudentRow), [students]);
-  const parentRows  = useMemo(() => (parents  ?? []).map(toParentRow),  [parents]);
+  const parentRows = useMemo(() => (parents ?? []).map(toParentRow), [parents]);
 
   const teacherColumns = [
     {
@@ -239,18 +233,31 @@ function CampusDetail({ campus, onBack }) {
   ];
 
   const exportTeachers = () => {
-    downloadCsv("teachers.csv", teacherRows.map((t) => ({
-      employeeNo: t.employeeNo, name: t.name, subject: t.subject,
-      phone: t.phone, email: t.email, status: t.status,
-    })));
+    downloadCsv(
+      "teachers.csv",
+      teacherRows.map((t) => ({
+        employeeNo: t.employeeNo,
+        name: t.name,
+        subject: t.subject,
+        phone: t.phone,
+        email: t.email,
+        status: t.status,
+      })),
+    );
     toast.success("Teachers exported");
   };
 
   const exportStudents = () => {
-    downloadCsv("students.csv", studentRows.map((s) => ({
-      grNumber: s.grNumber, name: s.name, phone: s.phone,
-      email: s.email, status: s.status,
-    })));
+    downloadCsv(
+      "students.csv",
+      studentRows.map((s) => ({
+        grNumber: s.grNumber,
+        name: s.name,
+        phone: s.phone,
+        email: s.email,
+        status: s.status,
+      })),
+    );
     toast.success("Students exported");
   };
 
@@ -280,11 +287,29 @@ function CampusDetail({ campus, onBack }) {
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-4">
         {[
-          { label: "Teachers", count: teacherRows.length, icon: Users, color: "bg-blue-500/10 text-sky" },
-          { label: "Students", count: studentRows.length, icon: GraduationCap, color: "bg-success/10 text-success" },
-          { label: "Parents",  count: parentRows.length,  icon: UserRound, color: "bg-violet-500/10 text-violet-600" },
+          {
+            label: "Teachers",
+            count: teacherRows.length,
+            icon: Users,
+            color: "bg-blue-500/10 text-sky",
+          },
+          {
+            label: "Students",
+            count: studentRows.length,
+            icon: GraduationCap,
+            color: "bg-success/10 text-success",
+          },
+          {
+            label: "Parents",
+            count: parentRows.length,
+            icon: UserRound,
+            color: "bg-violet-500/10 text-violet-600",
+          },
         ].map(({ label, count, icon: Icon, color }) => (
-          <div key={label} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <div
+            key={label}
+            className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
+          >
             <div className={`flex size-10 items-center justify-center rounded-xl ${color}`}>
               <Icon className="size-5" />
             </div>
@@ -319,7 +344,12 @@ function CampusDetail({ campus, onBack }) {
       {activeTab === "teachers" && (
         <div className="space-y-3">
           <div className="flex justify-end">
-            <Button variant="outline" size="sm" onClick={exportTeachers} disabled={!teacherRows.length}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exportTeachers}
+              disabled={!teacherRows.length}
+            >
               <Download className="size-4" /> Export teachers
             </Button>
           </div>
@@ -338,7 +368,12 @@ function CampusDetail({ campus, onBack }) {
       {activeTab === "students" && (
         <div className="space-y-3">
           <div className="flex justify-end">
-            <Button variant="outline" size="sm" onClick={exportStudents} disabled={!studentRows.length}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exportStudents}
+              disabled={!studentRows.length}
+            >
               <Download className="size-4" /> Export students
             </Button>
           </div>
@@ -387,11 +422,7 @@ export function CampusOverview() {
             title="Campus Overview"
             subtitle="Select a campus to view its teachers, students and parents."
           />
-          <CampusList
-            campuses={campuses}
-            loading={loading}
-            onSelect={setSelectedCampus}
-          />
+          <CampusList campuses={campuses} loading={loading} onSelect={setSelectedCampus} />
         </>
       )}
     </div>

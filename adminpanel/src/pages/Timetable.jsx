@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarDays, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
@@ -29,20 +29,20 @@ export function Timetable() {
   const rows = Array.isArray(timetables?.data)
     ? timetables.data
     : Array.isArray(timetables)
-    ? timetables
-    : [];
+      ? timetables
+      : [];
 
   const classesList = Array.isArray(classesData?.data)
     ? classesData.data
     : Array.isArray(classesData)
-    ? classesData
-    : [];
+      ? classesData
+      : [];
 
   const teachersList = Array.isArray(teachersData?.data)
     ? teachersData.data
     : Array.isArray(teachersData)
-    ? teachersData
-    : [];
+      ? teachersData
+      : [];
 
   const handleCreate = async () => {
     if (!classId || !teacherId || !subject.trim()) {
@@ -91,10 +91,19 @@ export function Timetable() {
   };
 
   const columns = [
-    { key: "day", header: "Day", sortable: true, cell: (r) => <span className="font-semibold">{r.day}</span> },
+    {
+      key: "day",
+      header: "Day",
+      sortable: true,
+      cell: (r) => <span className="font-semibold">{r.day}</span>,
+    },
     { key: "timeSlot", header: "Time Slot", cell: (r) => r.timeSlot },
     { key: "class", header: "Class", cell: (r) => r.classId?.name || "N/A" },
-    { key: "subject", header: "Subject", cell: (r) => <span className="text-primary font-medium">{r.subject}</span> },
+    {
+      key: "subject",
+      header: "Subject",
+      cell: (r) => <span className="text-primary font-medium">{r.subject}</span>,
+    },
     { key: "teacher", header: "Teacher", cell: (r) => r.teacherId?.name || "N/A" },
     { key: "room", header: "Room", cell: (r) => r.room || "N/A" },
     {
@@ -136,7 +145,10 @@ export function Timetable() {
         title="Add Timetable Period"
         description="Allocate a teacher, subject, and time slot for a class."
         footer={
-          <Button disabled={!classId || !teacherId || !subject.trim() || busy} onClick={() => void handleCreate()}>
+          <Button
+            disabled={!classId || !teacherId || !subject.trim() || busy}
+            onClick={() => void handleCreate()}
+          >
             {busy ? "Saving..." : "Save Period"}
           </Button>
         }
@@ -145,7 +157,11 @@ export function Timetable() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Class *</Label>
-              <select className="field field-select h-10" value={classId} onChange={(e) => setClassId(e.target.value)}>
+              <select
+                className="field field-select h-10"
+                value={classId}
+                onChange={(e) => setClassId(e.target.value)}
+              >
                 <option value="">Select Class</option>
                 {classesList.map((c) => (
                   <option key={c._id || c.id} value={c._id || c.id}>
@@ -156,7 +172,11 @@ export function Timetable() {
             </div>
             <div className="space-y-2">
               <Label>Teacher *</Label>
-              <select className="field field-select h-10" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
+              <select
+                className="field field-select h-10"
+                value={teacherId}
+                onChange={(e) => setTeacherId(e.target.value)}
+              >
                 <option value="">Select Teacher</option>
                 {teachersList.map((t) => (
                   <option key={t._id || t.id} value={t._id || t.id}>
@@ -169,25 +189,45 @@ export function Timetable() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Day *</Label>
-              <select className="field field-select h-10" value={day} onChange={(e) => setDay(e.target.value)}>
-                {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
+              <select
+                className="field field-select h-10"
+                value={day}
+                onChange={(e) => setDay(e.target.value)}
+              >
+                {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(
+                  (d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ),
+                )}
               </select>
             </div>
             <div className="space-y-2">
               <Label>Time Slot *</Label>
-              <Input value={timeSlot} onChange={(e) => setTimeSlot(e.target.value)} placeholder="08:00 AM - 08:45 AM" />
+              <Input
+                value={timeSlot}
+                onChange={(e) => setTimeSlot(e.target.value)}
+                placeholder="08:00 AM - 08:45 AM"
+              />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Subject *</Label>
-              <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Mathematics" />
+              <Input
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="e.g. Mathematics"
+              />
             </div>
             <div className="space-y-2">
               <Label>Room No.</Label>
-              <Input value={room} onChange={(e) => setRoom(e.target.value)} placeholder="e.g. Room 101" />
+              <Input
+                value={room}
+                onChange={(e) => setRoom(e.target.value)}
+                placeholder="e.g. Room 101"
+              />
             </div>
           </div>
         </div>

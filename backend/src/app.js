@@ -46,8 +46,9 @@ app.options("*", cors(corsConfig));
 app.get("/favicon.ico", (req, res) => res.status(204).end());
 app.get("/favicon.png", (req, res) => res.status(204).end());
 
-// Parse JSON + urlencoded request bodies.
-app.use(express.json());
+// Parse JSON + urlencoded request bodies. The verify callback stashes the raw
+// body so webhook signature verification (HMAC over exact bytes) can work.
+app.use(express.json({ verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(express.urlencoded({ extended: true }));
 
 // Request logging (development only).
@@ -101,6 +102,10 @@ app.use("/api/auth/reset-password", limiterFor(20));
 app.use("/api/auth/refresh", limiterFor(60)); // token-rotating SPAs refresh often
 // Public QR-gate scans — rate-limited to stop scanner abuse.
 app.use("/api/public", limiterFor(120));
+// Payment provider webhooks — strict limit to contain replay/abuse attempts.
+app.use("/api/webhooks", limiterFor(60));
+// Biometric device pushes — generous cap for busy campuses.
+app.use("/api/biometric/adms/push", limiterFor(600));
 
 /* ------------------------------------------------------------------ */
 /*  Routes                                                             */

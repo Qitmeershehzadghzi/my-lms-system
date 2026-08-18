@@ -2,15 +2,46 @@ const mongoose = require("mongoose");
 const Attendance = require("../models/Attendance");
 const StaffAttendance = require("../models/StaffAttendance");
 const User = require("../models/User.model");
+const School = require("../models/School");
+const Class = require("../models/Class");
 const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
 const { normalizeDate, getDayRange } = require("../utils/dateUtils");
 const { resolveTenantTarget } = require("../services/tenant.service");
+const whatsapp = require("../services/whatsapp.service");
 
 /** True when a write failed because a record for the same day already exists
  *  (unique index on schoolId + campusId + userId + date). */
 const isDuplicateKeyError = (err) => !!(err && (err.code === 11000 || err.codeName === "DuplicateKey"));
+
+/** Helper to dispatch an absence alert in the background without blocking response */
+const triggerAbsenceAlert = async (user, date) => {
+  try {
+    if (!user || user.role !== "student") return;
+    let phone = user.phone;
+    if (user.parentId) {
+      const p = await User.findById(user.parentId);
+      if (p?.phone) phone = p.phone;
+    }
+    if (!phone) return;
+
+    const [school, classObj] = await Promise.all([
+      user.schoolId ? School.findById(user.schoolId) : null,
+      user.classId ? Class.findById(user.classId) : null,
+    ]);
+
+    await whatsapp.sendAbsenceAlert(phone, {
+      schoolName: school?.name || "School Administration",
+      studentName: user.name,
+      grNumber: user.grNumber || "N/A",
+      className: classObj ? `${classObj.name} (${classObj.grade}-${classObj.section || "A"})` : "Class",
+      date: date || new Date(),
+    });
+  } catch (err) {
+    // Non-fatal
+  }
+};
 
 const scanAttendance = asyncHandler(async (req, res) => {
   const { qrCode, status: targetStatus } = req.body;
@@ -285,6 +316,258 @@ const getAttendanceReports = asyncHandler(async (req, res) => {
   );
 });
 
+/**
+ * GET /api/attendance/for-user/:userId
+ * Attendance history for a specific user (portal / user-scoped views).
+ */
+const getForUserAttendance = asyncHandler(async (req, res) => {
+  const { userId } = req.params;
+  const records = await Attendance.find({ userId, ...req.tenantFilter })
+    .populate("userId", "name email grNumber role")
+    .sort({ date: -1 });
+  return success(res, records, "User attendance fetched");
+});
+
+/**
+ * GET /api/attendance/dashboard-stats
+ * Today's live attendance snapshot (students + staff) for dashboard cards.
+ */
+const getDashboardStats = asyncHandler(async (req, res) => {
+  const today = getDayRange(new Date());
+  const [studentRecords, staffRecords] = await Promise.all([
+    Attendance.find({ ...req.tenantFilter, date: today }).select("status"),
+    StaffAttendance.find({ ...req.tenantFilter, date: today }).select("status"),
+  ]);
+
+  const count = (records, key) => records.filter((r) => r.status === key).length;
+  const stats = {
+    date: new Date().toISOString().slice(0, 10),
+    total: studentRecords.length,
+    present: count(studentRecords, "present"),
+    absent: count(studentRecords, "absent"),
+    late: count(studentRecords, "late"),
+    leave: count(studentRecords, "leave"),
+    staffTotal: staffRecords.length,
+    staffPresent: count(staffRecords, "present"),
+    staffAbsent: count(staffRecords, "absent"),
+    staffLate: count(staffRecords, "late"),
+    staffLeave: count(staffRecords, "leave"),
+  };
+  stats.percentage =
+    stats.total > 0 ? Math.round(((stats.present + stats.late * 0.5) / stats.total) * 100) : 0;
+
+  return success(res, stats, "Dashboard attendance stats fetched");
+});
+
+/**
+ * GET /api/attendance/weekly-trend?days=7
+ * Per-day present/absent/late/leave counts for the last N days (clamped 1–90).
+ */
+const getWeeklyTrend = asyncHandler(async (req, res) => {
+  const days = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 90);
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1), 0, 0, 0, 0));
+
+  const records = await Attendance.find({ ...req.tenantFilter, date: { $gte: start } })
+    .select("date status")
+    .lean();
+
+  const dayMap = {};
+  for (let i = 0; i < days; i += 1) {
+    const d = new Date(start);
+    d.setUTCDate(start.getUTCDate() + i);
+    const key = d.toISOString().slice(0, 10);
+    dayMap[key] = { date: key, present: 0, absent: 0, late: 0, leave: 0, total: 0 };
+  }
+
+  records.forEach((r) => {
+    const key = new Date(r.date).toISOString().slice(0, 10);
+    if (!dayMap[key]) return;
+    dayMap[key][r.status] = (dayMap[key][r.status] || 0) + 1;
+    dayMap[key].total += 1;
+  });
+
+  return success(res, Object.values(dayMap), "Weekly attendance trend fetched");
+});
+
+/**
+ * GET /api/attendance/class-comparison
+ * Per-class present-rate comparison over the last 7 days.
+ */
+const getClassComparison = asyncHandler(async (req, res) => {
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 6, 0, 0, 0, 0));
+
+  const records = await Attendance.find({
+    ...req.tenantFilter,
+    date: { $gte: start },
+    classId: { $ne: null },
+  })
+    .populate("classId", "name grade section")
+    .lean();
+
+  const classMap = {};
+  records.forEach((r) => {
+    const c = r.classId;
+    if (!c) return;
+    const key = c._id.toString();
+    if (!classMap[key]) {
+      classMap[key] = { classId: key, name: `${c.name} (${c.grade}-${c.section})`, total: 0, present: 0, absent: 0, late: 0, leave: 0 };
+    }
+    classMap[key].total += 1;
+    classMap[key][r.status] = (classMap[key][r.status] || 0) + 1;
+  });
+
+  const list = Object.values(classMap).map((c) => ({
+    ...c,
+    percentage: c.total > 0 ? Number((((c.present + c.late * 0.5) / c.total) * 100).toFixed(1)) : 0,
+  }));
+  list.sort((a, b) => b.percentage - a.percentage);
+
+  return success(res, list, "Class attendance comparison fetched");
+});
+
+/**
+ * GET /api/attendance/status-breakdown
+ * Overall status distribution (students + staff) for the last 30 days.
+ */
+const getStatusBreakdown = asyncHandler(async (req, res) => {
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29, 0, 0, 0, 0));
+
+  const [studentRecords, staffRecords] = await Promise.all([
+    Attendance.find({ ...req.tenantFilter, date: { $gte: start } }).select("status"),
+    StaffAttendance.find({ ...req.tenantFilter, date: { $gte: start } }).select("status"),
+  ]);
+
+  const count = (records, key) => records.filter((r) => r.status === key).length;
+  const group = (records) => ({
+    total: records.length,
+    present: count(records, "present"),
+    absent: count(records, "absent"),
+    late: count(records, "late"),
+    leave: count(records, "leave"),
+  });
+
+  const studentGroup = group(studentRecords);
+  const staffGroup = group(staffRecords);
+  const breakdown = {
+    total: studentRecords.length + staffRecords.length,
+    present: studentGroup.present + staffGroup.present,
+    absent: studentGroup.absent + staffGroup.absent,
+    late: studentGroup.late + staffGroup.late,
+    leave: studentGroup.leave + staffGroup.leave,
+    students: studentGroup,
+    staff: staffGroup,
+  };
+
+  return success(res, breakdown, "Attendance status breakdown fetched");
+});
+
+/**
+ * GET /api/attendance/recent-activity
+ * Latest attendance events (students + staff) for the dashboard feed.
+ */
+const getRecentActivity = asyncHandler(async (req, res) => {
+  const [studentRecords, staffRecords] = await Promise.all([
+    Attendance.find(req.tenantFilter)
+      .populate("userId", "name grNumber role")
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .lean(),
+    StaffAttendance.find(req.tenantFilter)
+      .populate("staffId", "name grNumber role")
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .lean(),
+  ]);
+
+  const events = [
+    ...studentRecords.map((r) => ({
+      id: r._id.toString(),
+      name: r.userId?.name || "Unknown",
+      grNumber: r.userId?.grNumber || "",
+      role: r.userRole || r.userId?.role || "student",
+      status: r.status,
+      date: r.date,
+      checkInTime: r.checkInTime || "",
+      source: "attendance",
+    })),
+    ...staffRecords.map((r) => ({
+      id: r._id.toString(),
+      name: r.staffId?.name || "Unknown",
+      grNumber: r.staffId?.grNumber || "",
+      role: r.staffId?.role || "staff",
+      status: r.status,
+      date: r.date,
+      checkInTime: r.checkIn || "",
+      source: "staff",
+    })),
+  ];
+
+  events.sort((a, b) => new Date(b.date) - new Date(a.date));
+  return success(res, events.slice(0, 10), "Recent attendance activity fetched");
+});
+
+/**
+ * POST /api/attendance/send-absent-alerts
+ * Dispatches WhatsApp absence alerts for all students marked absent on a given date.
+ */
+const sendAbsentAlerts = asyncHandler(async (req, res) => {
+  const { classId, date, campusId } = req.body;
+  const targetDateRange = getDayRange(date || new Date());
+  const filter = { ...req.tenantFilter, date: targetDateRange, status: "absent" };
+  if (classId && classId !== "all") filter.classId = classId;
+  if (campusId) filter.campusId = campusId;
+
+  const absentees = await Attendance.find(filter)
+    .populate("userId", "name grNumber phone parentId role")
+    .populate("classId", "name grade section")
+    .populate("schoolId", "name");
+
+  if (absentees.length === 0) {
+    return success(res, { totalAbsentees: 0, sent: 0, skipped: 0 }, "No absent students found for the selected date");
+  }
+
+  let sent = 0;
+  let skipped = 0;
+  let failed = 0;
+
+  for (const att of absentees) {
+    const user = att.userId;
+    if (!user || user.role !== "student") continue;
+
+    let parentPhone = user.phone;
+    if (user.parentId) {
+      const p = await User.findById(user.parentId);
+      if (p?.phone) parentPhone = p.phone;
+    }
+
+    if (!parentPhone) {
+      skipped += 1;
+      continue;
+    }
+
+    const resWa = await whatsapp.sendAbsenceAlert(parentPhone, {
+      schoolName: att.schoolId?.name || "School Administration",
+      studentName: user.name,
+      grNumber: user.grNumber || "N/A",
+      className: att.classId ? `${att.classId.name} (${att.classId.grade}-${att.classId.section || "A"})` : "Class",
+      date: att.date || new Date(),
+    });
+
+    if (resWa.sent) sent += 1;
+    else if (resWa.reason === "not_configured") skipped += 1;
+    else failed += 1;
+  }
+
+  return success(
+    res,
+    { totalAbsentees: absentees.length, dispatched: sent + skipped + failed, sent, skipped, failed },
+    `Dispatched WhatsApp absence alerts: ${sent} sent, ${skipped} queued/skipped`
+  );
+});
+
 module.exports = {
   scanAttendance,
   markBatchAttendance,
@@ -292,5 +575,12 @@ module.exports = {
   getMyAttendance,
   getChildAttendance,
   getAttendanceReports,
+  getForUserAttendance,
+  getDashboardStats,
+  getWeeklyTrend,
+  getClassComparison,
+  getStatusBreakdown,
+  getRecentActivity,
+  sendAbsentAlerts,
 };
 

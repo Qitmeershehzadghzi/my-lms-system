@@ -4,8 +4,10 @@ import { NOTICE_CATEGORIES } from "@/utils/constants";
 export const noticeApi = {
   async getNotices(filters) {
     const params = new URLSearchParams();
-    if (filters?.category && filters.category !== "all") params.append("category", filters.category);
-    if (filters?.audience && filters.audience !== "all") params.append("audience", filters.audience);
+    if (filters?.category && filters.category !== "all")
+      params.append("category", filters.category);
+    if (filters?.audience && filters.audience !== "all")
+      params.append("audience", filters.audience);
     const query = params.toString();
     return apiFetch(`/notices${query ? `?${query}` : ""}`);
   },
@@ -30,4 +32,3 @@ export const noticeApi = {
     return { success: true, data: [...NOTICE_CATEGORIES] };
   },
 };
-

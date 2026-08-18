@@ -20,7 +20,11 @@ export function Notices() {
   const [priority, setPriority] = useState("medium");
   const [busy, setBusy] = useState(false);
 
-  const rows = Array.isArray(noticesData?.data) ? noticesData.data : Array.isArray(noticesData) ? noticesData : [];
+  const rows = Array.isArray(noticesData?.data)
+    ? noticesData.data
+    : Array.isArray(noticesData)
+      ? noticesData
+      : [];
 
   const handleCreate = async () => {
     if (!title.trim() || !content.trim()) {
@@ -72,12 +76,17 @@ export function Notices() {
         </div>
       ),
     },
-    { key: "targetAudience", header: "Audience", cell: (r) => <Badge variant="outline">{r.targetAudience?.toUpperCase()}</Badge> },
+    {
+      key: "targetAudience",
+      header: "Audience",
+      cell: (r) => <Badge variant="outline">{r.targetAudience?.toUpperCase()}</Badge>,
+    },
     {
       key: "priority",
       header: "Priority",
       cell: (r) => {
-        const v = r.priority === "high" ? "destructive" : r.priority === "medium" ? "secondary" : "default";
+        const v =
+          r.priority === "high" ? "destructive" : r.priority === "medium" ? "secondary" : "default";
         return <Badge variant={v}>{r.priority?.toUpperCase()}</Badge>;
       },
     },
@@ -121,7 +130,10 @@ export function Notices() {
         title="Publish Announcement"
         description="Broadcast a new notice to selected audiences."
         footer={
-          <Button disabled={!title.trim() || !content.trim() || busy} onClick={() => void handleCreate()}>
+          <Button
+            disabled={!title.trim() || !content.trim() || busy}
+            onClick={() => void handleCreate()}
+          >
             {busy ? "Publishing..." : "Publish Notice"}
           </Button>
         }
@@ -129,12 +141,20 @@ export function Notices() {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Notice Title *</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Annual Sports Day Announcement" />
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Annual Sports Day Announcement"
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Target Audience</Label>
-              <select className="field field-select h-10" value={targetAudience} onChange={(e) => setTargetAudience(e.target.value)}>
+              <select
+                className="field field-select h-10"
+                value={targetAudience}
+                onChange={(e) => setTargetAudience(e.target.value)}
+              >
                 <option value="all">Everyone (All)</option>
                 <option value="students">Students Only</option>
                 <option value="teachers">Teachers Only</option>
@@ -143,7 +163,11 @@ export function Notices() {
             </div>
             <div className="space-y-2">
               <Label>Priority</Label>
-              <select className="field field-select h-10" value={priority} onChange={(e) => setPriority(e.target.value)}>
+              <select
+                className="field field-select h-10"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+              >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High (Urgent)</option>

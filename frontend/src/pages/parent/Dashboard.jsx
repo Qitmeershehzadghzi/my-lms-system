@@ -23,11 +23,41 @@ import { cn } from "@/lib/utils";
 
 /** Quick-access tiles — pure navigation, no new data. */
 const QUICK_LINKS = [
-  { to: "/parent/child-attendance", label: "Attendance", desc: "Daily record", icon: CalendarCheck, tone: "from-success to-teal" },
-  { to: "/parent/child-results", label: "Results", desc: "Grades & exams", icon: GraduationCap, tone: "from-amber to-rose" },
-  { to: "/parent/fee-status", label: "Fee Status", desc: "Payments & dues", icon: Wallet, tone: "from-primary to-violet" },
-  { to: "/parent/notices", label: "Notices", desc: "School updates", icon: Megaphone, tone: "from-violet to-primary" },
-  { to: "/parent/messages", label: "Messages", desc: "Talk to teachers", icon: MessageSquare, tone: "from-teal to-sky" },
+  {
+    to: "/parent/child-attendance",
+    label: "Attendance",
+    desc: "Daily record",
+    icon: CalendarCheck,
+    tone: "from-success to-teal",
+  },
+  {
+    to: "/parent/child-results",
+    label: "Results",
+    desc: "Grades & exams",
+    icon: GraduationCap,
+    tone: "from-amber to-rose",
+  },
+  {
+    to: "/parent/fee-status",
+    label: "Fee Status",
+    desc: "Payments & dues",
+    icon: Wallet,
+    tone: "from-primary to-violet",
+  },
+  {
+    to: "/parent/notices",
+    label: "Notices",
+    desc: "School updates",
+    icon: Megaphone,
+    tone: "from-violet to-primary",
+  },
+  {
+    to: "/parent/messages",
+    label: "Messages",
+    desc: "Talk to teachers",
+    icon: MessageSquare,
+    tone: "from-teal to-sky",
+  },
 ];
 
 /**
@@ -62,7 +92,11 @@ export default function ParentDashboard() {
     <div className="space-y-6">
       <PageHeader
         title={`Welcome, ${user?.name?.split(" ")[0]}`}
-        subtitle={child ? `Here's how ${child.name.split(" ")[0]} is doing.` : "Select a child to get started"}
+        subtitle={
+          child
+            ? `Here's how ${child.name.split(" ")[0]} is doing.`
+            : "Select a child to get started"
+        }
       />
 
       <ChildSwitcher children={children} childId={child?.id} setChildId={setChildId} />
@@ -78,7 +112,9 @@ export default function ParentDashboard() {
                 <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-white/80">
                   <HeartHandshake className="size-3.5 text-teal" /> Student overview
                 </div>
-                <h1 className="mt-1 font-display text-2xl font-semibold md:text-3xl">{child.name}</h1>
+                <h1 className="mt-1 font-display text-2xl font-semibold md:text-3xl">
+                  {child.name}
+                </h1>
                 <div className="mt-1 text-sm text-white/85">
                   {child.grNumber ? `GR ${child.grNumber}` : "GR not assigned yet"}
                 </div>
@@ -132,7 +168,12 @@ export default function ParentDashboard() {
                 to={q.to}
                 className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lift"
               >
-                <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md transition-transform duration-300 group-hover:scale-105", q.tone)}>
+                <span
+                  className={cn(
+                    "flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md transition-transform duration-300 group-hover:scale-105",
+                    q.tone,
+                  )}
+                >
                   <q.icon className="size-5" />
                 </span>
                 <span className="min-w-0">

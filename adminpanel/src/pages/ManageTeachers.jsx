@@ -1,6 +1,14 @@
 /** ManageTeachers — staff directory with CRUD and backend-generated QR ID cards. */
 import { useMemo, useState } from "react";
-import { Download, IdCard as IdCardIcon, KeyRound, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import {
+  Download,
+  IdCard as IdCardIcon,
+  KeyRound,
+  Pencil,
+  Plus,
+  Printer,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -10,7 +18,6 @@ import { DataTable } from "@/components/common/DataTable";
 import { Modal } from "@/components/common/Modal";
 import { TeacherFormDialog } from "@/components/teachers/TeacherFormDialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -70,9 +77,7 @@ export function ManageTeachers() {
 
   const openCards = async (ids) => {
     const results = await Promise.all(ids.map((id) => idCardApi.getTeacherCard(id)));
-    const views = results
-      .filter((r) => r.success && r.data)
-      .map((r) => toCardView(r.data));
+    const views = results.filter((r) => r.success && r.data).map((r) => toCardView(r.data));
     if (!views.length) {
       toast.error("Could not load ID cards from the backend");
       return;
@@ -162,11 +167,7 @@ export function ManageTeachers() {
         key: "classNames",
         header: "Classes",
         value: () => "—",
-        cell: () => (
-          <span className="text-xs text-muted-foreground">
-            Classes module pending
-          </span>
-        ),
+        cell: () => <span className="text-xs text-muted-foreground">Classes module pending</span>,
       },
       {
         key: "phone",
@@ -306,9 +307,7 @@ export function ManageTeachers() {
         onOpenChange={(open) => !open && setResetTarget(null)}
         title={`Reset password — ${resetTarget?.name ?? ""}`}
         description="The backend issues a new temporary password and forces a change on next login."
-        footer={
-          <Button onClick={() => void doResetPassword()}>Reset password</Button>
-        }
+        footer={<Button onClick={() => void doResetPassword()}>Reset password</Button>}
       >
         <p className="text-sm text-muted-foreground">Continue to reset this teacher's password?</p>
       </Modal>

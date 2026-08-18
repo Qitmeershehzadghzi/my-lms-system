@@ -50,7 +50,6 @@ export function DataTable({
       }
     }
     return list;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, query, sortKey, sortDir, columns]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pageCount - 1);

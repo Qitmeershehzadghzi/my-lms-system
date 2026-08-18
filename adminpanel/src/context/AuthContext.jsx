@@ -11,12 +11,14 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const session = authApi.getStoredSession();
     setAdmin(session);
-    
+
     const storedSchool = localStorage.getItem("active_school");
     if (storedSchool) {
       try {
         setActiveSchool(JSON.parse(storedSchool));
-      } catch {}
+      } catch {
+        // Ignore malformed stored school selection.
+      }
     }
 
     setReady(true);
@@ -46,18 +48,21 @@ export function AuthProvider({ children }) {
     setActiveSchool(null);
   }, []);
 
-  const login = useCallback(async (identifier, password, role = "Super Admin") => {
-    const res = await authApi.login(identifier, password, role);
-    if (res.success && res.data) {
-      setAdmin(res.data.user);
-      if (res.data.user?.school) {
-        selectSchool(res.data.user.school);
-      } else {
-        clearActiveSchool();
+  const login = useCallback(
+    async (identifier, password, role = "Super Admin") => {
+      const res = await authApi.login(identifier, password, role);
+      if (res.success && res.data) {
+        setAdmin(res.data.user);
+        if (res.data.user?.school) {
+          selectSchool(res.data.user.school);
+        } else {
+          clearActiveSchool();
+        }
       }
-    }
-    return res;
-  }, [selectSchool, clearActiveSchool]);
+      return res;
+    },
+    [selectSchool, clearActiveSchool],
+  );
 
   const logout = useCallback(async () => {
     await authApi.logout();
@@ -65,16 +70,13 @@ export function AuthProvider({ children }) {
     setAdmin(null);
   }, [clearActiveSchool]);
 
-  const changePassword = useCallback(
-    async (currentPassword, newPassword) => {
-      const res = await authApi.changePassword(currentPassword, newPassword);
-      if (res.success) {
-        setAdmin((prev) => (prev ? { ...prev, mustChangePassword: false } : prev));
-      }
-      return res;
-    },
-    [],
-  );
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
+    const res = await authApi.changePassword(currentPassword, newPassword);
+    if (res.success) {
+      setAdmin((prev) => (prev ? { ...prev, mustChangePassword: false } : prev));
+    }
+    return res;
+  }, []);
 
   const hydrate = useCallback(() => {
     setAdmin(authApi.getStoredSession());
@@ -98,7 +100,18 @@ export function AuthProvider({ children }) {
       changePassword,
       hydrate,
     }),
-    [admin, role, ready, activeSchool, selectSchool, clearActiveSchool, login, logout, changePassword, hydrate],
+    [
+      admin,
+      role,
+      ready,
+      activeSchool,
+      selectSchool,
+      clearActiveSchool,
+      login,
+      logout,
+      changePassword,
+      hydrate,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -15,7 +15,11 @@ const STATUS_META = {
 const fmt = (d) => {
   if (!d) return "—";
   try {
-    return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    return new Date(d).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   } catch {
     return "—";
   }
@@ -24,7 +28,14 @@ const fmt = (d) => {
 export default function TeacherMyAttendance() {
   const { data, loading } = useFetch(() => staffApi.getLeaves(), []);
 
-  if (loading) return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)}</div>;
+  if (loading)
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-24 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
 
   const leaves = Array.isArray(data?.data) ? data.data : [];
 
@@ -38,7 +49,9 @@ export default function TeacherMyAttendance() {
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <h2 className="font-display text-lg font-semibold">Leave applications</h2>
-          <Badge variant="muted" className="ml-auto">{leaves.length} submitted</Badge>
+          <Badge variant="muted" className="ml-auto">
+            {leaves.length} submitted
+          </Badge>
         </div>
 
         {leaves.length === 0 ? (
@@ -53,7 +66,10 @@ export default function TeacherMyAttendance() {
           leaves.map((l) => {
             const meta = STATUS_META[l.status] ?? { variant: "muted", label: l.status };
             return (
-              <Card key={l.id || l._id} className="flex flex-col gap-3 p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift sm:flex-row sm:items-center sm:justify-between">
+              <Card
+                key={l.id || l._id}
+                className="flex flex-col gap-3 p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
                     <CalendarCheck className="size-5" />
@@ -63,7 +79,9 @@ export default function TeacherMyAttendance() {
                     <p className="text-xs text-muted-foreground">
                       {fmt(l.startDate)} – {fmt(l.endDate)}
                     </p>
-                    {l.reason && <p className="mt-1 text-sm text-muted-foreground">Reason: {l.reason}</p>}
+                    {l.reason && (
+                      <p className="mt-1 text-sm text-muted-foreground">Reason: {l.reason}</p>
+                    )}
                   </div>
                 </div>
                 <Badge variant={meta.variant} dot className="shrink-0">

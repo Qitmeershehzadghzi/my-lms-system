@@ -116,7 +116,7 @@ export function Login() {
         toast.error(res.message || "Invalid credentials");
         return;
       }
-      const { user, mustChangePassword, pending } = res.data || {};
+      const { mustChangePassword, pending } = res.data || {};
       if (pending) {
         toast.info("Account pending approval by the platform administrator");
         navigate("/approval-pending", { replace: true });
@@ -174,8 +174,8 @@ export function Login() {
                 </span>
               </h2>
               <p className="mt-4 text-sm text-muted-foreground">
-                Admissions, staff, campuses, fees and ID cards — everything connected live to
-                your data, beautifully organised.
+                Admissions, staff, campuses, fees and ID cards — everything connected live to your
+                data, beautifully organised.
               </p>
 
               <ul className="mt-8 space-y-3">

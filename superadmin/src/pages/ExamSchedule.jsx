@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ClipboardList, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
@@ -20,7 +20,11 @@ export function ExamSchedule() {
   const [endDate, setEndDate] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const rows = Array.isArray(examsData?.data) ? examsData.data : Array.isArray(examsData) ? examsData : [];
+  const rows = Array.isArray(examsData?.data)
+    ? examsData.data
+    : Array.isArray(examsData)
+      ? examsData
+      : [];
 
   const handleCreate = async () => {
     if (!title.trim() || !startDate || !endDate) {
@@ -59,9 +63,18 @@ export function ExamSchedule() {
   };
 
   const columns = [
-    { key: "title", header: "Exam Title", sortable: true, cell: (r) => <span className="font-semibold">{r.title}</span> },
+    {
+      key: "title",
+      header: "Exam Title",
+      sortable: true,
+      cell: (r) => <span className="font-semibold">{r.title}</span>,
+    },
     { key: "examType", header: "Type", cell: (r) => <Badge variant="outline">{r.examType}</Badge> },
-    { key: "startDate", header: "Start Date", cell: (r) => new Date(r.startDate).toLocaleDateString() },
+    {
+      key: "startDate",
+      header: "Start Date",
+      cell: (r) => new Date(r.startDate).toLocaleDateString(),
+    },
     { key: "endDate", header: "End Date", cell: (r) => new Date(r.endDate).toLocaleDateString() },
     { key: "status", header: "Status", cell: (r) => <Badge>{r.status?.toUpperCase()}</Badge> },
     {
@@ -103,7 +116,10 @@ export function ExamSchedule() {
         title="Create Exam Term"
         description="Set up a new examination period."
         footer={
-          <Button disabled={!title.trim() || !startDate || !endDate || busy} onClick={() => void handleCreate()}>
+          <Button
+            disabled={!title.trim() || !startDate || !endDate || busy}
+            onClick={() => void handleCreate()}
+          >
             {busy ? "Creating..." : "Create Exam"}
           </Button>
         }
@@ -111,13 +127,23 @@ export function ExamSchedule() {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Exam Title *</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Midterm Exams 2026" />
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Midterm Exams 2026"
+            />
           </div>
           <div className="space-y-2">
             <Label>Exam Type</Label>
-            <select className="field field-select h-10" value={examType} onChange={(e) => setExamType(e.target.value)}>
+            <select
+              className="field field-select h-10"
+              value={examType}
+              onChange={(e) => setExamType(e.target.value)}
+            >
               {["Midterm", "Final", "Monthly Test", "Quiz", "Terminal"].map((t) => (
-                <option key={t} value={t}>{t}</option>
+                <option key={t} value={t}>
+                  {t}
+                </option>
               ))}
             </select>
           </div>

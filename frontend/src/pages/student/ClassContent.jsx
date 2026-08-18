@@ -13,7 +13,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** True when the material was added in the last 7 days. */
 const isNew = (item) => {
-  const ts = item?.createdAt ? new Date(item.createdAt).getTime() : item?.uploadedAt ? new Date(item.uploadedAt).getTime() : null;
+  const ts = item?.createdAt
+    ? new Date(item.createdAt).getTime()
+    : item?.uploadedAt
+      ? new Date(item.uploadedAt).getTime()
+      : null;
   if (!ts || Number.isNaN(ts)) return false;
   return Date.now() - ts < 7 * DAY_MS;
 };
@@ -22,7 +26,11 @@ const formatAdded = (item) => {
   const ts = item?.createdAt ?? item?.uploadedAt;
   if (!ts) return "Recently added";
   try {
-    return new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    return new Date(ts).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   } catch {
     return "Recently added";
   }
@@ -42,7 +50,8 @@ export default function StudentClassContent() {
 
   const visible = useMemo(() => {
     let list = items;
-    if (activeSubject !== "all") list = list.filter((i) => (i.subject || "General").trim() === activeSubject);
+    if (activeSubject !== "all")
+      list = list.filter((i) => (i.subject || "General").trim() === activeSubject);
     const q = query.trim().toLowerCase();
     if (q) {
       list = list.filter(
@@ -66,7 +75,10 @@ export default function StudentClassContent() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
           {subjects.map((s) => {
-            const count = s === "all" ? items.length : items.filter((i) => (i.subject || "General").trim() === s).length;
+            const count =
+              s === "all"
+                ? items.length
+                : items.filter((i) => (i.subject || "General").trim() === s).length;
             const active = activeSubject === s;
             return (
               <button
@@ -84,7 +96,9 @@ export default function StudentClassContent() {
                 <span
                   className={cn(
                     "rounded-full px-1.5 text-[11px] font-semibold",
-                    active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground",
                   )}
                 >
                   {count}
@@ -134,7 +148,12 @@ export default function StudentClassContent() {
                 key={item.id || item._id}
                 className="group flex items-center gap-4 p-4 transition-all duration-200 hover:border-primary/25 hover:shadow-lift"
               >
-                <FileTypeIcon url={item.fileUrl} title={item.title} className="size-12" size="size-6" />
+                <FileTypeIcon
+                  url={item.fileUrl}
+                  title={item.title}
+                  className="size-12"
+                  size="size-6"
+                />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

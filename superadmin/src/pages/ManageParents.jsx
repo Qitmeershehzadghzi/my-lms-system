@@ -48,9 +48,7 @@ export function ManageParents() {
 
   const openCards = async (ids) => {
     const results = await Promise.all(ids.map((id) => idCardApi.getParentCard(id)));
-    const views = results
-      .filter((r) => r.success && r.data)
-      .map((r) => toCardView(r.data));
+    const views = results.filter((r) => r.success && r.data).map((r) => toCardView(r.data));
     if (!views.length) {
       toast.error("Could not load ID cards from the backend");
       return;

@@ -70,7 +70,11 @@ export function TeacherFormDialog({ open, onOpenChange, editing, campuses = [], 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="t-name">Full name</Label>
-              <Input id="t-name" value={values.name} onChange={(e) => set({ name: e.target.value })} />
+              <Input
+                id="t-name"
+                value={values.name}
+                onChange={(e) => set({ name: e.target.value })}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="t-emp">Employee number</Label>

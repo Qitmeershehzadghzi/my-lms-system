@@ -9,12 +9,25 @@ import { useFetch } from "@/hooks/useFetch";
 import { contentApi } from "@/services/contentApi";
 import { cn } from "@/lib/utils";
 
-const SUBJECT_CHIPS = ["Mathematics", "Physics", "Chemistry", "Biology", "English", "Urdu", "Islamiat", "Computer"];
+const SUBJECT_CHIPS = [
+  "Mathematics",
+  "Physics",
+  "Chemistry",
+  "Biology",
+  "English",
+  "Urdu",
+  "Islamiat",
+  "Computer",
+];
 
 const fmtDate = (d) => {
   if (!d) return "Recently";
   try {
-    return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    return new Date(d).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   } catch {
     return "Recently";
   }
@@ -133,7 +146,9 @@ export default function TeacherUploadContent() {
                 value={fileUrl}
                 onChange={(e) => setFileUrl(e.target.value)}
               />
-              <span className="field-hint">Link to a PDF, document, image or video hosted online.</span>
+              <span className="field-hint">
+                Link to a PDF, document, image or video hosted online.
+              </span>
             </div>
 
             <div>
@@ -188,8 +203,16 @@ export default function TeacherUploadContent() {
               {materials.map((item) => {
                 const { label: typeLabel } = fileTypeOf(item.fileUrl, item.title);
                 return (
-                  <Card key={item.id || item._id} className="group flex items-center gap-4 p-4 transition-all duration-200 hover:border-primary/25 hover:shadow-lift">
-                    <FileTypeIcon url={item.fileUrl} title={item.title} className="size-12" size="size-6" />
+                  <Card
+                    key={item.id || item._id}
+                    className="group flex items-center gap-4 p-4 transition-all duration-200 hover:border-primary/25 hover:shadow-lift"
+                  >
+                    <FileTypeIcon
+                      url={item.fileUrl}
+                      title={item.title}
+                      className="size-12"
+                      size="size-6"
+                    />
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -220,7 +243,8 @@ export default function TeacherUploadContent() {
                         disabled={deletingId === (item.id || item._id)}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-rose transition-colors hover:bg-rose-soft disabled:opacity-50"
                       >
-                        <Trash2 className="size-3.5" /> {deletingId === (item.id || item._id) ? "Deleting…" : "Delete"}
+                        <Trash2 className="size-3.5" />{" "}
+                        {deletingId === (item.id || item._id) ? "Deleting…" : "Delete"}
                       </button>
                     </div>
                   </Card>
@@ -231,7 +255,10 @@ export default function TeacherUploadContent() {
 
           <div className="mt-4 flex items-start gap-2 rounded-xl bg-primary-soft/40 p-3 text-xs text-primary">
             <Sparkles className="mt-0.5 size-4 shrink-0" />
-            <span>Students see uploaded material in <strong>Class Content</strong> — grouped by subject, searchable and light on data.</span>
+            <span>
+              Students see uploaded material in <strong>Class Content</strong> — grouped by subject,
+              searchable and light on data.
+            </span>
           </div>
         </div>
       </div>

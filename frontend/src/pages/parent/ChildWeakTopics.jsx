@@ -23,7 +23,14 @@ export default function ParentChildWeakTopics() {
     [childId],
   );
 
-  if (dashLoading) return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}</div>;
+  if (dashLoading)
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
 
   const report = reportData?.data ?? null;
   const selectedChild = children.find((c) => c.id === childId);
@@ -31,7 +38,10 @@ export default function ParentChildWeakTopics() {
   if (children.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Child Weak-Topic Report" subtitle="AI analysis of your child's exam performance." />
+        <PageHeader
+          title="Child Weak-Topic Report"
+          subtitle="AI analysis of your child's exam performance."
+        />
         <Card className="p-0">
           <EmptyState
             title="No child linked yet"
@@ -70,7 +80,11 @@ export default function ParentChildWeakTopics() {
       />
 
       {reportLoading ? (
-        <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}</div>
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+          ))}
+        </div>
       ) : !report ? (
         <Card className="p-0">
           <EmptyState
@@ -87,7 +101,9 @@ export default function ParentChildWeakTopics() {
         <div className="space-y-6">
           <Card className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Report for</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Report for
+              </p>
               <p className="mt-0.5 font-display text-lg font-semibold">
                 {selectedChild?.name || report.studentId?.name || "Student"}
               </p>

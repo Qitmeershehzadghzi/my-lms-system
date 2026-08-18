@@ -94,6 +94,32 @@ const userSchema = createSchema({
   isActive: { type: Boolean, default: true },
   // Temporary credentials issued by admins must be changed on first login.
   mustChangePassword: { type: Boolean, default: false },
+
+  // --- Commercial upgrade fields (additive) ---
+  // Biometric device fingerprint (ZKTeco user id / enrollment id) — sparse so
+  // non-students can remain null.
+  biometricId: { type: String, trim: true, sparse: true, unique: true, index: true },
+  // Current academic session label, e.g. "2026-2027".
+  academicYear: { type: String, trim: true, default: "" },
+  // Promotion state for the session-end wizard.
+  promotionStatus: {
+    type: String,
+    enum: ["", "pending", "promoted", "repeater"],
+    default: "",
+  },
+  // Individually-assigned scholarships / concessions (Module 3).
+  concessions: [
+    {
+      ruleCode: { type: String, trim: true },
+      label: { type: String, trim: true, default: "" },
+      discountType: { type: String, enum: ["percentage", "fixed"], default: "percentage" },
+      value: { type: Number, default: 0 },
+      startDate: { type: Date, default: null },
+      endDate: { type: Date, default: null },
+      isActive: { type: Boolean, default: true },
+      assignedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    },
+  ],
 });
 
 // Unique email per school. Partial filter so pending admins (schoolId null)
