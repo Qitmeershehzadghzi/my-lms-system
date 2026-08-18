@@ -8,12 +8,8 @@ const { normalizeDate, getDayRange } = require("../utils/dateUtils");
 const { resolveTenantTarget } = require("../services/tenant.service");
 
 const getStaffMembers = asyncHandler(async (req, res) => {
-  // Only teacher / staff are "markable" people. Admins, super admins and
-  // principals are never shown in attendance dropdowns — their own attendance
-  // is still visible in reports (admin / super admin) but never marked via the
-  // generic staff dropdown.
-  const filter = { ...req.tenantFilter, role: { $in: ["teacher", "staff"] }, deletedAt: null };
-  const staff = await User.find(filter).select("name email role phone grNumber").sort({ name: 1 });
+  const filter = { ...req.tenantFilter, role: { $in: ["teacher", "staff", "principal"] }, deletedAt: null };
+  const staff = await User.find(filter).select("name email role phone grNumber designation").sort({ name: 1 });
   return success(res, staff, "Staff members fetched");
 });
 

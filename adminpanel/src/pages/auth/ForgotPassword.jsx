@@ -23,11 +23,8 @@ export function ForgotPassword() {
       toast.error(res.message || "Could not request a reset");
       return;
     }
-    const devOtp = res.data?.devOtp;
-    toast.success(res.message || "Reset OTP sent");
-    navigate(
-      `/reset-password?email=${encodeURIComponent(email.trim())}${devOtp ? `&otp=${devOtp}` : ""}`,
-    );
+    toast.success(res.message || "Reset OTP sent to your email");
+    navigate(`/reset-password?email=${encodeURIComponent(email.trim())}`);
   };
 
   return (
