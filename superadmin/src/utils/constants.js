@@ -3,11 +3,11 @@
  * Keep all magic strings here so labels/options change in one place.
  */
 export const INSTITUTE = {
-  name: "[School Name]",
+  name: "Digitalize School System",
   tagline: "Knowledge · Growth · Excellence",
-  address: "1 Education Way, Knowledge City",
-  email: "info@school.edu",
-  phone: "+1 (555) 010-2000",
+  address: "Knowledge City, Pakistan",
+  email: "info@digitalize.school.pk",
+  phone: "+92 42 35890000",
 };
 export const ADMIN_ROLES = ["Super Admin"];
 export const ROLES = {

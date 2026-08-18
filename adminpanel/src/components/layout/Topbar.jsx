@@ -252,7 +252,7 @@ export function Topbar() {
 
             <DropdownMenuSeparator style={{ borderColor: "var(--color-border)" }} />
             <DropdownMenuItem
-              onClick={() => navigate("/settings")}
+              onClick={() => navigate("/institute-profile")}
               className="gap-2.5 rounded-lg cursor-pointer"
               style={{ color: "var(--color-foreground)" }}
             >
@@ -266,14 +266,6 @@ export function Topbar() {
             >
               <Settings2 className="size-4" style={{ color: "var(--color-primary)" }} />
               Settings
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => navigate("/settings")}
-              className="gap-2.5 rounded-lg cursor-pointer"
-              style={{ color: "var(--color-foreground)" }}
-            >
-              <ShieldCheck className="size-4" style={{ color: "var(--color-primary)" }} />
-              Admin Users
             </DropdownMenuItem>
             <DropdownMenuSeparator style={{ borderColor: "var(--color-border)" }} />
             <DropdownMenuItem
