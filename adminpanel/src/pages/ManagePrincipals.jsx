@@ -365,10 +365,13 @@ export function ManagePrincipals() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Phone</Label>
+              <Label>Phone Number</Label>
               <Input
+                type="tel"
+                inputMode="numeric"
+                placeholder="03001234567"
                 value={values.phone}
-                onChange={(e) => setValues((v) => ({ ...v, phone: e.target.value }))}
+                onChange={(e) => setValues((v) => ({ ...v, phone: e.target.value.replace(/[^0-9+\s-]/g, "") }))}
               />
             </div>
             <div className="space-y-2">

@@ -26,11 +26,18 @@ export const staffApi = {
   async getLeaveRequests() {
     return apiFetch("/staff/leave");
   },
+  async getLeaves() {
+    return apiFetch("/staff/leave");
+  },
   async setLeaveStatus(id, status) {
     return apiFetch(`/staff/leave/${id}/status`, {
       method: "PUT",
       body: JSON.stringify({ status }),
     });
+  },
+  async updateLeaveStatus(id, payload) {
+    const status = typeof payload === "string" ? payload : payload?.status;
+    return this.setLeaveStatus(id, status);
   },
   async createLeave(payload) {
     return apiFetch("/staff/leave", {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { School, Plus, Trash2 } from "lucide-react";
+import { School, Plus, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
@@ -14,6 +14,7 @@ import { classApi } from "@/services/classApi";
 export function ManageClasses() {
   const { data: classes, loading, refetch } = useFetch(() => classApi.getClasses(), []);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
   const [grade, setGrade] = useState("");
   const [section, setSection] = useState("A");
@@ -23,31 +24,52 @@ export function ManageClasses() {
 
   const rows = Array.isArray(classes?.data) ? classes.data : Array.isArray(classes) ? classes : [];
 
-  const handleCreate = async () => {
-    if (!name.trim() || !grade.trim()) {
-      toast.error("Name and Grade are required");
-      return;
-    }
-    setBusy(true);
-    const res = await classApi.createClass({
-      name: name.trim(),
-      grade: grade.trim(),
-      section: section.trim() || "A",
-      room: room.trim(),
-      capacity: Number(capacity) || 40,
-    });
-    setBusy(false);
-    if (!res.success) {
-      toast.error(res.message || "Could not create class");
-      return;
-    }
-    toast.success("Class created successfully");
+  const openCreateModal = () => {
+    setEditing(null);
     setName("");
     setGrade("");
     setSection("A");
     setRoom("");
     setCapacity("40");
+    setModalOpen(true);
+  };
+
+  const openEditModal = (row) => {
+    setEditing(row);
+    setName(row.name || "");
+    setGrade(row.grade || "");
+    setSection(row.section || "A");
+    setRoom(row.room || "");
+    setCapacity(row.capacity?.toString() || "40");
+    setModalOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!name.trim() || !grade.trim()) {
+      toast.error("Name and Grade are required");
+      return;
+    }
+    setBusy(true);
+    const payload = {
+      name: name.trim(),
+      grade: grade.trim(),
+      section: section.trim() || "A",
+      room: room.trim(),
+      capacity: Number(capacity) || 40,
+    };
+
+    const res = editing
+      ? await classApi.updateClass(editing.id || editing._id, payload)
+      : await classApi.createClass(payload);
+
+    setBusy(false);
+    if (!res.success) {
+      toast.error(res.message || (editing ? "Could not update class" : "Could not create class"));
+      return;
+    }
+    toast.success(editing ? "Class updated successfully" : "Class created successfully");
     setModalOpen(false);
+    setEditing(null);
     void refetch();
   };
 
@@ -80,15 +102,32 @@ export function ManageClasses() {
       header: "Section",
       cell: (row) => <Badge variant="outline">{row.section}</Badge>,
     },
-    { key: "room", header: "Room", cell: (row) => row.room || "N/A" },
+    { key: "room", header: "Room No.", cell: (row) => row.room || "N/A" },
     { key: "capacity", header: "Capacity", cell: (row) => row.capacity },
     {
       key: "actions",
       header: "Actions",
+      className: "w-24 text-right",
       cell: (row) => (
-        <Button variant="ghost" size="icon" onClick={() => void handleDelete(row.id)}>
-          <Trash2 className="size-4 text-destructive" />
-        </Button>
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Edit class"
+            onClick={() => openEditModal(row)}
+          >
+            <Pencil className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Delete class"
+            className="text-destructive"
+            onClick={() => void handleDelete(row.id || row._id)}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
       ),
     },
   ];
@@ -99,7 +138,7 @@ export function ManageClasses() {
         title="Manage Classes"
         subtitle="Sections, grades, and class rosters."
         actions={
-          <Button onClick={() => setModalOpen(true)}>
+          <Button onClick={openCreateModal}>
             <Plus className="size-4 mr-2" /> Add Class
           </Button>
         }
@@ -109,7 +148,7 @@ export function ManageClasses() {
         columns={columns}
         rows={rows}
         loading={loading}
-        rowKey={(r) => r.id}
+        rowKey={(r) => r.id || r._id}
         searchPlaceholder="Search classes by name or grade..."
         emptyTitle="No classes found"
         emptyDescription="Create your first class to assign teachers and admit students."
@@ -117,15 +156,18 @@ export function ManageClasses() {
 
       <Modal
         open={modalOpen}
-        onOpenChange={setModalOpen}
-        title="Add Class"
-        description="Create a new class section in your campus."
+        onOpenChange={(open) => {
+          setModalOpen(open);
+          if (!open) setEditing(null);
+        }}
+        title={editing ? `Edit Class — ${editing.name}` : "Add Class"}
+        description={editing ? "Update class details and section information." : "Create a new class section in your campus."}
         footer={
           <Button
             disabled={!name.trim() || !grade.trim() || busy}
-            onClick={() => void handleCreate()}
+            onClick={() => void handleSave()}
           >
-            {busy ? "Creating..." : "Create Class"}
+            {busy ? "Saving..." : editing ? "Save Changes" : "Create Class"}
           </Button>
         }
       >
@@ -160,9 +202,11 @@ export function ManageClasses() {
             <div className="space-y-2">
               <Label>Room No.</Label>
               <Input
+                type="number"
+                inputMode="numeric"
                 value={room}
                 onChange={(e) => setRoom(e.target.value)}
-                placeholder="e.g. Room 102"
+                placeholder="e.g. 102"
               />
             </div>
             <div className="space-y-2">

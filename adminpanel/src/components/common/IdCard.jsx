@@ -34,7 +34,22 @@ export function IdCard({ person }) {
 
       {/* Body with Person Details */}
       <div className="flex gap-4 p-4 items-center bg-card">
-        <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 font-display text-2xl font-bold text-primary shadow-sm">
+        {person.photoUrl || person.photo ? (
+          <img
+            src={person.photoUrl || person.photo}
+            alt={person.name}
+            className="size-20 shrink-0 rounded-xl object-cover border border-primary/20 shadow-sm"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+              e.currentTarget.nextSibling.style.display = "flex";
+            }}
+          />
+        ) : null}
+        <div
+          className={`flex size-20 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 font-display text-2xl font-bold text-primary shadow-sm ${
+            person.photoUrl || person.photo ? "hidden" : "flex"
+          }`}
+        >
           {initials(person.name)}
         </div>
         <div className="min-w-0 flex-1 space-y-0.5">

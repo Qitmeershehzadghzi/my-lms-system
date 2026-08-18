@@ -1,12 +1,27 @@
-import { FileDown } from "lucide-react";
+import { useState } from "react";
+import { FileDown, Award, CheckCircle2, Filter } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { useFetch } from "@/hooks/useFetch";
 import { examApi } from "@/services/examApi";
+import { classApi } from "@/services/classApi";
 
 export function ResultsOverview() {
-  const { data: resultsData, loading } = useFetch(() => examApi.getResults(), []);
+  const [selectedExam, setSelectedExam] = useState("");
+  const [selectedClass, setSelectedClass] = useState("all");
+
+  const { data: examsData } = useFetch(() => examApi.getExams(), []);
+  const { data: classesData } = useFetch(() => classApi.getClasses(), []);
+  const { data: resultsData, loading } = useFetch(
+    () => examApi.getResults(selectedExam || undefined, selectedClass !== "all" ? selectedClass : undefined),
+    [selectedExam, selectedClass],
+  );
+
+  const exams = Array.isArray(examsData?.data) ? examsData.data : Array.isArray(examsData) ? examsData : [];
+  const classes = Array.isArray(classesData?.data) ? classesData.data : Array.isArray(classesData) ? classesData : [];
   const rows = Array.isArray(resultsData?.data)
     ? resultsData.data
     : Array.isArray(resultsData)
@@ -31,7 +46,7 @@ export function ResultsOverview() {
     {
       key: "subject",
       header: "Subject",
-      cell: (r) => <span className="font-medium text-xs">{r.subject}</span>,
+      cell: (r) => <span className="font-semibold text-xs text-foreground">{r.subject}</span>,
     },
     {
       key: "marks",
@@ -54,6 +69,11 @@ export function ResultsOverview() {
           </Badge>
         );
       },
+    },
+    {
+      key: "remarks",
+      header: "Teacher Remarks",
+      cell: (r) => <span className="text-xs text-muted-foreground italic">{r.remarks || "—"}</span>,
     },
     {
       key: "actions",
@@ -83,6 +103,40 @@ export function ResultsOverview() {
         title="Results Overview & Report Cards"
         subtitle="View exam marks and generate official Pakistani Urdu-ready report cards."
       />
+
+      {/* Filter Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted/20 p-4 rounded-xl border border-border">
+        <div>
+          <Label className="text-xs font-medium text-muted-foreground mb-1 block">Filter by Exam</Label>
+          <select
+            className="field field-select h-9 text-xs"
+            value={selectedExam}
+            onChange={(e) => setSelectedExam(e.target.value)}
+          >
+            <option value="">All Exams</option>
+            {exams.map((ex) => (
+              <option key={ex.id || ex._id} value={ex.id || ex._id}>
+                {ex.title} ({ex.examType || "Term"})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label className="text-xs font-medium text-muted-foreground mb-1 block">Filter by Class</Label>
+          <select
+            className="field field-select h-9 text-xs"
+            value={selectedClass}
+            onChange={(e) => setSelectedClass(e.target.value)}
+          >
+            <option value="all">All Classes</option>
+            {classes.map((c) => (
+              <option key={c.id || c._id} value={c.id || c._id}>
+                {c.name} (Grade {c.grade}-{c.section})
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
       <DataTable
         columns={columns}

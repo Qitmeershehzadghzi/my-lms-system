@@ -19,6 +19,9 @@ export const contentApi = {
       ...(isFormData ? { headers: { "Content-Type": null } } : {}),
     });
   },
+  async uploadContent(payload) {
+    return this.createContent(payload);
+  },
   async updateContent(id, patch) {
     const isFormData = patch instanceof FormData;
     return apiFetch(`/content/${id}`, {
