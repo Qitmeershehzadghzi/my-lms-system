@@ -3,12 +3,11 @@
  * status helpers. Swap INSTITUTE values for real school details later.
  */
 export const INSTITUTE = {
-  name: "[School Name]",
-  tagline: "Learning · Growth · Excellence",
-  motto: "Learn today, lead tomorrow",
-  address: "1 Education Way, Knowledge City",
-  email: "info@school.edu",
-  phone: "+1 (555) 010-2000",
+  name: "Digitalize School System",
+  tagline: "Knowledge · Growth · Excellence",
+  address: "Knowledge City, Pakistan",
+  email: "info@digitalize.school.pk",
+  phone: "+92 42 35890000",
 };
 
 /** The three roles served by this portal. */

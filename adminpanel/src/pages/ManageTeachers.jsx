@@ -43,7 +43,7 @@ function toRow(t) {
 }
 
 /** Maps backend ID-card JSON into the IdCardDialog display shape. */
-function toCardView(card) {
+function toCardView(card, defaultSchool) {
   return {
     id: card.cardId,
     name: card.name,
@@ -51,11 +51,15 @@ function toCardView(card) {
     meta: `${card.grNumber ?? ""} · ${card.campus?.name ?? ""}`.replace(/^ · | · $/, ""),
     role: "Teacher",
     qr: card.qrCode ?? "",
+    schoolName: card.school?.name || defaultSchool?.name || defaultSchool?.schoolName || "",
+    schoolCode: card.school?.code || defaultSchool?.code || "",
+    schoolTagline: card.school?.tagline || defaultSchool?.tagline || "",
   };
 }
 
 export function ManageTeachers() {
-  const { admin } = useAuth();
+  const { admin, activeSchool } = useAuth();
+  const schoolContext = activeSchool || admin?.school;
   const [status, setStatus] = useState("all");
   const {
     data: teachers,
@@ -77,7 +81,7 @@ export function ManageTeachers() {
 
   const openCards = async (ids) => {
     const results = await Promise.all(ids.map((id) => idCardApi.getTeacherCard(id)));
-    const views = results.filter((r) => r.success && r.data).map((r) => toCardView(r.data));
+    const views = results.filter((r) => r.success && r.data).map((r) => toCardView(r.data, schoolContext));
     if (!views.length) {
       toast.error("Could not load ID cards from the backend");
       return;

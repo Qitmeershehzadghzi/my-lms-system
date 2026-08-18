@@ -1,6 +1,6 @@
 /** Topbar — sidebar trigger, contextual date and admin profile menu. */
 import { useNavigate } from "react-router-dom";
-import { CalendarDays, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { CalendarDays, LogOut, ShieldCheck, School, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
@@ -81,11 +81,14 @@ export function Topbar() {
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuLabel className="truncate">{admin?.email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate("/settings")}>
-              <UserRound className="size-4 text-primary" /> Institute profile
+            <DropdownMenuItem onClick={() => navigate("/schools")}>
+              <School className="size-4 text-primary" /> Manage Schools
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate("/approvals")}>
+              <ShieldCheck className="size-4 text-primary" /> Admin Approvals
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate("/settings")}>
-              <ShieldCheck className="size-4 text-primary" /> Admin users
+              <Settings className="size-4 text-primary" /> Platform Settings
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem

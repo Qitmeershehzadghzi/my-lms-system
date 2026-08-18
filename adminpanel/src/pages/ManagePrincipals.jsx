@@ -43,7 +43,7 @@ function toRow(p) {
   };
 }
 
-function toCardView(card) {
+function toCardView(card, defaultSchool) {
   return {
     id: card.cardId,
     name: card.name,
@@ -51,11 +51,15 @@ function toCardView(card) {
     meta: `${card.grNumber ?? ""} · ${card.campus?.name ?? ""}`.replace(/^ · | · $/, ""),
     role: "Principal",
     qr: card.qrCode ?? "",
+    schoolName: card.school?.name || defaultSchool?.name || defaultSchool?.schoolName || "",
+    schoolCode: card.school?.code || defaultSchool?.code || "",
+    schoolTagline: card.school?.tagline || defaultSchool?.tagline || "",
   };
 }
 
 export function ManagePrincipals() {
-  const { admin } = useAuth();
+  const { admin, activeSchool } = useAuth();
+  const schoolContext = activeSchool || admin?.school;
   const { data: principals, loading, refetch } = useFetch(() => principalApi.getPrincipals(), []);
   const [schoolId, setSchoolId] = useState(null);
   const { data: campuses, refetch: refetchCampuses } = useFetch(
@@ -216,7 +220,7 @@ export function ManagePrincipals() {
 
   const openCards = async (ids) => {
     const results = await Promise.all(ids.map((id) => idCardApi.getPrincipalCard(id)));
-    const views = results.filter((r) => r.success && r.data).map((r) => toCardView(r.data));
+    const views = results.filter((r) => r.success && r.data).map((r) => toCardView(r.data, schoolContext));
     if (!views.length) {
       toast.error("Could not load ID cards from the backend");
       return;
