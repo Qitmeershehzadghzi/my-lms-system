@@ -10,16 +10,20 @@ import { cn } from "@/lib/utils";
 export default function StudentNotices() {
   const { data, loading } = useFetch(() => noticeApi.getNotices(), []);
 
-  if (loading) return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}</div>;
+  if (loading)
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-28 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
 
   const notices = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Notices"
-        subtitle="School announcements and updates for students."
-      />
+      <PageHeader title="Notices" subtitle="School announcements and updates for students." />
 
       {notices.length === 0 ? (
         <Card className="p-0">
@@ -51,11 +55,19 @@ export default function StudentNotices() {
                   )}
                   <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
                     <CalendarDays className="size-3.5" />
-                    {n.date ? new Date(n.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""}
+                    {n.date
+                      ? new Date(n.date).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : ""}
                   </span>
                 </div>
                 <h2 className="mt-2 font-display text-lg font-semibold">{n.title}</h2>
-                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{n.content}</p>
+                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                  {n.content}
+                </p>
               </Card>
             );
           })}

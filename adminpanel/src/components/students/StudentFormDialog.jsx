@@ -34,11 +34,19 @@ const EMPTY = {
   status: "active",
 };
 
-export function StudentFormDialog({ open, onOpenChange, editing, parents, campuses = [], onSubmit }) {
+export function StudentFormDialog({
+  open,
+  onOpenChange,
+  editing,
+  parents,
+  campuses = [],
+  onSubmit,
+}) {
   const [values, setValues] = useState(EMPTY);
 
   useEffect(() => {
-    setValues(          editing
+    setValues(
+      editing
         ? {
             name: editing.name ?? "",
             guardian: editing.guardian ?? "",
@@ -77,7 +85,11 @@ export function StudentFormDialog({ open, onOpenChange, editing, parents, campus
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="s-name">Full name</Label>
-              <Input id="s-name" value={values.name} onChange={(e) => set({ name: e.target.value })} />
+              <Input
+                id="s-name"
+                value={values.name}
+                onChange={(e) => set({ name: e.target.value })}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="s-email">Email</Label>

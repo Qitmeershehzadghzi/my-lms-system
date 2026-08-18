@@ -5,7 +5,8 @@ export const contentApi = {
     const params = new URLSearchParams();
     if (filters?.classId && filters.classId !== "all") params.append("classId", filters.classId);
     if (filters?.type && filters.type !== "all") params.append("type", filters.type);
-    if (filters?.approval && filters.approval !== "all") params.append("approval", filters.approval);
+    if (filters?.approval && filters.approval !== "all")
+      params.append("approval", filters.approval);
     if (filters?.search) params.append("search", filters.search);
     const query = params.toString();
     return apiFetch(`/content${query ? `?${query}` : ""}`);
@@ -38,4 +39,3 @@ export const contentApi = {
     });
   },
 };
-

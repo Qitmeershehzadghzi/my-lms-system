@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Banknote, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
@@ -25,9 +25,21 @@ export function FeeCollection() {
   const [remarks, setRemarks] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const rows = Array.isArray(collectionsData?.data) ? collectionsData.data : Array.isArray(collectionsData) ? collectionsData : [];
-  const structuresList = Array.isArray(structuresData?.data) ? structuresData.data : Array.isArray(structuresData) ? structuresData : [];
-  const studentsList = Array.isArray(studentsData?.data) ? studentsData.data : Array.isArray(studentsData) ? studentsData : [];
+  const rows = Array.isArray(collectionsData?.data)
+    ? collectionsData.data
+    : Array.isArray(collectionsData)
+      ? collectionsData
+      : [];
+  const structuresList = Array.isArray(structuresData?.data)
+    ? structuresData.data
+    : Array.isArray(structuresData)
+      ? structuresData
+      : [];
+  const studentsList = Array.isArray(studentsData?.data)
+    ? studentsData.data
+    : Array.isArray(studentsData)
+      ? studentsData
+      : [];
 
   const handleCollect = async () => {
     if (!studentId || !feeStructureId || !amountPaid) {
@@ -47,7 +59,9 @@ export function FeeCollection() {
       toast.error(res.message || "Could not record fee payment");
       return;
     }
-    toast.success("Fee payment recorded successfully", { description: `Receipt: ${res.data?.receiptNo}` });
+    toast.success("Fee payment recorded successfully", {
+      description: `Receipt: ${res.data?.receiptNo}`,
+    });
     setStudentId("");
     setFeeStructureId("");
     setAmountPaid("");
@@ -57,13 +71,41 @@ export function FeeCollection() {
   };
 
   const columns = [
-    { key: "receiptNo", header: "Receipt #", cell: (r) => <span className="font-mono font-medium">{r.receiptNo}</span> },
-    { key: "student", header: "Student", cell: (r) => `${r.studentId?.name || "Student"} (${r.studentId?.grNumber || "N/A"})` },
+    {
+      key: "receiptNo",
+      header: "Receipt #",
+      cell: (r) => <span className="font-mono font-medium">{r.receiptNo}</span>,
+    },
+    {
+      key: "student",
+      header: "Student",
+      cell: (r) => `${r.studentId?.name || "Student"} (${r.studentId?.grNumber || "N/A"})`,
+    },
     { key: "feeHead", header: "Fee Head", cell: (r) => r.feeStructureId?.title || "N/A" },
-    { key: "amountPaid", header: "Amount Paid", cell: (r) => <span className="font-semibold text-success font-mono">PKR {r.amountPaid}</span> },
-    { key: "paymentMethod", header: "Method", cell: (r) => <Badge variant="outline">{r.paymentMethod}</Badge> },
-    { key: "paymentDate", header: "Date", cell: (r) => new Date(r.paymentDate).toLocaleDateString() },
-    { key: "status", header: "Status", cell: (r) => <Badge variant={r.status === "paid" ? "default" : "secondary"}>{r.status?.toUpperCase()}</Badge> },
+    {
+      key: "amountPaid",
+      header: "Amount Paid",
+      cell: (r) => <span className="font-semibold text-success font-mono">PKR {r.amountPaid}</span>,
+    },
+    {
+      key: "paymentMethod",
+      header: "Method",
+      cell: (r) => <Badge variant="outline">{r.paymentMethod}</Badge>,
+    },
+    {
+      key: "paymentDate",
+      header: "Date",
+      cell: (r) => new Date(r.paymentDate).toLocaleDateString(),
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (r) => (
+        <Badge variant={r.status === "paid" ? "default" : "secondary"}>
+          {r.status?.toUpperCase()}
+        </Badge>
+      ),
+    },
   ];
 
   return (
@@ -94,7 +136,10 @@ export function FeeCollection() {
         title="Record Fee Payment"
         description="Select a student and fee structure to issue a receipt."
         footer={
-          <Button disabled={!studentId || !feeStructureId || !amountPaid || busy} onClick={() => void handleCollect()}>
+          <Button
+            disabled={!studentId || !feeStructureId || !amountPaid || busy}
+            onClick={() => void handleCollect()}
+          >
             {busy ? "Recording..." : "Record Payment"}
           </Button>
         }
@@ -102,10 +147,16 @@ export function FeeCollection() {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Student *</Label>
-            <select className="field field-select h-10" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
+            <select
+              className="field field-select h-10"
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value)}
+            >
               <option value="">Select Student</option>
               {studentsList.map((s) => (
-                <option key={s.id} value={s.id}>{s.name} ({s.grNumber})</option>
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.grNumber})
+                </option>
               ))}
             </select>
           </div>
@@ -122,27 +173,44 @@ export function FeeCollection() {
             >
               <option value="">Select Fee Package</option>
               {structuresList.map((fs) => (
-                <option key={fs.id} value={fs.id}>{fs.title} - PKR {fs.amount}</option>
+                <option key={fs.id} value={fs.id}>
+                  {fs.title} - PKR {fs.amount}
+                </option>
               ))}
             </select>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Amount Paid (PKR) *</Label>
-              <Input type="number" value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} placeholder="5000" />
+              <Input
+                type="number"
+                value={amountPaid}
+                onChange={(e) => setAmountPaid(e.target.value)}
+                placeholder="5000"
+              />
             </div>
             <div className="space-y-2">
               <Label>Payment Method</Label>
-              <select className="field field-select h-10" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+              <select
+                className="field field-select h-10"
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+              >
                 {["Cash", "Online", "Cheque", "Bank Transfer"].map((m) => (
-                  <option key={m} value={m}>{m}</option>
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
                 ))}
               </select>
             </div>
           </div>
           <div className="space-y-2">
             <Label>Remarks (optional)</Label>
-            <Input value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="e.g. Paid via Cash Counter" />
+            <Input
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder="e.g. Paid via Cash Counter"
+            />
           </div>
         </div>
       </Modal>

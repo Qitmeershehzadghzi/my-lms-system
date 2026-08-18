@@ -20,18 +20,26 @@ const LEVEL_META = {
 
 export default function TeacherWeakTopics() {
   const { data: classesData, loading: classesLoading } = useFetch(() => classApi.getClasses(), []);
-  const classes = Array.isArray(classesData?.data) ? classesData.data : Array.isArray(classesData) ? classesData : [];
+  const classes = Array.isArray(classesData?.data)
+    ? classesData.data
+    : Array.isArray(classesData)
+      ? classesData
+      : [];
 
   const [classId, setClassId] = useState("");
 
-  const { data: overviewData, loading: overviewLoading, refetch } = useFetch(
+  const {
+    data: overviewData,
+    loading: overviewLoading,
+    refetch,
+  } = useFetch(
     () => (classId ? weakTopicApi.getClassOverview(classId) : Promise.resolve({ data: null })),
     [classId],
   );
 
   const [generating, setGenerating] = useState("");
 
-  const overview = classId ? overviewData?.data ?? null : null;
+  const overview = classId ? (overviewData?.data ?? null) : null;
   const students = overview?.students ?? [];
   const subjects = overview?.subjects ?? [];
 
@@ -55,12 +63,22 @@ export default function TeacherWeakTopics() {
     }
   };
 
-  if (classesLoading) return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}</div>;
+  if (classesLoading)
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
 
   if (classes.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Weak-Topic Reports" subtitle="AI analysis of your classes' exam performance." />
+        <PageHeader
+          title="Weak-Topic Reports"
+          subtitle="AI analysis of your classes' exam performance."
+        />
         <Card className="p-0">
           <EmptyState
             title="No classes assigned yet"
@@ -106,7 +124,11 @@ export default function TeacherWeakTopics() {
           />
         </Card>
       ) : overviewLoading ? (
-        <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}</div>
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+          ))}
+        </div>
       ) : students.length === 0 ? (
         <Card className="p-0">
           <EmptyState
@@ -125,13 +147,18 @@ export default function TeacherWeakTopics() {
                 <div key={s.subject} className="rounded-xl border border-border bg-muted/30 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-semibold">{s.subject}</p>
-                    <Badge variant={s.average < 40 ? "danger" : s.average < 60 ? "warning" : "success"}>
+                    <Badge
+                      variant={s.average < 40 ? "danger" : s.average < 60 ? "warning" : "success"}
+                    >
                       {s.average}% avg
                     </Badge>
                   </div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
                     <div
-                      className={cn("h-full rounded-full", s.average < 40 ? "bg-rose" : s.average < 60 ? "bg-amber" : "bg-success")}
+                      className={cn(
+                        "h-full rounded-full",
+                        s.average < 40 ? "bg-rose" : s.average < 60 ? "bg-amber" : "bg-success",
+                      )}
                       style={{ width: `${Math.min(100, Math.max(0, s.average))}%` }}
                     />
                   </div>
@@ -150,15 +177,22 @@ export default function TeacherWeakTopics() {
               {students.map((st) => {
                 const meta = LEVEL_META[st.overallLevel] ?? LEVEL_META.good;
                 return (
-                  <div key={st.id} className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center">
+                  <div
+                    key={st.id}
+                    className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center"
+                  >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium">{st.name}</p>
                         {st.grNumber && (
-                          <span className="font-mono text-xs text-muted-foreground">{st.grNumber}</span>
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {st.grNumber}
+                          </span>
                         )}
                         {st.overallPercentage !== null && (
-                          <Badge variant={meta.badge}>{st.overallPercentage}% · {meta.label}</Badge>
+                          <Badge variant={meta.badge}>
+                            {st.overallPercentage}% · {meta.label}
+                          </Badge>
                         )}
                       </div>
                       {st.weakSubjects.length > 0 ? (
@@ -194,7 +228,8 @@ export default function TeacherWeakTopics() {
 
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Sparkles className="size-3.5 text-primary" />
-            Reports are generated with AI (English + simple Urdu) and sent to the parent by email, and by WhatsApp once the school connects a WhatsApp Business number.
+            Reports are generated with AI (English + simple Urdu) and sent to the parent by email,
+            and by WhatsApp once the school connects a WhatsApp Business number.
           </p>
         </div>
       )}

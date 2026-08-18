@@ -22,10 +22,7 @@ export default function StudentTimetable() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="My Timetable"
-        subtitle="Your weekly class schedule, day by day."
-      />
+      <PageHeader title="My Timetable" subtitle="Your weekly class schedule, day by day." />
 
       {loading ? (
         <div className="space-y-6">
@@ -77,7 +74,8 @@ export default function StudentTimetable() {
                       <p className="truncate font-semibold text-foreground">{item.subject}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1.5">
-                          <GraduationCap className="size-3.5" /> Teacher: {item.teacherId?.name || "N/A"}
+                          <GraduationCap className="size-3.5" /> Teacher:{" "}
+                          {item.teacherId?.name || "N/A"}
                         </span>
                         {item.room && (
                           <span className="flex items-center gap-1.5">

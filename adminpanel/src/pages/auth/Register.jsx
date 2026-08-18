@@ -12,8 +12,6 @@ import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/common/Logo";
 import { authApi } from "@/services/authApi";
 
-const STEPS = ["details", "otp"];
-
 export function Register() {
   const navigate = useNavigate();
   const [step, setStep] = useState("details");
@@ -100,7 +98,12 @@ export function Register() {
             <form onSubmit={submitDetails} className="space-y-4">
               <div className="space-y-2">
                 <Label>Full name</Label>
-                <Input value={form.name} onChange={set("name")} required placeholder="e.g. Ali Khan" />
+                <Input
+                  value={form.name}
+                  onChange={set("name")}
+                  required
+                  placeholder="e.g. Ali Khan"
+                />
               </div>
               <div className="space-y-2">
                 <Label>Email address</Label>
@@ -137,7 +140,13 @@ export function Register() {
                 />
               </div>
               <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? "Submitting..." : <><Building2 className="size-4" /> Register</>}
+                {busy ? (
+                  "Submitting..."
+                ) : (
+                  <>
+                    <Building2 className="size-4" /> Register
+                  </>
+                )}
               </Button>
             </form>
           )}
@@ -145,8 +154,8 @@ export function Register() {
           {step === "otp" && (
             <form onSubmit={submitOtp} className="space-y-4">
               <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-                Code sent to <span className="font-medium text-foreground">{email}</span>. It expires
-                in 10 minutes.
+                Code sent to <span className="font-medium text-foreground">{email}</span>. It
+                expires in 10 minutes.
               </div>
               <div className="space-y-2">
                 <Label>6-digit verification code</Label>
@@ -169,7 +178,13 @@ export function Register() {
                 </div>
               )}
               <Button type="submit" className="w-full" disabled={busy || otp.length !== 6}>
-                {busy ? "Verifying..." : <><MailCheck className="size-4" /> Verify &amp; continue</>}
+                {busy ? (
+                  "Verifying..."
+                ) : (
+                  <>
+                    <MailCheck className="size-4" /> Verify &amp; continue
+                  </>
+                )}
               </Button>
               <Button
                 type="button"

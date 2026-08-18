@@ -63,7 +63,14 @@ export default function TeacherEnterMarks() {
     }
   };
 
-  if (loadingStudents) return <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-2xl" />)}</div>;
+  if (loadingStudents)
+    return (
+      <div className="space-y-3">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Skeleton key={i} className="h-14 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
 
   return (
     <div className="space-y-6">
@@ -79,19 +86,31 @@ export default function TeacherEnterMarks() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <label className="field-label">Exam term</label>
-            <select className="field field-select" value={examId} onChange={(e) => setExamId(e.target.value)}>
+            <select
+              className="field field-select"
+              value={examId}
+              onChange={(e) => setExamId(e.target.value)}
+            >
               <option value="">Select exam</option>
               {exams.map((ex) => (
-                <option key={ex.id || ex._id} value={ex.id || ex._id}>{ex.title}</option>
+                <option key={ex.id || ex._id} value={ex.id || ex._id}>
+                  {ex.title}
+                </option>
               ))}
             </select>
           </div>
           <div>
             <label className="field-label">Class</label>
-            <select className="field field-select" value={classId} onChange={(e) => void handleClassSelect(e.target.value)}>
+            <select
+              className="field field-select"
+              value={classId}
+              onChange={(e) => void handleClassSelect(e.target.value)}
+            >
               <option value="">Select class</option>
               {classes.map((c) => (
-                <option key={c.id || c._id} value={c.id || c._id}>{c.name}</option>
+                <option key={c.id || c._id} value={c.id || c._id}>
+                  {c.name}
+                </option>
               ))}
             </select>
           </div>
@@ -111,8 +130,12 @@ export default function TeacherEnterMarks() {
         <Card className="space-y-4 p-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div>
-              <h2 className="font-display text-lg font-semibold">Marks entry ({students.length} students)</h2>
-              <p className="text-xs text-muted-foreground">Out of 100 by default — adjust per student as needed.</p>
+              <h2 className="font-display text-lg font-semibold">
+                Marks entry ({students.length} students)
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Out of 100 by default — adjust per student as needed.
+              </p>
             </div>
             <button
               disabled={saving}

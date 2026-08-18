@@ -40,7 +40,12 @@ export default function TeacherGradeHomework() {
     }
   };
 
-  if (loading) return <div className="space-y-4"><Skeleton className="h-28 w-full rounded-2xl" /></div>;
+  if (loading)
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-28 w-full rounded-2xl" />
+      </div>
+    );
 
   return (
     <div className="space-y-6">
@@ -60,7 +65,9 @@ export default function TeacherGradeHomework() {
         >
           <option value="">Select homework</option>
           {homeworkList.map((hw) => (
-            <option key={hw.id || hw._id} value={hw.id || hw._id}>{hw.title} ({hw.subject})</option>
+            <option key={hw.id || hw._id} value={hw.id || hw._id}>
+              {hw.title} ({hw.subject})
+            </option>
           ))}
         </select>
       </Card>
@@ -86,7 +93,10 @@ export default function TeacherGradeHomework() {
       {submissions.length > 0 && !loadingSub && (
         <div className="space-y-4">
           {submissions.map((sub) => (
-            <Card key={sub.id || sub._id} className="p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift">
+            <Card
+              key={sub.id || sub._id}
+              className="p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift"
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{sub.studentId?.name || "Student"}</span>
                 {sub.studentId?.grNumber && (

@@ -4,12 +4,7 @@ import { Inbox } from "lucide-react";
 /** Full-page loader — branded spinner with a soft pulse ring. */
 export function Loader({ className }) {
   return (
-    <div
-      className={cn(
-        "flex items-center justify-center py-16 animate-fade-in",
-        className,
-      )}
-    >
+    <div className={cn("flex items-center justify-center py-16 animate-fade-in", className)}>
       <span className="relative flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary animate-pulse-ring">
         <span className="size-6 rounded-full border-[3px] border-primary/25 border-t-primary animate-spin" />
       </span>

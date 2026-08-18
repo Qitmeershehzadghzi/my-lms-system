@@ -29,7 +29,9 @@ export default function ForgotPassword() {
 
     const devOtp = res.data?.devOtp;
     toast.success(res.message || "Reset OTP sent");
-    navigate(`/reset-password?email=${encodeURIComponent(email.trim())}${devOtp ? `&otp=${devOtp}` : ""}`);
+    navigate(
+      `/reset-password?email=${encodeURIComponent(email.trim())}${devOtp ? `&otp=${devOtp}` : ""}`,
+    );
   };
 
   return (

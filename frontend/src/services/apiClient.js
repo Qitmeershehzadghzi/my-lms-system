@@ -84,7 +84,7 @@ api.interceptors.response.use(
         if (token) config.headers.Authorization = `Bearer ${token}`;
         const retry = await api.request(config); // success path → envelope already
         return retry;
-      } catch (e) {
+      } catch {
         clearSession();
         if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
           window.location.href = "/login";
@@ -98,7 +98,7 @@ api.interceptors.response.use(
       message: response.data?.message || "An error occurred",
       data: null,
     };
-  }
+  },
 );
 
 /**

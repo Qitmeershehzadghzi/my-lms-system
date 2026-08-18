@@ -25,12 +25,48 @@ import { cn } from "@/lib/utils";
 
 /** Quick-access tiles — pure navigation, no new data. */
 const QUICK_LINKS = [
-  { to: "/student/timetable", label: "Timetable", desc: "Today's classes", icon: Clock3, tone: "from-primary to-violet" },
-  { to: "/student/homework", label: "Homework", desc: "Upcoming tasks", icon: ClipboardList, tone: "from-teal to-sky" },
-  { to: "/student/attendance", label: "Attendance", desc: "My record", icon: CalendarCheck, tone: "from-success to-teal" },
-  { to: "/student/exam-results", label: "Results", desc: "Grades & merit", icon: Trophy, tone: "from-amber to-rose" },
-  { to: "/student/content", label: "Class Content", desc: "Notes & books", icon: FileText, tone: "from-violet to-primary" },
-  { to: "/student/qr", label: "My QR Card", desc: "ID card", icon: QrCode, tone: "from-sky to-primary" },
+  {
+    to: "/student/timetable",
+    label: "Timetable",
+    desc: "Today's classes",
+    icon: Clock3,
+    tone: "from-primary to-violet",
+  },
+  {
+    to: "/student/homework",
+    label: "Homework",
+    desc: "Upcoming tasks",
+    icon: ClipboardList,
+    tone: "from-teal to-sky",
+  },
+  {
+    to: "/student/attendance",
+    label: "Attendance",
+    desc: "My record",
+    icon: CalendarCheck,
+    tone: "from-success to-teal",
+  },
+  {
+    to: "/student/exam-results",
+    label: "Results",
+    desc: "Grades & merit",
+    icon: Trophy,
+    tone: "from-amber to-rose",
+  },
+  {
+    to: "/student/content",
+    label: "Class Content",
+    desc: "Notes & books",
+    icon: FileText,
+    tone: "from-violet to-primary",
+  },
+  {
+    to: "/student/qr",
+    label: "My QR Card",
+    desc: "ID card",
+    icon: QrCode,
+    tone: "from-sky to-primary",
+  },
 ];
 
 /**
@@ -42,7 +78,15 @@ export default function StudentDashboard() {
   const { user } = useAuth();
   const { data, loading } = useFetch(() => getDashboard(), []);
 
-  if (loading) return <div className="space-y-6"><Skeleton className="h-44 w-full rounded-3xl" />{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}</div>;
+  if (loading)
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-44 w-full rounded-3xl" />
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-28 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
 
   const profile = data?.profile ?? user;
   const modules = data?.modules ?? {};
@@ -68,7 +112,9 @@ export default function StudentDashboard() {
             </div>
             <h1 className="font-display text-2xl font-bold md:text-3xl">{profile?.name}</h1>
             <div className="text-sm text-white/85">
-              {profile?.classId ? "Keep up the great work — every class counts!" : "Your dashboard is ready and waiting."}
+              {profile?.classId
+                ? "Keep up the great work — every class counts!"
+                : "Your dashboard is ready and waiting."}
             </div>
           </div>
           <Link
@@ -121,7 +167,12 @@ export default function StudentDashboard() {
             to={q.to}
             className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lift"
           >
-            <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md transition-transform duration-300 group-hover:scale-105", q.tone)}>
+            <span
+              className={cn(
+                "flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md transition-transform duration-300 group-hover:scale-105",
+                q.tone,
+              )}
+            >
               <q.icon className="size-5" />
             </span>
             <span className="min-w-0">

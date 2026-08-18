@@ -21,6 +21,7 @@ import ExamResults from "@/pages/student/ExamResults";
 import StudentWeakTopics from "@/pages/student/WeakTopics";
 import MyQRCard from "@/pages/student/MyQRCard";
 import StudentNotices from "@/pages/student/Notices";
+import StudentLibrary from "@/pages/student/Library";
 import { ProfilePage } from "@/pages/shared/ProfilePage";
 
 import TeacherDashboard from "@/pages/teacher/Dashboard";
@@ -36,6 +37,7 @@ import LessonPlans from "@/pages/teacher/LessonPlans";
 import TeacherNotices from "@/pages/teacher/Notices";
 import TeacherMessages from "@/pages/teacher/Messages";
 import TeacherWeakTopics from "@/pages/teacher/WeakTopics";
+import TeacherSalarySlips from "@/pages/teacher/SalarySlips";
 
 import ParentDashboard from "@/pages/parent/Dashboard";
 import ChildAttendance from "@/pages/parent/ChildAttendance";
@@ -206,6 +208,14 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="library"
+          element={
+            <PageTitle title={`Library · ${APP_NAME}`}>
+              <StudentLibrary />
+            </PageTitle>
+          }
+        />
+        <Route
           path="profile"
           element={
             <PageTitle title={`Profile · ${APP_NAME}`}>
@@ -318,6 +328,14 @@ export function AppRoutes() {
           element={
             <PageTitle title={`Messages · ${APP_NAME}`}>
               <TeacherMessages />
+            </PageTitle>
+          }
+        />
+        <Route
+          path="salary-slips"
+          element={
+            <PageTitle title={`Salary Slips · ${APP_NAME}`}>
+              <TeacherSalarySlips />
             </PageTitle>
           }
         />

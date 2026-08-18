@@ -41,15 +41,12 @@ export function ManageSchools() {
       toast.error(res.message || `Could not ${decision} the request`);
       return;
     }
-    toast.success(
-      decision === "approve" ? "School request approved" : "School request rejected",
-      {
-        description:
-          decision === "approve" && res.data?.school
-            ? `${res.data.school.name} (${res.data.school.code}) created`
-            : request.schoolName,
-      },
-    );
+    toast.success(decision === "approve" ? "School request approved" : "School request rejected", {
+      description:
+        decision === "approve" && res.data?.school
+          ? `${res.data.school.name} (${res.data.school.code}) created`
+          : request.schoolName,
+    });
     void refetchRequests();
     void refetch();
   };
@@ -115,7 +112,10 @@ export function ManageSchools() {
           </div>
           <ul className="divide-y divide-border">
             {(requests ?? []).map((r) => (
-              <li key={r.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <li
+                key={r.id}
+                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div className="min-w-0">
                   <p className="truncate font-medium">{r.schoolName}</p>
                   <p className="text-xs text-muted-foreground">
@@ -192,7 +192,10 @@ export function ManageSchools() {
                   {(campuses[school.id] ?? []).length ? (
                     <ul className="divide-y divide-border rounded-lg border border-border">
                       {(campuses[school.id] ?? []).map((c) => (
-                        <li key={c.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
+                        <li
+                          key={c.id}
+                          className="flex items-center justify-between px-4 py-2.5 text-sm"
+                        >
                           <span className="flex items-center gap-2">
                             <Building2 className="size-4 text-muted-foreground" />
                             {c.name}

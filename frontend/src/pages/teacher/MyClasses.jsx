@@ -1,7 +1,7 @@
 import { School, Users, DoorOpen, Hash } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
-import { EmptyState, Skeleton, SkeletonCard } from "@/components/common/Loader";
+import { EmptyState, SkeletonCard } from "@/components/common/Loader";
 import { Badge } from "@/components/common/Badge";
 import { useFetch } from "@/hooks/useFetch";
 import { classApi } from "@/services/classApi";
@@ -9,16 +9,20 @@ import { classApi } from "@/services/classApi";
 export default function TeacherMyClasses() {
   const { data, loading } = useFetch(() => classApi.getClasses(), []);
 
-  if (loading) return <div className="grid gap-4 md:grid-cols-2">{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} lines={2} />)}</div>;
+  if (loading)
+    return (
+      <div className="grid gap-4 md:grid-cols-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <SkeletonCard key={i} lines={2} />
+        ))}
+      </div>
+    );
 
   const classes = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="My Classes"
-        subtitle="The sections you teach this term."
-      />
+      <PageHeader title="My Classes" subtitle="The sections you teach this term." />
 
       {classes.length === 0 ? (
         <Card className="p-0">
@@ -47,7 +51,9 @@ export default function TeacherMyClasses() {
                     </p>
                   </div>
                 </div>
-                <Badge variant="primary">{cls.grade}-{cls.section}</Badge>
+                <Badge variant="primary">
+                  {cls.grade}-{cls.section}
+                </Badge>
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-2">

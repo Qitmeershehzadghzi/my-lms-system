@@ -75,8 +75,7 @@ function persistSession(session) {
 
 /** POST /auth/refresh — rotate refresh token into a fresh pair. */
 export async function refresh() {
-  const refreshToken =
-    typeof window !== "undefined" ? localStorage.getItem(REFRESH_KEY) : null;
+  const refreshToken = typeof window !== "undefined" ? localStorage.getItem(REFRESH_KEY) : null;
   if (!refreshToken) return { success: false, message: "No refresh token", data: null };
   const res = await apiFetch(`${AUTH_BASE}/refresh`, {
     method: "POST",

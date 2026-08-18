@@ -43,7 +43,12 @@ export default function TeacherPostHomework() {
     }
   };
 
-  if (loading) return <div className="space-y-4"><Skeleton className="h-96 w-full max-w-2xl rounded-2xl" /></div>;
+  if (loading)
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-96 w-full max-w-2xl rounded-2xl" />
+      </div>
+    );
 
   return (
     <div className="space-y-6">
@@ -60,26 +65,47 @@ export default function TeacherPostHomework() {
         <form onSubmit={handlePost} className="mt-5 space-y-4">
           <div>
             <label className="field-label">Select class *</label>
-            <select className="field field-select" value={classId} onChange={(e) => setClassId(e.target.value)}>
+            <select
+              className="field field-select"
+              value={classId}
+              onChange={(e) => setClassId(e.target.value)}
+            >
               <option value="">Select class</option>
               {classes.map((c) => (
-                <option key={c.id || c._id} value={c.id || c._id}>{c.name}</option>
+                <option key={c.id || c._id} value={c.id || c._id}>
+                  {c.name}
+                </option>
               ))}
             </select>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="field-label">Subject *</label>
-              <input className="field" placeholder="e.g. Mathematics" value={subject} onChange={(e) => setSubject(e.target.value)} />
+              <input
+                className="field"
+                placeholder="e.g. Mathematics"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+              />
             </div>
             <div>
               <label className="field-label">Due date *</label>
-              <input type="date" className="field" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <input
+                type="date"
+                className="field"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
             </div>
           </div>
           <div>
             <label className="field-label">Assignment title *</label>
-            <input className="field" placeholder="e.g. Exercise 4.2 Questions 1-5" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <input
+              className="field"
+              placeholder="e.g. Exercise 4.2 Questions 1-5"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
           </div>
           <div>
             <label className="field-label">Instructions / description</label>

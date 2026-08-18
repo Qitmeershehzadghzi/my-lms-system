@@ -49,7 +49,9 @@ export function ScanAttendance() {
           <CardContent className="space-y-4">
             <form onSubmit={handleScan} className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-muted-foreground block mb-1.5">Scan Status</label>
+                <label className="text-sm font-medium text-muted-foreground block mb-1.5">
+                  Scan Status
+                </label>
                 <div className="grid grid-cols-4 gap-2">
                   {[
                     { st: "present", label: "Present", color: "bg-success text-white" },
@@ -62,7 +64,9 @@ export function ScanAttendance() {
                       type="button"
                       onClick={() => setScanStatus(st)}
                       className={`py-1.5 px-2 rounded text-xs font-semibold uppercase transition border ${
-                        scanStatus === st ? `${color} border-transparent ring-2 ring-primary` : "bg-muted/50 text-foreground hover:bg-muted"
+                        scanStatus === st
+                          ? `${color} border-transparent ring-2 ring-primary`
+                          : "bg-muted/50 text-foreground hover:bg-muted"
                       }`}
                     >
                       {label}
@@ -72,7 +76,9 @@ export function ScanAttendance() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-muted-foreground">QR Code String / Card Scanner input</label>
+                <label className="text-sm font-medium text-muted-foreground">
+                  QR Code String / Card Scanner input
+                </label>
                 <Input
                   value={qrCode}
                   onChange={(e) => setQrCode(e.target.value)}
@@ -89,19 +95,44 @@ export function ScanAttendance() {
         </Card>
 
         {lastScanned && (
-          <Card className={lastScanned.alreadyMarked ? "border-amber/30 bg-amber-soft/40" : "border-success/30 bg-success/10"}>
+          <Card
+            className={
+              lastScanned.alreadyMarked
+                ? "border-amber/30 bg-amber-soft/40"
+                : "border-success/30 bg-success/10"
+            }
+          >
             <CardHeader>
-              <CardTitle className={`flex items-center gap-2 ${lastScanned.alreadyMarked ? "text-amber" : "text-success"}`}>
-                {lastScanned.alreadyMarked ? <AlertCircle className="size-5" /> : <CheckCircle2 className="size-5" />}
+              <CardTitle
+                className={`flex items-center gap-2 ${lastScanned.alreadyMarked ? "text-amber" : "text-success"}`}
+              >
+                {lastScanned.alreadyMarked ? (
+                  <AlertCircle className="size-5" />
+                ) : (
+                  <CheckCircle2 className="size-5" />
+                )}
                 {lastScanned.alreadyMarked ? "Attendance Updated" : "Attendance Verified"}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p><strong>Name:</strong> {lastScanned.user?.name}</p>
-              <p><strong>GR Number:</strong> {lastScanned.user?.grNumber || "N/A"}</p>
-              <p><strong>Role:</strong> {lastScanned.user?.role?.toUpperCase()}</p>
-              <p><strong>Check-in Time:</strong> {lastScanned.attendance?.checkInTime || "Just now"}</p>
-              <p><strong>Status:</strong> <span className="font-semibold uppercase">{lastScanned.attendance?.status || "PRESENT"}</span></p>
+              <p>
+                <strong>Name:</strong> {lastScanned.user?.name}
+              </p>
+              <p>
+                <strong>GR Number:</strong> {lastScanned.user?.grNumber || "N/A"}
+              </p>
+              <p>
+                <strong>Role:</strong> {lastScanned.user?.role?.toUpperCase()}
+              </p>
+              <p>
+                <strong>Check-in Time:</strong> {lastScanned.attendance?.checkInTime || "Just now"}
+              </p>
+              <p>
+                <strong>Status:</strong>{" "}
+                <span className="font-semibold uppercase">
+                  {lastScanned.attendance?.status || "PRESENT"}
+                </span>
+              </p>
               {lastScanned.alreadyMarked && (
                 <p className="text-xs text-amber-700 dark:text-amber-400 mt-2 font-medium">
                   Note: A record for today already existed for this person and was updated.

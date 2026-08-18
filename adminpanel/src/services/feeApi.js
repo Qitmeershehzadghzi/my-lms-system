@@ -2,45 +2,92 @@ import { apiFetch } from "./apiClient";
 import { FEE_TERMS } from "@/utils/constants";
 
 export const feeApi = {
+  // Fee Structures
+  async getFeeStructures(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return apiFetch(`/fees/structure${q ? `?${q}` : ""}`);
+  },
   async getStructure() {
     return apiFetch("/fees/structure");
   },
-  async updateStructure(id, amount) {
+  async createFeeStructure(data) {
+    return apiFetch("/fees/structure", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+  async updateFeeStructure(id, data) {
     return apiFetch(`/fees/structure/${id}`, {
       method: "PUT",
-      body: JSON.stringify({ amount }),
+      body: JSON.stringify(data),
     });
   },
-  async getRecords(filters) {
-    const params = new URLSearchParams();
-    if (filters?.classId && filters.classId !== "all") params.append("classId", filters.classId);
-    if (filters?.term && filters.term !== "all") params.append("term", filters.term);
-    if (filters?.status && filters.status !== "all") params.append("status", filters.status);
-    if (filters?.search) params.append("search", filters.search);
-    const query = params.toString();
-    return apiFetch(`/fees/records${query ? `?${query}` : ""}`);
+  async deleteFeeStructure(id) {
+    return apiFetch(`/fees/structure/${id}`, {
+      method: "DELETE",
+    });
   },
-  /** Record a payment against a student's fee record. */
-  async recordPayment(recordId, amount, method) {
-    return apiFetch(`/fees/${recordId}/record-payment`, {
+
+  // Fee Collections
+  async getCollections(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return apiFetch(`/fees/collection${q ? `?${q}` : ""}`);
+  },
+  async collectFee(data) {
+    return apiFetch("/fees/collection", {
       method: "POST",
-      body: JSON.stringify({ amount, method }),
+      body: JSON.stringify(data),
     });
   },
-  /** Students with outstanding balances for due reports. */
+
+  // Due Reports
+  async getDueReports(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return apiFetch(`/fees/due-reports${q ? `?${q}` : ""}`);
+  },
   async getDueList(filters) {
-    const params = new URLSearchParams();
-    if (filters?.classId && filters.classId !== "all") params.append("classId", filters.classId);
-    if (filters?.term && filters.term !== "all") params.append("term", filters.term);
-    const query = params.toString();
-    return apiFetch(`/fees/due${query ? `?${query}` : ""}`);
+    return this.getDueReports(filters);
   },
-  /** Daily fee collection trend for the dashboard chart. */
-  async getCollectionTrend(days = 7) {
-    return apiFetch(`/fees/collection-trend?days=${days}`);
+
+  // 3-Part Monthly Fee Challan Engine
+  async generateBulkChallans(data) {
+    return apiFetch("/fees/challans/generate-bulk", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   },
+  async getChallans(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return apiFetch(`/fees/challans${q ? `?${q}` : ""}`);
+  },
+  async getChallanById(id) {
+    return apiFetch(`/fees/challans/${id}`);
+  },
+  async payChallan(id, data) {
+    return apiFetch(`/fees/challans/${id}/pay`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+  getChallanPdfUrl(id) {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || "/api";
+    return `${baseUrl}/fees/challans/${id}/pdf`;
+  },
+
+  // WhatsApp Automated Fee Reminders
+  async sendReminders(data = {}) {
+    return apiFetch("/fees/challans/send-reminders", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+  async sendSingleReminder(id) {
+    return apiFetch(`/fees/challans/${id}/remind`, {
+      method: "POST",
+    });
+  },
+
   async getTermOptions() {
     return { success: true, data: [...FEE_TERMS] };
   },
 };
-

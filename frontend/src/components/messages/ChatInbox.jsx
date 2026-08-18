@@ -9,7 +9,13 @@ import { useRealtime } from "@/context/RealtimeContext";
 import { cn } from "@/lib/utils";
 import { initials } from "@/utils/formatters";
 
-export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMessage, markThreadRead }) {
+export function ChatInbox({
+  fetchThreads,
+  fetchMessages,
+  fetchContacts,
+  sendMessage,
+  markThreadRead,
+}) {
   const { user } = useAuth();
   const { connected, subscribe, clearUnread } = useRealtime();
 
@@ -50,14 +56,12 @@ export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMess
       else setMessages([]);
       if (read.success) {
         setThreads((prev) =>
-          (prev || []).map((t) =>
-            t.threadId === threadId ? { ...t, unreadCount: 0 } : t
-          )
+          (prev || []).map((t) => (t.threadId === threadId ? { ...t, unreadCount: 0 } : t)),
         );
       }
       scrollToBottom();
     },
-    [fetchMessages, markThreadRead, scrollToBottom]
+    [fetchMessages, markThreadRead, scrollToBottom],
   );
 
   /* ------------------------------ sending ------------------------------ */
@@ -101,7 +105,7 @@ export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMess
       const sid = m.senderId?.id || m.senderId?._id?.toString();
       return sid === user?.id;
     },
-    [user?.id]
+    [user?.id],
   );
 
   /* --------------------------- real-time ------------------------------- */
@@ -138,16 +142,14 @@ export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMess
       const { messageId, threadId } = payload || {};
       if (!threadId || threadId !== activeId || !messageId) return;
       setMessages((prev) =>
-        (prev || []).map((m) => (m.id === messageId ? { ...m, read: true } : m))
+        (prev || []).map((m) => (m.id === messageId ? { ...m, read: true } : m)),
       );
     });
 
     // Thread read receipt: the other party read our messages → green ticks.
     const unsubThreadRead = subscribe("thread:read", (payload) => {
       if (payload?.threadId !== activeId) return;
-      setMessages((prev) =>
-        (prev || []).map((m) => (isMine(m) ? { ...m, read: true } : m))
-      );
+      setMessages((prev) => (prev || []).map((m) => (isMine(m) ? { ...m, read: true } : m)));
     });
 
     return () => {
@@ -165,22 +167,19 @@ export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMess
     else setContacts([]);
   }, [fetchContacts]);
 
-  const startThread = useCallback(
-    (contact) => {
-      setPickerOpen(false);
-      setSearch("");
-      setActiveId(contact.id);
-      setActiveOther(contact);
-      setMessages([]);
-    },
-    []
-  );
+  const startThread = useCallback((contact) => {
+    setPickerOpen(false);
+    setSearch("");
+    setActiveId(contact.id);
+    setActiveOther(contact);
+    setMessages([]);
+  }, []);
 
   const filteredContacts = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return contacts;
     return contacts.filter(
-      (c) => c.name?.toLowerCase().includes(q) || c.grNumber?.toLowerCase().includes(q)
+      (c) => c.name?.toLowerCase().includes(q) || c.grNumber?.toLowerCase().includes(q),
     );
   }, [contacts, search]);
 
@@ -231,13 +230,16 @@ export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMess
             />
           ) : (
             <div className="space-y-1">
-              {(search.trim() ? threads.filter((t) => t.other?.name?.toLowerCase().includes(search.toLowerCase())) : threads).map((t) => (
+              {(search.trim()
+                ? threads.filter((t) => t.other?.name?.toLowerCase().includes(search.toLowerCase()))
+                : threads
+              ).map((t) => (
                 <button
                   key={t.threadId}
                   onClick={() => openThread(t.threadId)}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
-                    activeId === t.threadId ? "bg-primary/10" : "hover:bg-muted"
+                    activeId === t.threadId ? "bg-primary/10" : "hover:bg-muted",
                   )}
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full gradient-primary text-xs font-semibold text-primary-foreground">
@@ -245,7 +247,9 @@ export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMess
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium">{t.other?.name || "Unknown"}</span>
+                      <span className="truncate text-sm font-medium">
+                        {t.other?.name || "Unknown"}
+                      </span>
                       {t.lastMessage?.createdAt && (
                         <span className="shrink-0 text-[11px] text-muted-foreground">
                           {timeOf(t.lastMessage.createdAt)}
@@ -300,7 +304,7 @@ export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMess
                   <span
                     className={cn(
                       "h-1.5 w-1.5 rounded-full",
-                      connected ? "bg-success" : "bg-muted-foreground/50"
+                      connected ? "bg-success" : "bg-muted-foreground/50",
                     )}
                   />
                   {connected ? "Live · real-time enabled" : "Reconnecting…"}
@@ -340,18 +344,35 @@ export function ChatInbox({ fetchThreads, fetchMessages, fetchContacts, sendMess
                             "max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-sm",
                             mine
                               ? "rounded-br-md bg-primary text-primary-foreground"
-                              : "rounded-bl-md border border-border bg-muted/50"
+                              : "rounded-bl-md border border-border bg-muted/50",
                           )}
                         >
                           {m.subject && m.subject !== "No Subject" && (
-                            <div className={cn("mb-0.5 text-xs font-semibold", mine ? "text-primary-foreground/80" : "text-primary")}>
+                            <div
+                              className={cn(
+                                "mb-0.5 text-xs font-semibold",
+                                mine ? "text-primary-foreground/80" : "text-primary",
+                              )}
+                            >
                               {m.subject}
                             </div>
                           )}
                           <div className="whitespace-pre-wrap break-words">{m.body}</div>
-                          <div className={cn("mt-1 flex items-center justify-end gap-1 text-[10px]", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                          <div
+                            className={cn(
+                              "mt-1 flex items-center justify-end gap-1 text-[10px]",
+                              mine ? "text-primary-foreground/70" : "text-muted-foreground",
+                            )}
+                          >
                             {timeOf(m.createdAt)}
-                            {mine && <CheckCheck className={cn("h-3.5 w-3.5", m.read ? "text-success" : "opacity-60")} />}
+                            {mine && (
+                              <CheckCheck
+                                className={cn(
+                                  "h-3.5 w-3.5",
+                                  m.read ? "text-success" : "opacity-60",
+                                )}
+                              />
+                            )}
                           </div>
                         </div>
                       </div>

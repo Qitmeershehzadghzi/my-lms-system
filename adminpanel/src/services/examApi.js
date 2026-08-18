@@ -53,5 +53,8 @@ export const examApi = {
     const query = params.toString();
     return apiFetch(`/exams/merit-list${query ? `?${query}` : ""}`);
   },
+  getReportCardPdfUrl(studentId, examId) {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || "/api";
+    return `${baseUrl}/exams/results/student/${studentId}/pdf${examId ? `?examId=${examId}` : ""}`;
+  },
 };
-

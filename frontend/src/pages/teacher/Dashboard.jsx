@@ -24,14 +24,62 @@ import { cn } from "@/lib/utils";
 
 /** Quick-access tiles — pure navigation, no new data. */
 const QUICK_LINKS = [
-  { to: "/teacher/classes", label: "My Classes", desc: "Rosters & sections", icon: Users, tone: "from-primary to-violet" },
-  { to: "/teacher/timetable", label: "Timetable", desc: "Teaching schedule", icon: BookOpen, tone: "from-teal to-sky" },
-  { to: "/teacher/mark", label: "Mark Attendance", desc: "Take today's roll", icon: ClipboardEdit, tone: "from-success to-teal" },
-  { to: "/teacher/homework", label: "Post Homework", desc: "New assignment", icon: ClipboardList, tone: "from-amber to-rose" },
-  { to: "/teacher/upload", label: "Upload Content", desc: "Share materials", icon: Upload, tone: "from-violet to-primary" },
-  { to: "/teacher/marks", label: "Enter Marks", desc: "Exam results", icon: Award, tone: "from-sky to-primary" },
-  { to: "/teacher/grade-homework", label: "Grade Homework", desc: "Review submissions", icon: ListChecks, tone: "from-teal to-success" },
-  { to: "/teacher/lesson-plans", label: "Lesson Plans", desc: "Weekly plans", icon: BookMarked, tone: "from-rose to-amber" },
+  {
+    to: "/teacher/classes",
+    label: "My Classes",
+    desc: "Rosters & sections",
+    icon: Users,
+    tone: "from-primary to-violet",
+  },
+  {
+    to: "/teacher/timetable",
+    label: "Timetable",
+    desc: "Teaching schedule",
+    icon: BookOpen,
+    tone: "from-teal to-sky",
+  },
+  {
+    to: "/teacher/mark",
+    label: "Mark Attendance",
+    desc: "Take today's roll",
+    icon: ClipboardEdit,
+    tone: "from-success to-teal",
+  },
+  {
+    to: "/teacher/homework",
+    label: "Post Homework",
+    desc: "New assignment",
+    icon: ClipboardList,
+    tone: "from-amber to-rose",
+  },
+  {
+    to: "/teacher/upload",
+    label: "Upload Content",
+    desc: "Share materials",
+    icon: Upload,
+    tone: "from-violet to-primary",
+  },
+  {
+    to: "/teacher/marks",
+    label: "Enter Marks",
+    desc: "Exam results",
+    icon: Award,
+    tone: "from-sky to-primary",
+  },
+  {
+    to: "/teacher/grade-homework",
+    label: "Grade Homework",
+    desc: "Review submissions",
+    icon: ListChecks,
+    tone: "from-teal to-success",
+  },
+  {
+    to: "/teacher/lesson-plans",
+    label: "Lesson Plans",
+    desc: "Weekly plans",
+    icon: BookMarked,
+    tone: "from-rose to-amber",
+  },
 ];
 
 /**
@@ -43,7 +91,15 @@ export default function TeacherDashboard() {
   const { user } = useAuth();
   const { data, loading } = useFetch(() => getDashboard(), []);
 
-  if (loading) return <div className="space-y-6"><Skeleton className="h-44 w-full rounded-3xl" />{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}</div>;
+  if (loading)
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-44 w-full rounded-3xl" />
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-28 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
 
   const counts = data?.counts ?? {};
   const modules = data?.modules ?? {};
@@ -116,7 +172,12 @@ export default function TeacherDashboard() {
             to={q.to}
             className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lift"
           >
-            <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md transition-transform duration-300 group-hover:scale-105", q.tone)}>
+            <span
+              className={cn(
+                "flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md transition-transform duration-300 group-hover:scale-105",
+                q.tone,
+              )}
+            >
               <q.icon className="size-5" />
             </span>
             <span className="min-w-0">

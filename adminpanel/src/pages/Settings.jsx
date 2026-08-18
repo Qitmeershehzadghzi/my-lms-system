@@ -11,7 +11,7 @@ import { useFetch } from "@/hooks/useFetch";
 import { settingsApi } from "@/services/settingsApi";
 
 export function Settings() {
-  const { data: settingsData, loading, refetch } = useFetch(() => settingsApi.getSettings(), []);
+  const { data: settingsData, refetch } = useFetch(() => settingsApi.getSettings(), []);
   const [academicYear, setAcademicYear] = useState("2026-2027");
   const [currency, setCurrency] = useState("PKR");
   const [timezone, setTimezone] = useState("Asia/Karachi");
@@ -65,15 +65,27 @@ export function Settings() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
               <Label>Academic Year</Label>
-              <Input value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} placeholder="2026-2027" />
+              <Input
+                value={academicYear}
+                onChange={(e) => setAcademicYear(e.target.value)}
+                placeholder="2026-2027"
+              />
             </div>
             <div className="space-y-2">
               <Label>Currency Code</Label>
-              <Input value={currency} onChange={(e) => setCurrency(e.target.value)} placeholder="PKR" />
+              <Input
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                placeholder="PKR"
+              />
             </div>
             <div className="space-y-2">
               <Label>Timezone</Label>
-              <Input value={timezone} onChange={(e) => setTimezone(e.target.value)} placeholder="Asia/Karachi" />
+              <Input
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+                placeholder="Asia/Karachi"
+              />
             </div>
           </div>
 
@@ -81,7 +93,9 @@ export function Settings() {
             <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/20 p-4">
               <div>
                 <p className="font-medium text-sm">Allow Student Login</p>
-                <p className="text-xs text-muted-foreground">Permit students to log into their student portal account.</p>
+                <p className="text-xs text-muted-foreground">
+                  Permit students to log into their student portal account.
+                </p>
               </div>
               <Switch
                 checked={allowStudentLogin}
@@ -92,7 +106,9 @@ export function Settings() {
             <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/20 p-4">
               <div>
                 <p className="font-medium text-sm">Automated QR Gate Attendance</p>
-                <p className="text-xs text-muted-foreground">Automatically mark check-in time upon QR scan without manual confirmation.</p>
+                <p className="text-xs text-muted-foreground">
+                  Automatically mark check-in time upon QR scan without manual confirmation.
+                </p>
               </div>
               <Switch
                 checked={autoAttendance}

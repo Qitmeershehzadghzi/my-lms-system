@@ -11,6 +11,8 @@ const examSchema = createSchema({
   status: { type: String, enum: ["scheduled", "active", "completed"], default: "scheduled" },
   description: { type: String, trim: true, default: "" },
   isActive: { type: Boolean, default: true },
+  // Results/report cards are only visible to portals once the exam is published.
+  published: { type: Boolean, default: false },
 });
 
 module.exports = mongoose.model("Exam", examSchema);

@@ -52,8 +52,46 @@ const deleteContent = asyncHandler(async (req, res) => {
   return success(res, { id: req.params.id }, "Content deleted successfully");
 });
 
+/**
+ * PUT /api/content/:id
+ * Updates a content item's editable fields (title, description, fileUrl,
+ * fileType, targetRole, classId, subject).
+ */
+const updateContent = asyncHandler(async (req, res) => {
+  const item = await Content.findOne({ _id: req.params.id, ...req.tenantFilter });
+  if (!item) throw new ApiError(404, "Content not found");
+
+  const allowed = ["title", "description", "fileUrl", "fileType", "targetRole", "classId", "subject"];
+  for (const key of allowed) {
+    if (req.body[key] !== undefined) item[key] = req.body[key];
+  }
+
+  await item.save();
+  return success(res, item, "Content updated successfully");
+});
+
+/**
+ * PUT /api/content/:id/approval  { approval: "pending" | "approved" | "rejected" }
+ * Admin/principal review gate for teacher-uploaded content.
+ */
+const setContentApproval = asyncHandler(async (req, res) => {
+  const { approval } = req.body;
+  if (!["pending", "approved", "rejected"].includes(approval)) {
+    throw new ApiError(400, "approval must be one of: pending, approved, rejected");
+  }
+
+  const item = await Content.findOne({ _id: req.params.id, ...req.tenantFilter });
+  if (!item) throw new ApiError(404, "Content not found");
+
+  item.approval = approval;
+  await item.save();
+  return success(res, item, `Content ${approval}`);
+});
+
 module.exports = {
   getContent,
   createContent,
+  updateContent,
+  setContentApproval,
   deleteContent,
 };

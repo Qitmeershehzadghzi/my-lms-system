@@ -2,11 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import {
-  connectSocket,
-  disconnectSocket,
-  refreshSocketAuth,
-} from "@/services/socketClient";
+import { connectSocket, disconnectSocket, refreshSocketAuth } from "@/services/socketClient";
 import { homeForRole } from "@/utils/constants";
 
 const RealtimeContext = createContext(null);
@@ -60,8 +56,7 @@ export function RealtimeProvider({ children }) {
     const onMessageNew = (data) => {
       emit("message:new", data);
       if (
-        (data?.receiverId?.id === user.id ||
-          data?.receiverId?._id?.toString() === user.id) &&
+        (data?.receiverId?.id === user.id || data?.receiverId?._id?.toString() === user.id) &&
         !onMessagesPageRef.current
       ) {
         setUnread((count) => count + 1);

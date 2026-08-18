@@ -1,20 +1,18 @@
 const env = require("../config/env");
 const logger = require("../utils/logger");
+const { buildWhatsAppFeeReminder, buildWhatsAppAbsenceAlert } = require("./templates/communicationTemplates");
 
 /**
  * WHATSAPP SERVICE — sends text messages via the Meta WhatsApp Cloud API.
  *
- * This is the delivery channel the Weak-Topic Report (and later fee reminders,
- * bus notifications, etc.) uses to reach parents on WhatsApp — the channel
- * most Pakistani parents actually check.
+ * Used for:
+ * 1. Weak-Topic Reports & AI Study Recommendations
+ * 2. Automated Fee Reminders for Defaulters with Due Amounts & Arrears
+ * 3. Instant Absence Alerts when a student is marked absent
  *
  * Configuration (in .env):
  *   WHATSAPP_PHONE_ID=1234567890            # Meta business phone-number ID
  *   WHATSAPP_TOKEN=EAAG...                  # Meta Graph API access token
- *
- * Until those are set the service is a no-op that logs the message it would
- * have sent and reports status "not_configured" — flows never crash and the
- * rest of the system stays fully usable.
  */
 
 const isConfigured = () => Boolean(env.whatsappPhoneId && env.whatsappToken);
@@ -29,7 +27,6 @@ const normalizePhone = (phone) => {
   if (digits.startsWith("92") && digits.length === 12) return `+${digits}`;
   if (digits.startsWith("0") && digits.length === 11) return `+92${digits.slice(1)}`;
   if (digits.startsWith("3") && digits.length === 10) return `+92${digits}`;
-  // Unknown format — pass through unchanged rather than guessing wrong.
   return String(phone || "").trim();
 };
 
@@ -76,4 +73,26 @@ const sendText = async (to, message) => {
   }
 };
 
-module.exports = { sendText, isConfigured, normalizePhone };
+/**
+ * Dispatches a formatted bilingual Fee Reminder via WhatsApp.
+ */
+const sendFeeReminder = async (phone, data) => {
+  const message = buildWhatsAppFeeReminder(data);
+  return sendText(phone, message);
+};
+
+/**
+ * Dispatches a formatted bilingual Instant Absence Alert via WhatsApp.
+ */
+const sendAbsenceAlert = async (phone, data) => {
+  const message = buildWhatsAppAbsenceAlert(data);
+  return sendText(phone, message);
+};
+
+module.exports = {
+  sendText,
+  isConfigured,
+  normalizePhone,
+  sendFeeReminder,
+  sendAbsenceAlert,
+};

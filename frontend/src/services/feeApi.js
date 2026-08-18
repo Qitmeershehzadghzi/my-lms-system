@@ -1,7 +1,7 @@
 import { apiFetch } from "./apiClient";
 
 export const feeApi = {
-  async getFeeStructures(params) {
+  async getFeeStructures(params = {}) {
     const q = new URLSearchParams(params).toString();
     return apiFetch(`/fees/structure${q ? `?${q}` : ""}`);
   },
@@ -22,7 +22,7 @@ export const feeApi = {
       method: "DELETE",
     });
   },
-  async getCollections(params) {
+  async getCollections(params = {}) {
     const q = new URLSearchParams(params).toString();
     return apiFetch(`/fees/collection${q ? `?${q}` : ""}`);
   },
@@ -32,7 +32,7 @@ export const feeApi = {
       body: JSON.stringify(payload),
     });
   },
-  async getDueReports(params) {
+  async getDueReports(params = {}) {
     const q = new URLSearchParams(params).toString();
     return apiFetch(`/fees/due-reports${q ? `?${q}` : ""}`);
   },
@@ -41,5 +41,14 @@ export const feeApi = {
   },
   async getChildStatus(studentId) {
     return apiFetch(`/fees/child-status/${studentId}`);
+  },
+  // 3-Part Challans
+  async getChallans(params = {}) {
+    const q = new URLSearchParams(params).toString();
+    return apiFetch(`/fees/challans${q ? `?${q}` : ""}`);
+  },
+  getChallanPdfUrl(id) {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || "/api";
+    return `${baseUrl}/fees/challans/${id}/pdf`;
   },
 };

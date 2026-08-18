@@ -2,7 +2,7 @@
  *  Schools list comes from GET /schools; campuses from
  *  GET /schools/:id/campuses; campus creation via POST. */
 import { useState } from "react";
-import { Building2, Check, Clock3, ExternalLink, Plus, School, SlidersHorizontal, X } from "lucide-react";
+import { Building2, Check, Clock3, Plus, School, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Loader } from "@/components/common/Loader";
@@ -43,15 +43,12 @@ export function ManageSchools() {
       toast.error(res.message || `Could not ${decision} the request`);
       return;
     }
-    toast.success(
-      decision === "approve" ? "School request approved" : "School request rejected",
-      {
-        description:
-          decision === "approve" && res.data?.school
-            ? `${res.data.school.name} (${res.data.school.code}) created`
-            : request.schoolName,
-      },
-    );
+    toast.success(decision === "approve" ? "School request approved" : "School request rejected", {
+      description:
+        decision === "approve" && res.data?.school
+          ? `${res.data.school.name} (${res.data.school.code}) created`
+          : request.schoolName,
+    });
     void refetchRequests();
     void refetch();
   };
@@ -105,8 +102,14 @@ export function ManageSchools() {
           <div className="flex items-center gap-3">
             <School className="size-6 text-primary" />
             <div>
-              <p className="font-semibold text-sm">Currently Managing: <span className="text-primary font-bold">{activeSchool.name}</span></p>
-              <p className="text-xs text-muted-foreground">All sidebar options (Students, Teachers, Classes, Fees, Exams) are now scoped to this school.</p>
+              <p className="font-semibold text-sm">
+                Currently Managing:{" "}
+                <span className="text-primary font-bold">{activeSchool.name}</span>
+              </p>
+              <p className="text-xs text-muted-foreground">
+                All sidebar options (Students, Teachers, Classes, Fees, Exams) are now scoped to
+                this school.
+              </p>
             </div>
           </div>
           <Button variant="outline" size="sm" onClick={() => clearActiveSchool()}>
@@ -132,7 +135,10 @@ export function ManageSchools() {
           </div>
           <ul className="divide-y divide-border">
             {(requests ?? []).map((r) => (
-              <li key={r.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <li
+                key={r.id}
+                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div className="min-w-0">
                   <p className="truncate font-medium">{r.schoolName}</p>
                   <p className="text-xs text-muted-foreground">
@@ -171,16 +177,26 @@ export function ManageSchools() {
           {schools.map((school) => {
             const isCurrent = activeSchool?.id === school.id;
             return (
-              <section key={school.id} className={`surface-card overflow-hidden transition-all ${isCurrent ? 'ring-2 ring-primary' : ''}`}>
+              <section
+                key={school.id}
+                className={`surface-card overflow-hidden transition-all ${isCurrent ? "ring-2 ring-primary" : ""}`}
+              >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4">
-                  <div className="flex items-center gap-3 cursor-pointer" onClick={() => void toggleExpand(school)}>
+                  <div
+                    className="flex items-center gap-3 cursor-pointer"
+                    onClick={() => void toggleExpand(school)}
+                  >
                     <span className="flex size-10 items-center justify-center rounded-lg bg-primary-soft text-primary">
                       <School className="size-5" />
                     </span>
                     <div>
                       <div className="flex items-center gap-2">
                         <p className="font-display text-lg font-semibold">{school.name}</p>
-                        {isCurrent && <Badge variant="default" className="bg-primary text-white">Active Scope</Badge>}
+                        {isCurrent && (
+                          <Badge variant="default" className="bg-primary text-white">
+                            Active Scope
+                          </Badge>
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {school.code} · {school.city || "—"} ·{" "}
@@ -193,7 +209,7 @@ export function ManageSchools() {
                     <Badge variant="secondary">
                       {(campuses[school.id] ?? []).length || 0} campuses
                     </Badge>
-                    
+
                     <Button
                       variant={isCurrent ? "secondary" : "default"}
                       size="sm"
@@ -230,7 +246,10 @@ export function ManageSchools() {
                     {(campuses[school.id] ?? []).length ? (
                       <ul className="divide-y divide-border rounded-lg border border-border bg-background">
                         {(campuses[school.id] ?? []).map((c) => (
-                          <li key={c.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
+                          <li
+                            key={c.id}
+                            className="flex items-center justify-between px-4 py-2.5 text-sm"
+                          >
                             <span className="flex items-center gap-2 font-medium">
                               <Building2 className="size-4 text-primary" />
                               {c.name}

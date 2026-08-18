@@ -1,6 +1,15 @@
 /** Topbar — glassmorphic premium header for Digitalize School System admin panel */
 import { useNavigate, useLocation } from "react-router-dom";
-import { Bell, CalendarDays, ChevronRight, LogOut, Settings2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  ChevronRight,
+  LogOut,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import { toast } from "sonner";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
@@ -8,7 +17,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -20,7 +28,10 @@ import { initials } from "@/utils/formatters";
 const roleLabel = (role) =>
   ROLES[role?.toLowerCase()]?.label ??
   (role
-    ? role.split(/[\s_-]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
+    ? role
+        .split(/[\s_-]+/)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ")
     : "");
 
 /** Maps URL segments to breadcrumb labels */
@@ -102,7 +113,8 @@ export function Topbar() {
         backdropFilter: "blur(20px) saturate(1.8)",
         WebkitBackdropFilter: "blur(20px) saturate(1.8)",
         borderBottom: "1px solid var(--color-border)",
-        boxShadow: "0 1px 0 color-mix(in oklab, var(--color-primary) 8%, transparent), 0 4px 24px -8px color-mix(in oklab, var(--color-foreground) 14%, transparent)",
+        boxShadow:
+          "0 1px 0 color-mix(in oklab, var(--color-primary) 8%, transparent), 0 4px 24px -8px color-mix(in oklab, var(--color-foreground) 14%, transparent)",
       }}
     >
       {/* Left: trigger + breadcrumb */}
@@ -116,8 +128,10 @@ export function Topbar() {
         />
         <div className="hidden sm:block">
           <Breadcrumb />
-          <p className="flex items-center gap-1.5 text-[11px] mt-0.5"
-            style={{ color: "var(--color-muted-foreground)" }}>
+          <p
+            className="flex items-center gap-1.5 text-[11px] mt-0.5"
+            style={{ color: "var(--color-muted-foreground)" }}
+          >
             <CalendarDays className="size-3" />
             {today}
           </p>
@@ -168,7 +182,10 @@ export function Topbar() {
                 {initials(admin?.name ?? "A")}
               </span>
               <span className="hidden text-left leading-tight sm:block">
-                <span className="block text-sm font-semibold" style={{ color: "var(--color-foreground)" }}>
+                <span
+                  className="block text-sm font-semibold"
+                  style={{ color: "var(--color-foreground)" }}
+                >
                   {admin?.name ?? "Admin"}
                 </span>
                 <span className="block text-[11px] font-medium" style={{ color: roleColor }}>
@@ -184,7 +201,8 @@ export function Topbar() {
             style={{
               background: "var(--color-popover)",
               border: "1px solid var(--color-border)",
-              boxShadow: "0 16px 48px -8px color-mix(in oklab, var(--color-foreground) 30%, transparent)",
+              boxShadow:
+                "0 16px 48px -8px color-mix(in oklab, var(--color-foreground) 30%, transparent)",
             }}
           >
             {/* User info header */}
@@ -193,25 +211,40 @@ export function Topbar() {
                 <span
                   className="flex size-10 items-center justify-center rounded-xl text-sm font-bold text-white"
                   style={{
-                    background: "linear-gradient(135deg, oklch(0.52 0.22 262), oklch(0.7 0.17 200))",
+                    background:
+                      "linear-gradient(135deg, oklch(0.52 0.22 262), oklch(0.7 0.17 200))",
                   }}
                 >
                   {initials(admin?.name ?? "A")}
                 </span>
                 <div className="min-w-0">
-                  <p className="font-semibold truncate" style={{ color: "var(--color-foreground)", fontSize: "0.875rem" }}>
+                  <p
+                    className="font-semibold truncate"
+                    style={{ color: "var(--color-foreground)", fontSize: "0.875rem" }}
+                  >
                     {admin?.name ?? "Admin"}
                   </p>
-                  <p className="truncate text-xs" style={{ color: "var(--color-muted-foreground)" }}>
+                  <p
+                    className="truncate text-xs"
+                    style={{ color: "var(--color-muted-foreground)" }}
+                  >
                     {admin?.email}
                   </p>
                 </div>
               </div>
               {/* Role badge */}
-              <div className="mt-2.5 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5"
-                style={{ background: "color-mix(in oklab, var(--color-primary) 10%, transparent)", border: "1px solid color-mix(in oklab, var(--color-primary) 18%, transparent)" }}>
+              <div
+                className="mt-2.5 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5"
+                style={{
+                  background: "color-mix(in oklab, var(--color-primary) 10%, transparent)",
+                  border: "1px solid color-mix(in oklab, var(--color-primary) 18%, transparent)",
+                }}
+              >
                 <Sparkles className="size-3" style={{ color: "var(--color-primary)" }} />
-                <span className="text-[11px] font-semibold" style={{ color: "var(--color-primary)" }}>
+                <span
+                  className="text-[11px] font-semibold"
+                  style={{ color: "var(--color-primary)" }}
+                >
                   {roleLabel(admin?.role)}
                 </span>
               </div>

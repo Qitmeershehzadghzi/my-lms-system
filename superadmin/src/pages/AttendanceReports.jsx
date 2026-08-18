@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Filter, RotateCcw } from "lucide-react";
+import { Plus, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
@@ -27,18 +27,31 @@ export function AttendanceReports() {
   const [markDate, setMarkDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [saving, setSaving] = useState(false);
 
-  const { data: reportData, loading, refetch } = useFetch(
-    () => attendanceApi.getReports({ date, role, status }),
-    [date, role, status]
-  );
+  const {
+    data: reportData,
+    loading,
+    refetch,
+  } = useFetch(() => attendanceApi.getReports({ date, role, status }), [date, role, status]);
 
   const { data: studentsData } = useFetch(() => studentApi.getStudents(), []);
   const { data: teachersData } = useFetch(() => teacherApi.getTeachers(), []);
   const { data: staffData } = useFetch(() => staffApi.getStaff(), []);
 
-  const studentsList = Array.isArray(studentsData?.data) ? studentsData.data : Array.isArray(studentsData) ? studentsData : [];
-  const teachersList = Array.isArray(teachersData?.data) ? teachersData.data : Array.isArray(teachersData) ? teachersData : [];
-  const staffMembersList = Array.isArray(staffData?.data) ? staffData.data : Array.isArray(staffData) ? staffData : [];
+  const studentsList = Array.isArray(studentsData?.data)
+    ? studentsData.data
+    : Array.isArray(studentsData)
+      ? studentsData
+      : [];
+  const teachersList = Array.isArray(teachersData?.data)
+    ? teachersData.data
+    : Array.isArray(teachersData)
+      ? teachersData
+      : [];
+  const staffMembersList = Array.isArray(staffData?.data)
+    ? staffData.data
+    : Array.isArray(staffData)
+      ? staffData
+      : [];
 
   // Teachers come from BOTH /teachers and /staff — merge and dedupe by id so
   // React keys stay unique (previously caused "two children with the same key").
@@ -58,16 +71,17 @@ export function AttendanceReports() {
     return true;
   });
 
-  const summary = reportData?.summary || reportData?.data?.summary || { total: 0, present: 0, absent: 0, late: 0, leave: 0 };
+  const summary = reportData?.summary ||
+    reportData?.data?.summary || { total: 0, present: 0, absent: 0, late: 0, leave: 0 };
   const rows = Array.isArray(reportData?.records)
     ? reportData.records
     : Array.isArray(reportData?.data?.records)
-    ? reportData.data.records
-    : Array.isArray(reportData?.data)
-    ? reportData.data
-    : Array.isArray(reportData)
-    ? reportData
-    : [];
+      ? reportData.data.records
+      : Array.isArray(reportData?.data)
+        ? reportData.data
+        : Array.isArray(reportData)
+          ? reportData
+          : [];
 
   const handleManualMark = async () => {
     if (!targetId) {
@@ -110,7 +124,12 @@ export function AttendanceReports() {
       key: "date",
       header: "Date",
       value: (r) => new Date(r.date).toLocaleDateString(),
-      cell: (r) => new Date(r.date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
+      cell: (r) =>
+        new Date(r.date).toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        }),
     },
     {
       key: "user",
@@ -122,13 +141,16 @@ export function AttendanceReports() {
       key: "role",
       header: "Role",
       value: (r) => r.userRole || r.userId?.role || "student",
-      cell: (r) => <Badge variant="outline">{(r.userRole || r.userId?.role || "student").toUpperCase()}</Badge>,
+      cell: (r) => (
+        <Badge variant="outline">{(r.userRole || r.userId?.role || "student").toUpperCase()}</Badge>
+      ),
     },
     {
       key: "class",
       header: "Class",
       value: (r) => r.classId?.name || "N/A",
-      cell: (r) => (r.classId?.name ? `${r.classId.name} (${r.classId.grade}-${r.classId.section})` : "N/A"),
+      cell: (r) =>
+        r.classId?.name ? `${r.classId.name} (${r.classId.grade}-${r.classId.section})` : "N/A",
     },
     {
       key: "status",
@@ -139,15 +161,24 @@ export function AttendanceReports() {
           r.status === "present"
             ? "bg-success hover:bg-success/90 text-white"
             : r.status === "absent"
-            ? "bg-destructive hover:bg-destructive/90 text-white"
-            : r.status === "late"
-            ? "bg-amber hover:bg-amber/90 text-white"
-            : "bg-sky hover:bg-sky/90 text-white";
+              ? "bg-destructive hover:bg-destructive/90 text-white"
+              : r.status === "late"
+                ? "bg-amber hover:bg-amber/90 text-white"
+                : "bg-sky hover:bg-sky/90 text-white";
 
-        return <span className={`px-2 py-0.5 rounded text-xs font-semibold uppercase ${colorClass}`}>{r.status}</span>;
+        return (
+          <span className={`px-2 py-0.5 rounded text-xs font-semibold uppercase ${colorClass}`}>
+            {r.status}
+          </span>
+        );
       },
     },
-    { key: "time", header: "Check-in Time", value: (r) => r.checkInTime || "N/A", cell: (r) => r.checkInTime || "N/A" },
+    {
+      key: "time",
+      header: "Check-in Time",
+      value: (r) => r.checkInTime || "N/A",
+      cell: (r) => r.checkInTime || "N/A",
+    },
   ];
 
   return (
@@ -169,7 +200,9 @@ export function AttendanceReports() {
         </div>
         <div className="surface-card border-success/25 p-4 text-center">
           <p className="text-sm text-success font-medium">Present</p>
-          <p className="font-display text-2xl font-bold text-success tabular-nums">{summary.present}</p>
+          <p className="font-display text-2xl font-bold text-success tabular-nums">
+            {summary.present}
+          </p>
         </div>
         <div className="surface-card border-destructive/25 p-4 text-center">
           <p className="text-sm text-rose font-medium">Absent</p>
@@ -304,7 +337,9 @@ export function AttendanceReports() {
               value={targetId}
               onChange={(e) => setTargetId(e.target.value)}
             >
-              <option value="">Select {markCategory === "student" ? "Student" : "Teacher / Staff"}</option>
+              <option value="">
+                Select {markCategory === "student" ? "Student" : "Teacher / Staff"}
+              </option>
               {markCategory === "student"
                 ? studentsList.map((s) => (
                     <option key={s.id || s._id} value={s.id || s._id}>
@@ -321,11 +356,7 @@ export function AttendanceReports() {
 
           <div className="space-y-2">
             <Label>Date</Label>
-            <Input
-              type="date"
-              value={markDate}
-              onChange={(e) => setMarkDate(e.target.value)}
-            />
+            <Input type="date" value={markDate} onChange={(e) => setMarkDate(e.target.value)} />
           </div>
 
           <div className="space-y-2">
@@ -342,7 +373,9 @@ export function AttendanceReports() {
                   type="button"
                   onClick={() => setMarkStatus(st)}
                   className={`p-2 rounded text-xs font-semibold uppercase transition border ${
-                    markStatus === st ? `${color} border-transparent ring-2 ring-primary` : "bg-muted/40 text-foreground hover:bg-muted"
+                    markStatus === st
+                      ? `${color} border-transparent ring-2 ring-primary`
+                      : "bg-muted/40 text-foreground hover:bg-muted"
                   }`}
                 >
                   {label}

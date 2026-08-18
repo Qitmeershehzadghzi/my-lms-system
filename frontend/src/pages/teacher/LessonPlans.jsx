@@ -47,7 +47,12 @@ export default function TeacherLessonPlans() {
     }
   };
 
-  if (loading) return <div className="space-y-4"><Skeleton className="h-96 w-full rounded-2xl" /></div>;
+  if (loading)
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-96 w-full rounded-2xl" />
+      </div>
+    );
 
   return (
     <div className="space-y-6">
@@ -63,26 +68,48 @@ export default function TeacherLessonPlans() {
         <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <label className="field-label">Class *</label>
-            <select className="field field-select" value={classId} onChange={(e) => setClassId(e.target.value)}>
+            <select
+              className="field field-select"
+              value={classId}
+              onChange={(e) => setClassId(e.target.value)}
+            >
               <option value="">Select class</option>
               {classes.map((c) => (
-                <option key={c.id || c._id} value={c.id || c._id}>{c.name}</option>
+                <option key={c.id || c._id} value={c.id || c._id}>
+                  {c.name}
+                </option>
               ))}
             </select>
           </div>
           <div>
             <label className="field-label">Subject *</label>
-            <input className="field" placeholder="e.g. Mathematics" value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <input
+              className="field"
+              placeholder="e.g. Mathematics"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+            />
           </div>
           <div>
             <label className="field-label">Topic title *</label>
-            <input className="field" placeholder="e.g. Introduction to Algebra" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <input
+              className="field"
+              placeholder="e.g. Introduction to Algebra"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
           </div>
           <div>
             <label className="field-label flex items-center gap-1.5">
               <CalendarRange className="size-4 text-primary" /> Week number *
             </label>
-            <input type="number" min={1} className="field" value={weekNumber} onChange={(e) => setWeekNumber(e.target.value)} />
+            <input
+              type="number"
+              min={1}
+              className="field"
+              value={weekNumber}
+              onChange={(e) => setWeekNumber(e.target.value)}
+            />
           </div>
           <div className="md:col-span-2">
             <label className="field-label">Plan details / learning objectives *</label>
@@ -109,7 +136,9 @@ export default function TeacherLessonPlans() {
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <h2 className="font-display text-lg font-semibold">My saved plans</h2>
-          <Badge variant="muted" className="ml-auto">{plans.length} plans</Badge>
+          <Badge variant="muted" className="ml-auto">
+            {plans.length} plans
+          </Badge>
         </div>
         {plans.length === 0 ? (
           <Card className="p-0">
@@ -121,12 +150,21 @@ export default function TeacherLessonPlans() {
           </Card>
         ) : (
           plans.map((p) => (
-            <Card key={p.id || p._id} className="p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift">
+            <Card
+              key={p.id || p._id}
+              className="p-5 transition-all duration-200 hover:border-primary/25 hover:shadow-lift"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-display text-lg font-semibold">Week {p.weekNumber}: {p.title}</span>
-                <Badge variant="teal">{p.subject} · {p.classId?.name || "Class"}</Badge>
+                <span className="font-display text-lg font-semibold">
+                  Week {p.weekNumber}: {p.title}
+                </span>
+                <Badge variant="teal">
+                  {p.subject} · {p.classId?.name || "Class"}
+                </Badge>
               </div>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{p.description}</p>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                {p.description}
+              </p>
             </Card>
           ))
         )}

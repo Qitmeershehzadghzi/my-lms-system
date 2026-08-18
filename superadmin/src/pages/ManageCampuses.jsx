@@ -1,7 +1,7 @@
 /** ManageCampuses — School Admin campus management.
  *  Lists all campuses under the admin's school and allows adding new campuses. */
 import { useState } from "react";
-import { Building2, Plus, School } from "lucide-react";
+import { Building2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
@@ -38,7 +38,9 @@ export function ManageCampuses() {
       toast.error(res.message || "Could not create campus");
       return;
     }
-    toast.success("Campus created successfully", { description: `${res.data?.name} (Campus ${res.data?.campusNo})` });
+    toast.success("Campus created successfully", {
+      description: `${res.data?.name} (Campus ${res.data?.campusNo})`,
+    });
     setName("");
     setLocation("");
     setModalOpen(false);

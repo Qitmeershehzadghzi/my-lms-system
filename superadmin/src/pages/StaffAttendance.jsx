@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UsersRound, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
@@ -23,8 +23,16 @@ export function StaffAttendance() {
   const [checkOut, setCheckOut] = useState("02:00 PM");
   const [busy, setBusy] = useState(false);
 
-  const rows = Array.isArray(attendanceData?.data) ? attendanceData.data : Array.isArray(attendanceData) ? attendanceData : [];
-  const teachersList = Array.isArray(teachersData?.data) ? teachersData.data : Array.isArray(teachersData) ? teachersData : [];
+  const rows = Array.isArray(attendanceData?.data)
+    ? attendanceData.data
+    : Array.isArray(attendanceData)
+      ? attendanceData
+      : [];
+  const teachersList = Array.isArray(teachersData?.data)
+    ? teachersData.data
+    : Array.isArray(teachersData)
+      ? teachersData
+      : [];
 
   const handleMark = async () => {
     if (!staffId) {
@@ -50,9 +58,21 @@ export function StaffAttendance() {
   };
 
   const columns = [
-    { key: "staff", header: "Staff Member", cell: (r) => `${r.staffId?.name || "Staff"} (${r.staffId?.role?.toUpperCase() || "STAFF"})` },
+    {
+      key: "staff",
+      header: "Staff Member",
+      cell: (r) => `${r.staffId?.name || "Staff"} (${r.staffId?.role?.toUpperCase() || "STAFF"})`,
+    },
     { key: "date", header: "Date", cell: (r) => new Date(r.date).toLocaleDateString() },
-    { key: "status", header: "Status", cell: (r) => <Badge variant={r.status === "present" ? "default" : "secondary"}>{r.status?.toUpperCase()}</Badge> },
+    {
+      key: "status",
+      header: "Status",
+      cell: (r) => (
+        <Badge variant={r.status === "present" ? "default" : "secondary"}>
+          {r.status?.toUpperCase()}
+        </Badge>
+      ),
+    },
     { key: "checkIn", header: "Check In", cell: (r) => r.checkIn || "N/A" },
     { key: "checkOut", header: "Check Out", cell: (r) => r.checkOut || "N/A" },
   ];
@@ -93,17 +113,27 @@ export function StaffAttendance() {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Staff Member *</Label>
-            <select className="field field-select h-10" value={staffId} onChange={(e) => setStaffId(e.target.value)}>
+            <select
+              className="field field-select h-10"
+              value={staffId}
+              onChange={(e) => setStaffId(e.target.value)}
+            >
               <option value="">Select Teacher / Staff</option>
               {teachersList.map((t) => (
-                <option key={t.id} value={t.id}>{t.name} ({t.email})</option>
+                <option key={t.id} value={t.id}>
+                  {t.name} ({t.email})
+                </option>
               ))}
             </select>
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>Status</Label>
-              <select className="field field-select h-10" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <select
+                className="field field-select h-10"
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              >
                 <option value="present">Present</option>
                 <option value="absent">Absent</option>
                 <option value="late">Late</option>
@@ -112,11 +142,19 @@ export function StaffAttendance() {
             </div>
             <div className="space-y-2">
               <Label>Check In</Label>
-              <Input value={checkIn} onChange={(e) => setCheckIn(e.target.value)} placeholder="08:00 AM" />
+              <Input
+                value={checkIn}
+                onChange={(e) => setCheckIn(e.target.value)}
+                placeholder="08:00 AM"
+              />
             </div>
             <div className="space-y-2">
               <Label>Check Out</Label>
-              <Input value={checkOut} onChange={(e) => setCheckOut(e.target.value)} placeholder="02:00 PM" />
+              <Input
+                value={checkOut}
+                onChange={(e) => setCheckOut(e.target.value)}
+                placeholder="02:00 PM"
+              />
             </div>
           </div>
         </div>

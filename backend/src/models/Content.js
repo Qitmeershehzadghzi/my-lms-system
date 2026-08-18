@@ -12,6 +12,13 @@ const contentSchema = createSchema({
   classId: { type: mongoose.Schema.Types.ObjectId, ref: "Class", default: null },
   subject: { type: String, trim: true, default: "" },
   uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  // Teacher uploads can be held for admin approval before students see them.
+  approval: {
+    type: String,
+    enum: ["pending", "approved", "rejected"],
+    default: "approved",
+    index: true,
+  },
 });
 
 module.exports = mongoose.model("Content", contentSchema);

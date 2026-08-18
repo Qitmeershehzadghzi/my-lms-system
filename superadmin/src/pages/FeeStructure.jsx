@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Banknote, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
@@ -21,7 +21,11 @@ export function FeeStructure() {
   const [frequency, setFrequency] = useState("Monthly");
   const [busy, setBusy] = useState(false);
 
-  const rows = Array.isArray(structuresData?.data) ? structuresData.data : Array.isArray(structuresData) ? structuresData : [];
+  const rows = Array.isArray(structuresData?.data)
+    ? structuresData.data
+    : Array.isArray(structuresData)
+      ? structuresData
+      : [];
 
   const handleCreate = async () => {
     if (!title.trim() || !amount || !dueDate) {
@@ -61,9 +65,18 @@ export function FeeStructure() {
   };
 
   const columns = [
-    { key: "title", header: "Title", sortable: true, cell: (r) => <span className="font-semibold">{r.title}</span> },
+    {
+      key: "title",
+      header: "Title",
+      sortable: true,
+      cell: (r) => <span className="font-semibold">{r.title}</span>,
+    },
     { key: "feeType", header: "Type", cell: (r) => <Badge variant="outline">{r.feeType}</Badge> },
-    { key: "amount", header: "Amount", cell: (r) => <span className="font-mono font-semibold">PKR {r.amount}</span> },
+    {
+      key: "amount",
+      header: "Amount",
+      cell: (r) => <span className="font-mono font-semibold">PKR {r.amount}</span>,
+    },
     { key: "dueDate", header: "Due Date", cell: (r) => new Date(r.dueDate).toLocaleDateString() },
     { key: "frequency", header: "Frequency", cell: (r) => r.frequency },
     {
@@ -105,7 +118,10 @@ export function FeeStructure() {
         title="Add Fee Structure"
         description="Define a new fee head and amount."
         footer={
-          <Button disabled={!title.trim() || !amount || !dueDate || busy} onClick={() => void handleCreate()}>
+          <Button
+            disabled={!title.trim() || !amount || !dueDate || busy}
+            onClick={() => void handleCreate()}
+          >
             {busy ? "Saving..." : "Save Fee Structure"}
           </Button>
         }
@@ -113,20 +129,42 @@ export function FeeStructure() {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Title *</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Grade 9 Monthly Tuition" />
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Grade 9 Monthly Tuition"
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Fee Type</Label>
-              <select className="field field-select h-10" value={feeType} onChange={(e) => setFeeType(e.target.value)}>
-                {["Tuition Fee", "Admission Fee", "Exam Fee", "Transport Fee", "Library Fee", "Miscellaneous"].map((t) => (
-                  <option key={t} value={t}>{t}</option>
+              <select
+                className="field field-select h-10"
+                value={feeType}
+                onChange={(e) => setFeeType(e.target.value)}
+              >
+                {[
+                  "Tuition Fee",
+                  "Admission Fee",
+                  "Exam Fee",
+                  "Transport Fee",
+                  "Library Fee",
+                  "Miscellaneous",
+                ].map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
                 ))}
               </select>
             </div>
             <div className="space-y-2">
               <Label>Amount (PKR) *</Label>
-              <Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="5000" />
+              <Input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="5000"
+              />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -136,9 +174,15 @@ export function FeeStructure() {
             </div>
             <div className="space-y-2">
               <Label>Frequency</Label>
-              <select className="field field-select h-10" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+              <select
+                className="field field-select h-10"
+                value={frequency}
+                onChange={(e) => setFrequency(e.target.value)}
+              >
                 {["Monthly", "One-Time", "Termly", "Yearly"].map((f) => (
-                  <option key={f} value={f}>{f}</option>
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
                 ))}
               </select>
             </div>

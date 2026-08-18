@@ -34,9 +34,7 @@ export function DashboardLayout({ children }) {
             />
 
             {/* Page content */}
-            <div className="relative z-10 animate-fade-in">
-              {children}
-            </div>
+            <div className="relative z-10 animate-fade-in">{children}</div>
           </main>
 
           <Footer />

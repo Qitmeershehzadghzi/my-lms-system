@@ -75,7 +75,11 @@ export function ManageClasses() {
       ),
     },
     { key: "grade", header: "Grade", cell: (row) => row.grade },
-    { key: "section", header: "Section", cell: (row) => <Badge variant="outline">{row.section}</Badge> },
+    {
+      key: "section",
+      header: "Section",
+      cell: (row) => <Badge variant="outline">{row.section}</Badge>,
+    },
     { key: "room", header: "Room", cell: (row) => row.room || "N/A" },
     { key: "capacity", header: "Capacity", cell: (row) => row.capacity },
     {
@@ -117,7 +121,10 @@ export function ManageClasses() {
         title="Add Class"
         description="Create a new class section in your campus."
         footer={
-          <Button disabled={!name.trim() || !grade.trim() || busy} onClick={() => void handleCreate()}>
+          <Button
+            disabled={!name.trim() || !grade.trim() || busy}
+            onClick={() => void handleCreate()}
+          >
             {busy ? "Creating..." : "Create Class"}
           </Button>
         }
@@ -125,26 +132,47 @@ export function ManageClasses() {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label>Class Name *</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Grade 9 Science" />
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Grade 9 Science"
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Grade Level *</Label>
-              <Input value={grade} onChange={(e) => setGrade(e.target.value)} placeholder="e.g. 9" />
+              <Input
+                value={grade}
+                onChange={(e) => setGrade(e.target.value)}
+                placeholder="e.g. 9"
+              />
             </div>
             <div className="space-y-2">
               <Label>Section</Label>
-              <Input value={section} onChange={(e) => setSection(e.target.value)} placeholder="e.g. A" />
+              <Input
+                value={section}
+                onChange={(e) => setSection(e.target.value)}
+                placeholder="e.g. A"
+              />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Room No.</Label>
-              <Input value={room} onChange={(e) => setRoom(e.target.value)} placeholder="e.g. Room 102" />
+              <Input
+                value={room}
+                onChange={(e) => setRoom(e.target.value)}
+                placeholder="e.g. Room 102"
+              />
             </div>
             <div className="space-y-2">
               <Label>Student Capacity</Label>
-              <Input type="number" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="40" />
+              <Input
+                type="number"
+                value={capacity}
+                onChange={(e) => setCapacity(e.target.value)}
+                placeholder="40"
+              />
             </div>
           </div>
         </div>

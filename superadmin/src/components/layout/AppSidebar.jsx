@@ -22,7 +22,6 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
-import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { INSTITUTE } from "@/utils/constants";
 import {
   Sidebar,
@@ -41,10 +40,34 @@ import {
 const NAV = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, group: "Overview" },
   { title: "Manage Schools", url: "/schools", icon: School, group: "Platform", superOnly: true },
-  { title: "Admin Approvals", url: "/approvals", icon: ShieldCheck, group: "Platform", superOnly: true },
-  { title: "Create Workspace", url: "/register-school", icon: Building2, group: "Platform", superOnly: true },
-  { title: "Manage Campuses", url: "/campuses", icon: Building2, group: "Institute", adminOnly: true },
-  { title: "Campus Overview", url: "/campus-overview", icon: Layers2, group: "Institute", adminOnly: true },
+  {
+    title: "Admin Approvals",
+    url: "/approvals",
+    icon: ShieldCheck,
+    group: "Platform",
+    superOnly: true,
+  },
+  {
+    title: "Create Workspace",
+    url: "/register-school",
+    icon: Building2,
+    group: "Platform",
+    superOnly: true,
+  },
+  {
+    title: "Manage Campuses",
+    url: "/campuses",
+    icon: Building2,
+    group: "Institute",
+    adminOnly: true,
+  },
+  {
+    title: "Campus Overview",
+    url: "/campus-overview",
+    icon: Layers2,
+    group: "Institute",
+    adminOnly: true,
+  },
   { title: "Manage Students", url: "/students", icon: GraduationCap, group: "Institute" },
   { title: "Manage Teachers", url: "/teachers", icon: Users, group: "Institute" },
   { title: "Manage Principals", url: "/principals", icon: ShieldCheck, group: "Institute" },
@@ -99,7 +122,8 @@ export function AppSidebar() {
     }
 
     if (isPrincipal) {
-      if (item.url === "/campuses" || item.url === "/principals" || item.url === "/campus-overview") return false;
+      if (item.url === "/campuses" || item.url === "/principals" || item.url === "/campus-overview")
+        return false;
     }
     if (item.adminOnly && isPrincipal) return false;
     return true;
@@ -135,8 +159,8 @@ export function AppSidebar() {
                     ? `School: ${activeSchool.code || "Selected"}`
                     : "Platform Control"
                   : admin?.campus?.name
-                  ? `${admin.campus.name} · Campus ${admin.campus.campusNo || 1}`
-                  : INSTITUTE.tagline}
+                    ? `${admin.campus.name} · Campus ${admin.campus.campusNo || 1}`
+                    : INSTITUTE.tagline}
               </p>
             </div>
           )}
@@ -157,8 +181,7 @@ export function AppSidebar() {
               <span
                 className="flex size-5 shrink-0 items-center justify-center rounded-md"
                 style={{
-                  background:
-                    "linear-gradient(135deg, oklch(0.52 0.19 155), oklch(0.72 0.17 200))",
+                  background: "linear-gradient(135deg, oklch(0.52 0.19 155), oklch(0.72 0.17 200))",
                 }}
               >
                 <School className="size-3 text-white" />
@@ -168,7 +191,9 @@ export function AppSidebar() {
             <button
               onClick={() => clearActiveSchool()}
               className="shrink-0 rounded-md p-1 transition-colors"
-              style={{ color: "color-mix(in oklab, var(--color-sidebar-primary) 70%, transparent)" }}
+              style={{
+                color: "color-mix(in oklab, var(--color-sidebar-primary) 70%, transparent)",
+              }}
               title="Exit School Scope"
             >
               <X className="size-3.5" />
@@ -219,12 +244,14 @@ export function AppSidebar() {
                                     background:
                                       "linear-gradient(135deg, color-mix(in oklab, var(--color-primary) 22%, transparent), color-mix(in oklab, var(--color-cyan) 14%, transparent))",
                                     color: "var(--color-sidebar-primary)",
-                                    border: "1px solid color-mix(in oklab, var(--color-primary) 25%, transparent)",
+                                    border:
+                                      "1px solid color-mix(in oklab, var(--color-primary) 25%, transparent)",
                                     boxShadow:
                                       "0 2px 8px color-mix(in oklab, var(--color-primary) 20%, transparent), inset 0 1px 0 oklch(1 0 0 / 0.05)",
                                   }
                                 : {
-                                    color: "color-mix(in oklab, var(--color-sidebar-foreground) 68%, transparent)",
+                                    color:
+                                      "color-mix(in oklab, var(--color-sidebar-foreground) 68%, transparent)",
                                     border: "1px solid transparent",
                                   }
                             }
@@ -260,7 +287,8 @@ export function AppSidebar() {
       {!collapsed && (
         <SidebarFooter
           style={{
-            background: "color-mix(in oklab, var(--color-sidebar) 94%, var(--color-primary-dark) 6%)",
+            background:
+              "color-mix(in oklab, var(--color-sidebar) 94%, var(--color-primary-dark) 6%)",
             borderTop: "1px solid var(--color-sidebar-border)",
             padding: "0.75rem",
           }}
@@ -289,8 +317,8 @@ export function AppSidebar() {
                   ? `Managing: ${activeSchool.code || activeSchool.name}`
                   : "Super Admin · Platform Control"
                 : isPrincipal
-                ? `Principal · ${admin?.campus?.name || "Campus Head"}`
-                : "Digitalize · v2.0"}
+                  ? `Principal · ${admin?.campus?.name || "Campus Head"}`
+                  : "Digitalize Platform · v1.0 Active"}
             </span>
           </div>
         </SidebarFooter>

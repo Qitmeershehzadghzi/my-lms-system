@@ -28,7 +28,11 @@ function dueLabel(dueDate) {
 const fmtDue = (d) => {
   if (!d) return "—";
   try {
-    return new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return new Date(d).toLocaleDateString("en-GB", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
   } catch {
     return "—";
   }
@@ -40,7 +44,14 @@ export default function StudentHomework() {
   const [submissionText, setSubmissionText] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (loading) return <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}</div>;
+  if (loading)
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-28 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
 
   const items = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
 
@@ -91,7 +102,8 @@ export default function StudentHomework() {
                   </Badge>
                   {submitted && (
                     <Badge variant="success">
-                      <CheckCircle2 className="size-3" /> {hw.status === "graded" ? "Graded" : "Submitted"}
+                      <CheckCircle2 className="size-3" />{" "}
+                      {hw.status === "graded" ? "Graded" : "Submitted"}
                     </Badge>
                   )}
                   <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -101,7 +113,9 @@ export default function StudentHomework() {
 
                 <p className="mt-3 font-display text-lg font-semibold">{hw.title}</p>
                 {hw.description && (
-                  <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{hw.description}</p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+                    {hw.description}
+                  </p>
                 )}
 
                 {submittingId === (hw.id || hw._id) ? (
@@ -139,7 +153,8 @@ export default function StudentHomework() {
                         : "bg-primary/10 text-primary hover:bg-primary/20 active:scale-[0.97]",
                     )}
                   >
-                    <Clock3 className="size-4" /> {submitted ? "Already submitted" : "Submit homework"}
+                    <Clock3 className="size-4" />{" "}
+                    {submitted ? "Already submitted" : "Submit homework"}
                   </button>
                 )}
               </Card>

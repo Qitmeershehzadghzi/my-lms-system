@@ -1,4 +1,3 @@
-import { Award } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable } from "@/components/common/DataTable";
 import { Badge } from "@/components/ui/badge";
@@ -7,10 +6,18 @@ import { examApi } from "@/services/examApi";
 
 export function ResultsOverview() {
   const { data: resultsData, loading } = useFetch(() => examApi.getResults(), []);
-  const rows = Array.isArray(resultsData?.data) ? resultsData.data : Array.isArray(resultsData) ? resultsData : [];
+  const rows = Array.isArray(resultsData?.data)
+    ? resultsData.data
+    : Array.isArray(resultsData)
+      ? resultsData
+      : [];
 
   const columns = [
-    { key: "student", header: "Student", cell: (r) => `${r.studentId?.name || "Student"} (${r.studentId?.grNumber || "N/A"})` },
+    {
+      key: "student",
+      header: "Student",
+      cell: (r) => `${r.studentId?.name || "Student"} (${r.studentId?.grNumber || "N/A"})`,
+    },
     { key: "exam", header: "Exam", cell: (r) => r.examId?.title || "N/A" },
     { key: "class", header: "Class", cell: (r) => r.classId?.name || "N/A" },
     { key: "subject", header: "Subject", cell: (r) => r.subject },

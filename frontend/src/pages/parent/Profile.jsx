@@ -6,7 +6,8 @@ import { useAuth } from "@/context/AuthContext";
 
 export default function ParentProfile() {
   const { user } = useAuth();
-  const kids = user?.childrenIds?.length || (Array.isArray(user?.children) ? user.children.length : 0) || 1;
+  const kids =
+    user?.childrenIds?.length || (Array.isArray(user?.children) ? user.children.length : 0) || 1;
 
   return (
     <div className="space-y-6">
@@ -22,7 +23,9 @@ export default function ParentProfile() {
           </div>
           <div className="min-w-0">
             <h1 className="truncate font-display text-xl font-semibold">{user?.name}</h1>
-            <Badge variant="teal" className="mt-1">Parent account</Badge>
+            <Badge variant="teal" className="mt-1">
+              Parent account
+            </Badge>
           </div>
         </div>
 

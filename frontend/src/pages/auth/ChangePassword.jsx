@@ -64,7 +64,9 @@ export default function ChangePassword() {
                 <ShieldCheck className="size-5" />
               </span>
               <div>
-                <h1 className="font-display text-2xl font-bold tracking-tight">Change your password</h1>
+                <h1 className="font-display text-2xl font-bold tracking-tight">
+                  Change your password
+                </h1>
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {user?.mustChangePassword
                     ? "You are using temporary credentials — set a new password to continue."

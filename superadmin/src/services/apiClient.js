@@ -36,7 +36,9 @@ api.interceptors.request.use((config) => {
       if (activeSchool?.id) {
         config.headers["X-Tenant-School-Id"] = activeSchool.id;
       }
-    } catch {}
+    } catch {
+      // Ignore malformed stored school selection.
+    }
   }
 
   if (config.data instanceof FormData) delete config.headers["Content-Type"];
@@ -81,7 +83,7 @@ api.interceptors.response.use(
         if (token) config.headers.Authorization = `Bearer ${token}`;
         const retry = await api.request(config);
         return retry;
-      } catch (e) {
+      } catch {
         clearSession();
         if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
           window.location.href = "/login";
@@ -95,7 +97,7 @@ api.interceptors.response.use(
       message: response.data?.message || "An error occurred",
       data: null,
     };
-  }
+  },
 );
 
 export async function apiFetch(path, options = {}) {
