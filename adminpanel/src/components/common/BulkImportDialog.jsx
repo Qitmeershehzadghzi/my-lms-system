@@ -114,12 +114,10 @@ export function BulkImportDialog({
     extractId(localCampuses?.[0]) ||
     "main";
 
-  const apiBase = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/api\/?$/, "");
   const backendBaseUrl =
-    apiBase ||
-    (window.location.origin.includes("localhost")
+    window.location.origin.includes("localhost")
       ? "http://localhost:5000"
-      : window.location.origin);
+      : window.location.origin;
   const webhookUrl = `${backendBaseUrl}/api/webhooks/admissions/${effectiveCampusId}`;
 
   const appsScriptCode = `/**
