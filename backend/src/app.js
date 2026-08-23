@@ -22,27 +22,31 @@ app.set("trust proxy", 1);
 // Security headers (allow cross-origin requests from frontend)
 app.use(helmet({ crossOriginResourcePolicy: false }));
 
-// CORS — dynamic origin reflector allowing all origins with credentials
-const corsConfig = {
-  origin: (origin, callback) => {
-    callback(null, true);
-  },
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: [
-    "Content-Type",
-    "Authorization",
-    "X-Requested-With",
-    "X-Tenant-School-Id",
-    "Accept",
-    "Origin",
-    "X-CSRF-Token",
-  ],
-  credentials: true,
-  optionsSuccessStatus: 200,
-};
+// Universal CORS & Preflight handler — runs FIRST before any other middleware
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  } else {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+  }
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD"
+  );
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, X-Requested-With, X-Tenant-School-Id, Accept, Origin, X-CSRF-Token, X-Api-Version"
+  );
+  res.setHeader("Access-Control-Max-Age", "86400");
 
-app.use(cors(corsConfig));
-app.options("*", cors(corsConfig));
+  // Immediately respond to OPTIONS preflight without hitting DB or routers
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+  next();
+});
 
 // Favicon handler — return 204 immediately (prevents browser favicon 404/500 noise)
 app.get("/favicon.ico", (req, res) => res.status(204).end());
