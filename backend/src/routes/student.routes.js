@@ -10,6 +10,9 @@ const {
   resetPasswordSchema,
 } = require("../validators/user.validator");
 
+// Bulk import students via Excel / CSV parsed rows
+router.post("/bulk-import", allowRoles("admin", "principal", "superadmin"), student.bulkImportStudents);
+
 // Alias for campus-scoped creation (primary: POST /campuses/:campusId/students).
 router.post("/", allowRoles("admin", "principal", "superadmin"), validate(createStudentSchema), student.createStudent);
 

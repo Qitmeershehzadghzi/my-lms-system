@@ -5,6 +5,9 @@ const { allowRoles } = require("../middlewares/role.middleware");
 const validate = require("../middlewares/validate.middleware");
 const { createTeacherSchema, updateTeacherSchema, resetPasswordSchema, statusSchema } = require("../validators/user.validator");
 
+// Bulk import teachers via Excel / CSV parsed rows
+router.post("/bulk-import", allowRoles("admin", "principal", "superadmin"), teacher.bulkImportTeachers);
+
 // Alias for campus-scoped creation (primary: POST /campuses/:campusId/teachers).
 router.post("/", allowRoles("admin", "principal", "superadmin"), validate(createTeacherSchema), teacher.createTeacher);
 

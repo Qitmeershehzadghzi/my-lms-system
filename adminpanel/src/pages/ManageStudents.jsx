@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import {
   Download,
+  FileSpreadsheet,
   IdCard as IdCardIcon,
   KeyRound,
   Pencil,
@@ -16,6 +17,7 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { IdCardDialog } from "@/components/common/IdCardDialog";
 import { DataTable } from "@/components/common/DataTable";
 import { Modal } from "@/components/common/Modal";
+import { BulkImportDialog } from "@/components/common/BulkImportDialog";
 import { StudentFormDialog } from "@/components/students/StudentFormDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,6 +76,7 @@ export function ManageStudents() {
     refetch,
   } = useFetch(() => studentApi.getStudents({ status }), [status]);
   const [formOpen, setFormOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [cards, setCards] = useState(null);
@@ -263,6 +266,13 @@ export function ManageStudents() {
               <Printer className="size-4" /> Print ID cards
             </Button>
             <Button
+              variant="outline"
+              className="gap-2 border-primary/40 text-primary hover:bg-primary/5"
+              onClick={() => setBulkOpen(true)}
+            >
+              <FileSpreadsheet className="size-4" /> Bulk Import (Excel)
+            </Button>
+            <Button
               onClick={() => {
                 setEditing(null);
                 setFormOpen(true);
@@ -305,6 +315,22 @@ export function ManageStudents() {
         parents={parents ?? []}
         campuses={campuses ?? []}
         onSubmit={handleSubmit}
+      />
+
+      <BulkImportDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        type="student"
+        campuses={campuses ?? []}
+        defaultCampusId={admin?.campusId || activeSchool?.campusId}
+        onImportSuccess={async (payload) => {
+          const res = await studentApi.bulkImport(payload);
+          if (res.success) {
+            void refetch();
+          }
+          return res;
+        }}
+        onPrintCards={openCards}
       />
 
       <IdCardDialog

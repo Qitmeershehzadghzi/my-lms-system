@@ -19,6 +19,12 @@ export const studentApi = {
       body: JSON.stringify(payload),
     });
   },
+  async bulkImport(payload) {
+    return apiFetch("/students/bulk-import", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
   async updateStudent(id, patch) {
     return apiFetch(`/students/${id}`, {
       method: "PUT",
