@@ -12,6 +12,17 @@
  */
 import { apiFetch } from "./apiClient";
 
+const toTarget = (val) => {
+  if (!val || val === "mine") return "mine";
+  if (typeof val === "string") {
+    return val === "[object Object]" || val.includes("[object") ? "mine" : val.trim();
+  }
+  if (typeof val === "object") {
+    return val.id || val._id || val.schoolId || "mine";
+  }
+  return String(val);
+};
+
 export const schoolApi = {
   async getSchools() {
     return apiFetch("/schools");
@@ -23,11 +34,11 @@ export const schoolApi = {
     });
   },
   async getCampuses(schoolId) {
-    const target = schoolId || "mine";
+    const target = toTarget(schoolId);
     return apiFetch(`/schools/${target}/campuses`);
   },
   async createCampus(schoolId, payload) {
-    const target = schoolId || "mine";
+    const target = toTarget(schoolId);
     return apiFetch(`/schools/${target}/campuses`, {
       method: "POST",
       body: JSON.stringify(payload),

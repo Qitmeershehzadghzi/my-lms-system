@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const User = require("../models/User.model");
 const School = require("../models/School");
 const Campus = require("../models/Campus");
@@ -40,21 +41,28 @@ const findScopedSchool = async (req) => {
   let paramId = req.params.schoolId;
   const headerSchool = req.headers["x-tenant-school-id"] || req.query?.schoolId;
 
-  if (!paramId || paramId === "mine" || paramId === "undefined" || paramId === "null") {
-    if (headerSchool) {
+  if (
+    !paramId ||
+    paramId === "mine" ||
+    paramId === "undefined" ||
+    paramId === "null" ||
+    paramId === "[object Object]" ||
+    String(paramId).includes("[object")
+  ) {
+    if (headerSchool && mongoose.Types.ObjectId.isValid(headerSchool)) {
       paramId = headerSchool.toString();
-    } else if (req.user.role !== "superadmin") {
-      const actor = await User.findById(req.user.id);
+    } else if (req.user?.role !== "superadmin") {
+      const actor = await User.findById(req.user?.id || req.user?._id);
       if (actor?.schoolId) paramId = actor.schoolId.toString();
     }
   }
 
-  if (!paramId || paramId === "mine") return null;
+  if (!paramId || paramId === "mine" || !mongoose.Types.ObjectId.isValid(paramId)) return null;
 
   const school = await School.findById(paramId);
   if (!school) return null;
-  if (req.user.role !== "superadmin") {
-    const actor = await User.findById(req.user.id);
+  if (req.user?.role !== "superadmin") {
+    const actor = await User.findById(req.user?.id || req.user?._id);
     if (!actor || !actor.schoolId || actor.schoolId.toString() !== school._id.toString()) return null;
   }
   return school;
