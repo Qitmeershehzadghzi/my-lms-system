@@ -4,7 +4,11 @@ import axios from "axios";
  * Shared API client for the admin panel — built on AXIOS.
  */
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5000/api";
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  (typeof window !== "undefined" && window.location.origin.includes("localhost")
+    ? "http://localhost:5000/api"
+    : "/api");
 
 export const TOKEN_KEY = "lms.auth.token";
 export const REFRESH_KEY = "lms.auth.refresh";
