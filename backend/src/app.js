@@ -12,19 +12,21 @@ const errorHandler = require("./middlewares/error.middleware");
 
 const app = express();
 
+// Trust proxy for Vercel/reverse proxies (crucial for rate limiting and real client IPs)
+app.set("trust proxy", 1);
+
 /* ------------------------------------------------------------------ */
 /*  Global middleware                                                  */
 /* ------------------------------------------------------------------ */
 
-// Security headers (HSTS, X-Frame-Options, CSP, etc.)
-app.use(helmet());
+// Security headers (allow cross-origin requests from frontend)
+app.use(helmet({ crossOriginResourcePolicy: false }));
 
-// CORS — allow every origin by default so any deployed frontend (Vercel,
-// Netlify, a custom domain, or a local dev server) can call the API without
-// preflight failures.
-const corsOrigin = env.corsOrigins.includes("*") ? true : env.corsOrigins;
+// CORS — dynamic origin reflector allowing all origins with credentials
 const corsConfig = {
-  origin: corsOrigin,
+  origin: (origin, callback) => {
+    callback(null, true);
+  },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: [
     "Content-Type",
@@ -36,7 +38,7 @@ const corsConfig = {
     "X-CSRF-Token",
   ],
   credentials: true,
-  optionsSuccessStatus: 204,
+  optionsSuccessStatus: 200,
 };
 
 app.use(cors(corsConfig));
