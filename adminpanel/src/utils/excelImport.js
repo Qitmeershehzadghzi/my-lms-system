@@ -11,8 +11,8 @@ const STUDENT_HEADER_MAP = {
   class: ["class", "classname", "class_name", "grade", "standard", "currentclass", "admissionclass", "enrolledclass", "whichclass"],
   section: ["section", "sec"],
   gender: ["gender", "sex"],
-  guardian: ["guardian", "fathername", "father_name", "fathersname", "guardianname", "parentname", "parent_name", "parent", "fatherguardiansname", "fatherorguardianname"],
-  parentPhone: ["parentphone", "parent_phone", "fatherphone", "father_phone", "guardianphone", "guardian_phone", "emergencyphone", "parentscontact", "parentscontactnumber", "fatherscontact", "parentsphonenumber", "whatsappnumber"],
+  guardian: ["guardian", "fathername", "father_name", "fathersname", "guardianname", "parentname", "parent_name", "parent", "fatherguardiansname", "fatherorguardianname", "fatherguardianname", "fatherguardian"],
+  parentPhone: ["parentphone", "parent_phone", "fatherphone", "father_phone", "guardianphone", "guardian_phone", "emergencyphone", "parentscontact", "parentscontactnumber", "fatherscontact", "parentsphonenumber", "whatsappnumber", "guardianphone"],
   parentEmail: ["parentemail", "parent_email", "fatheremail", "father_email", "guardianemail", "parentsemail"],
   address: ["address", "residentialaddress", "city", "homeaddress"],
 };
