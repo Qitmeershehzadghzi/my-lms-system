@@ -171,4 +171,106 @@ const notifyParent = async (challan, updated) => {
   }
 };
 
-module.exports = { paymentUpdate };
+const STUDENT_HEADER_MAP = {
+  name: ["fullname", "name", "studentname", "full_name", "student_name", "student", "nameofstudent", "studentfullname", "studentsname", "candidatefullname"],
+  email: ["email", "studentemail", "student_email", "mail", "emailaddress"],
+  phone: ["phone", "phonenumber", "contact", "studentphone", "mobile", "cell", "contactnumber", "studentcontact", "studentphonenumber"],
+  class: ["class", "classname", "class_name", "grade", "standard", "currentclass", "admissionclass", "enrolledclass", "whichclass"],
+  section: ["section", "sec"],
+  gender: ["gender", "sex"],
+  guardian: ["guardian", "fathername", "father_name", "fathersname", "guardianname", "parentname", "parent_name", "parent", "fatherguardiansname", "fatherorguardianname"],
+  parentPhone: ["parentphone", "parent_phone", "fatherphone", "father_phone", "guardianphone", "guardian_phone", "emergencyphone", "parentscontact", "parentscontactnumber", "fatherscontact", "parentsphonenumber", "whatsappnumber"],
+  parentEmail: ["parentemail", "parent_email", "fatheremail", "father_email", "guardianemail", "parentsemail"],
+  address: ["address", "residentialaddress", "city", "homeaddress"],
+};
+
+const normalizeKey = (key) =>
+  String(key || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+const normalizeGoogleFormRow = (raw) => {
+  const normalized = {};
+  for (const [canonicalKey, aliases] of Object.entries(STUDENT_HEADER_MAP)) {
+    for (const [rawKey, rawVal] of Object.entries(raw)) {
+      const cleanRawKey = normalizeKey(rawKey);
+      if (aliases.includes(cleanRawKey) || cleanRawKey === canonicalKey.toLowerCase()) {
+        const val = Array.isArray(rawVal) ? rawVal[0] : rawVal;
+        normalized[canonicalKey] = val !== undefined && val !== null ? String(val).trim() : "";
+        break;
+      }
+    }
+  }
+  return normalized;
+};
+
+/**
+ * POST /api/webhooks/admissions/:campusId
+ * Real-time Google Form / Sheet admission sync.
+ */
+const { bulkImportStudents } = require("../services/import.service");
+const Campus = require("../models/Campus");
+
+const googleFormAdmission = asyncHandler(async (req, res) => {
+  const campusId = req.params.campusId || req.query.campusId || req.body.campusId;
+  if (!campusId) {
+    throw new ApiError(400, "campusId parameter is required in webhook URL");
+  }
+
+  const campus = await Campus.findById(campusId);
+  if (!campus) {
+    throw new ApiError(404, `Campus with ID ${campusId} not found`);
+  }
+
+  const rawBody = req.body || {};
+  const rawData = rawBody.namedValues || rawBody.data || rawBody;
+  const normalizedRow = normalizeGoogleFormRow(rawData);
+
+  if (!normalizedRow.name) {
+    for (const [k, v] of Object.entries(rawData)) {
+      if (k.toLowerCase().includes("name") && v) {
+        normalizedRow.name = Array.isArray(v) ? v[0] : v;
+        break;
+      }
+    }
+  }
+
+  if (!normalizedRow.name) {
+    throw new ApiError(400, "Student Name could not be found in submission data");
+  }
+
+  const mockActor = {
+    role: "superadmin",
+    schoolId: campus.schoolId,
+    campusId: campus._id,
+  };
+
+  const result = await bulkImportStudents({
+    actor: mockActor,
+    campusId: campus._id,
+    rows: [normalizedRow],
+  });
+
+  if (result.failed > 0 && result.imported === 0) {
+    const errMsg = result.errors[0]?.error || "Failed to create student";
+    throw new ApiError(400, errMsg);
+  }
+
+  const createdStudent = result.students[0];
+  return success(
+    res,
+    {
+      grNumber: createdStudent?.grNumber || "",
+      studentId: createdStudent?.id || "",
+      studentName: createdStudent?.name || "",
+      status: "enrolled",
+    },
+    `Student ${createdStudent?.name} enrolled successfully with GR ${createdStudent?.grNumber}`,
+    201
+  );
+});
+
+module.exports = {
+  paymentUpdate,
+  googleFormAdmission,
+};

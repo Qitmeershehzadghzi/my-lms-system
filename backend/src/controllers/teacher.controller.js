@@ -16,6 +16,7 @@ const {
   softDeleteUser,
   DEFAULT_USER_PASSWORD,
 } = require("../services/user.service");
+const { bulkImportTeachers: bulkImportTeachersService } = require("../services/import.service");
 const { generateUniqueQrString } = require("../services/qr.service");
 const { sendNotification } = require("../services/notification.service");
 
@@ -197,8 +198,31 @@ const getTeacherIdCard = asyncHandler(async (req, res) => {
   return success(res, buildIdCardData(teacher, school, campus), "Teacher ID card");
 });
 
+/**
+ * POST /api/teachers/bulk-import
+ * Principal/Admin bulk imports teachers via Excel/CSV parsed rows.
+ */
+const bulkImportTeachers = asyncHandler(async (req, res) => {
+  const rows = Array.isArray(req.body) ? req.body : (req.body.teachers || req.body.rows || []);
+  const campusId = req.body.campusId || null;
+
+  const result = await bulkImportTeachersService({
+    actor: req.user,
+    campusId,
+    rows,
+  });
+
+  return success(
+    res,
+    result,
+    `Bulk import complete: ${result.imported} teachers created, ${result.failed} failed`,
+    201
+  );
+});
+
 module.exports = {
   createTeacher,
+  bulkImportTeachers,
   getTeachers,
   teachersForClass,
   getTeacherById,

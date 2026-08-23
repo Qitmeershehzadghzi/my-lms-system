@@ -16,6 +16,7 @@ const {
   buildIdCardData,
   DEFAULT_USER_PASSWORD,
 } = require("../services/user.service");
+const { bulkImportStudents: bulkImportStudentsService } = require("../services/import.service");
 const { generateUniqueQrString } = require("../services/qr.service");
 const { sendNotification } = require("../services/notification.service");
 
@@ -288,8 +289,31 @@ const createParentForStudent = asyncHandler(async (req, res) => {
   return success(res, { ...publicUser(parent), tempPassword }, "Parent linked to student", 201);
 });
 
+/**
+ * POST /api/students/bulk-import
+ * Principal/Admin bulk imports students via Excel/CSV parsed rows.
+ */
+const bulkImportStudents = asyncHandler(async (req, res) => {
+  const rows = Array.isArray(req.body) ? req.body : (req.body.students || req.body.rows || []);
+  const campusId = req.body.campusId || null;
+
+  const result = await bulkImportStudentsService({
+    actor: req.user,
+    campusId,
+    rows,
+  });
+
+  return success(
+    res,
+    result,
+    `Bulk import complete: ${result.imported} students created, ${result.failed} failed`,
+    201
+  );
+});
+
 module.exports = {
   createStudent,
+  bulkImportStudents,
   getStudents,
   studentsInClass,
   getStudentById,

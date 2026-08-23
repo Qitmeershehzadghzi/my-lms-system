@@ -16,6 +16,12 @@ export const teacherApi = {
       body: JSON.stringify(payload),
     });
   },
+  async bulkImport(payload) {
+    return apiFetch("/teachers/bulk-import", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
   async updateTeacher(id, patch) {
     return apiFetch(`/teachers/${id}`, {
       method: "PUT",
