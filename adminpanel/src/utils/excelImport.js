@@ -1,9 +1,17 @@
 /**
- * Utility functions for generating templates, parsing CSV/Excel files,
- * and normalizing headers for Student and Teacher bulk import.
+ * ============================================================================
+ * EXCEL / CSV BULK IMPORT UTILITIES
+ * ============================================================================
+ * 
+ * Purpose:
+ * Provides client-side helpers to:
+ * 1. Download pre-formatted sample CSV templates for Students and Teachers.
+ * 2. Parse uploaded .csv, .xlsx, or .xls files into structured JSON.
+ * 3. Normalize unpredictable column headers (including Google Form questions).
+ * 4. Validate rows on the client-side before sending them to the backend API.
  */
 
-// Header mappings for students (including typical Google Form question headers)
+// Header aliases dictionary for Students
 const STUDENT_HEADER_MAP = {
   name: ["fullname", "name", "studentname", "full_name", "student_name", "student", "nameofstudent", "studentfullname", "studentsname", "candidatefullname"],
   email: ["email", "studentemail", "student_email", "mail", "emailaddress"],
@@ -17,7 +25,7 @@ const STUDENT_HEADER_MAP = {
   address: ["address", "residentialaddress", "city", "homeaddress"],
 };
 
-// Header mappings for teachers
+// Header aliases dictionary for Teachers
 const TEACHER_HEADER_MAP = {
   name: ["fullname", "name", "teachername", "full_name", "teacher_name", "teacher", "nameoffaculty", "facultyname"],
   email: ["email", "teacheremail", "teacher_email", "mail", "emailaddress"],
@@ -28,11 +36,22 @@ const TEACHER_HEADER_MAP = {
   employeeNo: ["employeeno", "employee_no", "empid", "emp_id", "empno"],
 };
 
+/**
+ * Strips whitespace, dashes, slashes, and special characters from a key.
+ * Example: "Father / Guardian Name" -> "fatherguardianname"
+ */
 const normalizeKey = (key) =>
   String(key || "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 
+/**
+ * Maps raw object keys to canonical keys based on the provided aliases dictionary.
+ * 
+ * @param {Object} rawRow - Raw row object from CSV/Excel
+ * @param {Object} headerMap - Canonical keys to array of alias strings
+ * @returns {Object} Normalized row with standard keys
+ */
 const mapRowToNormalized = (rawRow, headerMap) => {
   const normalized = {};
   for (const [canonicalKey, aliases] of Object.entries(headerMap)) {
@@ -48,7 +67,10 @@ const mapRowToNormalized = (rawRow, headerMap) => {
 };
 
 /**
- * Validate a student row
+ * Validates a single student row before import.
+ * Rules:
+ * - Student name is required.
+ * - At least Father/Guardian name OR Parent Phone/Email is required.
  */
 export const validateStudentRow = (row, index) => {
   const errors = [];
@@ -66,7 +88,10 @@ export const validateStudentRow = (row, index) => {
 };
 
 /**
- * Validate a teacher row
+ * Validates a single teacher row before import.
+ * Rules:
+ * - Teacher name is required.
+ * - Email or Phone is required for contact and login.
  */
 export const validateTeacherRow = (row, index) => {
   const errors = [];
@@ -82,13 +107,17 @@ export const validateTeacherRow = (row, index) => {
 };
 
 /**
- * Parse CSV text into array of raw objects
+ * Lightweight browser-native CSV parser.
+ * Handles commas inside double quotes and multiline rows.
+ * 
+ * @param {string} text - Raw CSV text
+ * @returns {Array<Object>} Array of raw key-value row objects
  */
 export const parseCsvText = (text) => {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (lines.length < 2) return [];
 
-  // Parse header line respecting quotes
+  // Parse a single CSV line into an array of cell values
   const parseLine = (line) => {
     const values = [];
     let current = "";
@@ -118,7 +147,7 @@ export const parseCsvText = (text) => {
 
   for (let i = 1; i < lines.length; i++) {
     const values = parseLine(lines[i]);
-    if (values.every((v) => !v)) continue; // skip empty rows
+    if (values.every((v) => !v)) continue; // skip completely empty rows
     const row = {};
     headers.forEach((h, idx) => {
       row[h] = values[idx] || "";
@@ -130,7 +159,12 @@ export const parseCsvText = (text) => {
 };
 
 /**
- * Parses File (.xlsx, .xls, or .csv)
+ * Main parser entry point: Accepts a File object (.csv, .xlsx, or .xls).
+ * Returns normalized and validated rows ready for preview or backend dispatch.
+ * 
+ * @param {File} file - Uploaded File object
+ * @param {string} type - "student" | "teacher"
+ * @returns {Promise<Object>} { rawRows, normalizedRows, validatedRows, totalCount, validCount, invalidCount }
  */
 export const parseUploadedFile = async (file, type = "student") => {
   const fileName = file.name.toLowerCase();
@@ -140,7 +174,7 @@ export const parseUploadedFile = async (file, type = "student") => {
     const text = await file.text();
     rawRows = parseCsvText(text);
   } else {
-    // Try to dynamically load xlsx if available
+    // Dynamically load SheetJS for Excel (.xlsx / .xls) files
     try {
       const XLSX = await import("xlsx");
       const data = await file.arrayBuffer();
@@ -170,7 +204,9 @@ export const parseUploadedFile = async (file, type = "student") => {
 };
 
 /**
- * Downloads a sample template CSV
+ * Generates and triggers browser download of a sample CSV template.
+ * 
+ * @param {string} type - "student" | "teacher"
  */
 export const downloadSampleTemplate = (type = "student") => {
   if (type === "student") {

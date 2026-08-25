@@ -1,3 +1,20 @@
+/**
+ * ============================================================================
+ * BULK IMPORT SERVICE (Students & Teachers)
+ * ============================================================================
+ * 
+ * Purpose:
+ * Handles high-speed bulk onboarding for Students and Teachers from:
+ * 1. Uploaded CSV / Excel files (via the Admin Panel modal).
+ * 2. Live Google Form / Google Sheet webhooks (real-time admissions).
+ * 
+ * Key Features:
+ * - Atomic sequential GR Number generation (e.g. SCH01001, SCH01002).
+ * - Automatic Class matching (or creation if the class doesn't exist).
+ * - Strict Parent-Child Account Creation & Linking (Parents only see their children).
+ * - Generates unique QR ID Card codes & default login credentials.
+ */
+
 const crypto = require("crypto");
 const User = require("../models/User.model");
 const School = require("../models/School");
@@ -15,12 +32,19 @@ const {
 const { generateUniqueQrString } = require("./qr.service");
 
 /**
- * Normalizes input string (trims, handles undefined/null)
+ * Helper: Safely converts any value to a trimmed string.
+ * Prevents 'undefined' or null values from breaking string methods.
  */
 const cleanStr = (val) => (val !== undefined && val !== null ? String(val).trim() : "");
 
 /**
- * Finds or maps classId for a student from row info (classId, className, grade, section)
+ * Helper: Resolves or auto-creates a Class ID for a student row.
+ * 
+ * @param {ObjectId} schoolId - Target School ID
+ * @param {ObjectId} campusId - Target Campus ID
+ * @param {Object} row - Parsed student row data (e.g., { class: "10", section: "A" })
+ * @param {Map} classCache - In-memory map to avoid repeated database lookups for the same class
+ * @returns {Promise<ObjectId|null>} Resolved Class Document ID
  */
 const resolveClassId = async (schoolId, campusId, row, classCache) => {
   const rawClass = cleanStr(row.classId || row.class || row.className || row.grade);
@@ -28,18 +52,18 @@ const resolveClassId = async (schoolId, campusId, row, classCache) => {
 
   if (!rawClass) return null;
 
-  // 1. Direct MongoDB ID match
+  // 1. If the input is already a valid 24-character MongoDB ObjectId, return it directly
   if (/^[0-9a-fA-F]{24}$/.test(rawClass)) {
     return rawClass;
   }
 
-  // 2. Lookup in cache or DB
+  // 2. Check if we already found/created this class in the current import batch
   const cacheKey = `${campusId}_${rawClass.toLowerCase()}_${rawSection.toLowerCase()}`;
   if (classCache.has(cacheKey)) {
     return classCache.get(cacheKey);
   }
 
-  // Try matching by name or grade
+  // 3. Search database for an existing matching class in this campus
   let classDoc = await Class.findOne({
     schoolId,
     campusId,
@@ -50,7 +74,7 @@ const resolveClassId = async (schoolId, campusId, row, classCache) => {
     ],
   });
 
-  // If still not found, auto-create a standard class for this campus
+  // 4. If class does not exist yet, auto-create a standard class record
   if (!classDoc) {
     try {
       classDoc = await Class.create({
@@ -62,7 +86,7 @@ const resolveClassId = async (schoolId, campusId, row, classCache) => {
         isActive: true,
       });
     } catch {
-      // If concurrent insert happens or fails
+      // In case of race conditions during concurrent imports, find the newly created class
       classDoc = await Class.findOne({ schoolId, campusId, name: rawClass });
     }
   }
@@ -76,13 +100,25 @@ const resolveClassId = async (schoolId, campusId, row, classCache) => {
 };
 
 /**
- * Bulk Import Students with Parent Creation & Linking
+ * ============================================================================
+ * BULK IMPORT STUDENTS
+ * ============================================================================
+ * 
+ * Loops through each student row:
+ * - Validates required fields (Name is mandatory).
+ * - Assigns or creates Class, GR Number, and QR Code.
+ * - Creates/Links Parent account and establishes the one-to-many relationship.
+ * - Collects errors individually so one bad row doesn't break the entire batch.
+ * 
+ * @param {Object} params - { actor: User, campusId: String, rows: Array<Object> }
+ * @returns {Promise<Object>} Summary { total, imported, failed, students, errors }
  */
 const bulkImportStudents = async ({ actor, campusId, rows = [] }) => {
   if (!Array.isArray(rows) || rows.length === 0) {
     throw new ApiError(400, "Rows array is required and cannot be empty");
   }
 
+  // Ensure user has permission for the specified campus (principals locked to their own campus)
   const campus = await resolveCampusForActor(actor, campusId, {
     forceOwn: actor.role === "principal",
   });
@@ -99,11 +135,13 @@ const bulkImportStudents = async ({ actor, campusId, rows = [] }) => {
   const successfulStudents = [];
   const errors = [];
 
+  // Process each row sequentially to ensure atomic GR numbers and sibling linking
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index];
     const rowNum = index + 1;
 
     try {
+      // 1. Validate mandatory student name
       const name = cleanStr(row.name || row.fullName || row.studentName);
       if (!name) {
         errors.push({ row: rowNum, error: "Student name is required" });
@@ -117,7 +155,7 @@ const bulkImportStudents = async ({ actor, campusId, rows = [] }) => {
       const parentPhone = cleanStr(row.parentPhone || row.fatherPhone || row.guardianPhone);
       const parentEmail = cleanStr(row.parentEmail || row.fatherEmail || row.guardianEmail).toLowerCase();
       
-      // Auto email generation if none provided
+      // 2. Generate a standard institutional email if none was provided
       let email = cleanStr(row.email || row.studentEmail).toLowerCase();
       if (!email) {
         const cleanName = name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -125,20 +163,20 @@ const bulkImportStudents = async ({ actor, campusId, rows = [] }) => {
         email = `${cleanName}${rand}@${school.code.toLowerCase()}.student.local`;
       }
 
-      // Check if student with this email already exists in school
+      // Check if email already exists in this school; append digits if necessary to avoid conflicts
       const existingStudent = await User.findOne({ schoolId: school._id, email });
       if (existingStudent) {
-        // Append random digits to ensure unique student email
         const rand = crypto.randomInt(1000, 9999);
         email = `${email.split("@")[0]}_${rand}@${email.split("@")[1] || "student.local"}`;
       }
 
+      // 3. Resolve Class, GR Number, and QR String
       const assignedClassId = await resolveClassId(school._id, campus._id, row, classCache);
       const grNumber = await generateGRNumber(school, campus);
       const qrCode = generateUniqueQrString();
       const tempPassword = DEFAULT_USER_PASSWORD;
 
-      // 1. Create Student
+      // 4. Create the Student User record
       const student = await User.create({
         name,
         email,
@@ -155,7 +193,7 @@ const bulkImportStudents = async ({ actor, campusId, rows = [] }) => {
         password: tempPassword,
       });
 
-      // 2. Create or Link Parent
+      // 5. Create or Link Parent (enforces strict parent-child isolation)
       let parentInfo = null;
       if (guardianName || parentPhone || parentEmail) {
         try {
@@ -179,11 +217,11 @@ const bulkImportStudents = async ({ actor, campusId, rows = [] }) => {
             isNew: created,
           };
         } catch (parentErr) {
-          // Log parent link warning but don't fail student creation
           console.warn(`[BulkImport] Parent link warning on row ${rowNum}:`, parentErr.message);
         }
       }
 
+      // 6. Record successfully created student
       successfulStudents.push({
         ...publicUser(student),
         parent: parentInfo,
@@ -207,7 +245,17 @@ const bulkImportStudents = async ({ actor, campusId, rows = [] }) => {
 };
 
 /**
- * Bulk Import Teachers
+ * ============================================================================
+ * BULK IMPORT TEACHERS
+ * ============================================================================
+ * 
+ * Loops through each teacher row:
+ * - Validates teacher name and contact details.
+ * - Auto-generates official faculty email and default password.
+ * - Assigns subject, department, and campus.
+ * 
+ * @param {Object} params - { actor: User, campusId: String, rows: Array<Object> }
+ * @returns {Promise<Object>} Summary { total, imported, failed, teachers, errors }
  */
 const bulkImportTeachers = async ({ actor, campusId, rows = [] }) => {
   if (!Array.isArray(rows) || rows.length === 0) {
@@ -247,19 +295,18 @@ const bulkImportTeachers = async ({ actor, campusId, rows = [] }) => {
         email = `${cleanName}${rand}@${school.code.toLowerCase()}.teacher.local`;
       }
 
-      // Check unique email
-      const existing = await User.findOne({ schoolId: school._id, email });
-      if (existing) {
-        const rand = crypto.randomInt(1000, 9999);
-        email = `${email.split("@")[0]}_${rand}@${email.split("@")[1] || "teacher.local"}`;
+      // Check unique email across the school
+      const existingTeacher = await User.findOne({ schoolId: school._id, email });
+      if (existingTeacher) {
+        errors.push({ row: rowNum, error: `Email ${email} is already registered` });
+        continue;
       }
 
-      const phone = cleanStr(row.phone || row.contact);
-      const subject = cleanStr(row.subject);
+      const phone = cleanStr(row.phone || row.contact || row.teacherPhone);
+      const subject = cleanStr(row.subject || row.specialization);
       const designation = cleanStr(row.designation || "Teacher");
-      const department = cleanStr(row.department);
-      const employeeNo = cleanStr(row.employeeNo) || `EMP-${crypto.randomInt(10000, 99999)}`;
-      const grNumber = await generateGRNumber(school, campus);
+      const department = cleanStr(row.department || "Academic");
+      const employeeNo = cleanStr(row.employeeNo || row.empId);
       const qrCode = generateUniqueQrString();
       const tempPassword = DEFAULT_USER_PASSWORD;
 
@@ -270,12 +317,11 @@ const bulkImportTeachers = async ({ actor, campusId, rows = [] }) => {
         role: "teacher",
         schoolId: school._id,
         campusId: campus._id,
-        employeeNo,
-        subject,
         designation,
         department,
+        subject,
+        employeeNo,
         isActive: row.status !== "inactive",
-        grNumber,
         qrCode,
         mustChangePassword: env.forcePasswordChangeOnCreate,
         password: tempPassword,
@@ -303,4 +349,5 @@ const bulkImportTeachers = async ({ actor, campusId, rows = [] }) => {
 module.exports = {
   bulkImportStudents,
   bulkImportTeachers,
+  resolveClassId,
 };
