@@ -115,9 +115,11 @@ export function BulkImportDialog({
     "main";
 
   const backendBaseUrl =
-    window.location.origin.includes("localhost")
+    typeof window !== "undefined" && window.location.origin.includes("localhost")
       ? "http://localhost:5000"
-      : window.location.origin;
+      : (import.meta.env.VITE_API_BASE_URL
+          ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, "")
+          : "https://my-lms-back-alpha.vercel.app");
   const webhookUrl = `${backendBaseUrl}/api/webhooks/admissions/${effectiveCampusId}`;
 
   const appsScriptCode = `/**
@@ -128,7 +130,7 @@ export function BulkImportDialog({
  */
 function onFormSubmit(e) {
   var webhookUrl = "${webhookUrl}";
-  var payload = JSON.stringify(e ? e.namedValues : {});
+  var payload = JSON.stringify(e && e.namedValues ? e.namedValues : (e || {}));
 
   var options = {
     "method": "post",
