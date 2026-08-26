@@ -28,6 +28,23 @@ const connectDB = async () => {
 
     const conn = await cachedConnection;
     logger.info(`MongoDB connected: ${conn.connection.host}`);
+
+    // Self-healing index maintenance for FeeChallan
+    void (async () => {
+      try {
+        const coll = conn.connection.collection("feechallans");
+        const indexes = await coll.indexes();
+        for (const idx of indexes) {
+          if (idx.name.includes("idempotencyKey")) {
+            await coll.dropIndex(idx.name).catch(() => {});
+          }
+        }
+        await coll.updateMany({ "payment.idempotencyKey": "" }, { $unset: { "payment.idempotencyKey": "" } }).catch(() => {});
+      } catch {
+        // non-blocking
+      }
+    })();
+
     return conn;
   } catch (error) {
     cachedConnection = null;

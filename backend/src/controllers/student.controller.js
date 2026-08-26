@@ -53,8 +53,9 @@ const createStudent = asyncHandler(async (req, res) => {
   const { name, email, phone, classId, guardian, parentEmail, parentPhone, status } = req.body;
   if (!name) throw new ApiError(400, "name is required");
 
-  // Plan: default password for every user is "123" (configurable via env).
-  const tempPassword = DEFAULT_USER_PASSWORD;
+  // Custom or default password
+  const userPassword = (req.body.password && req.body.password.trim()) ? req.body.password.trim() : DEFAULT_USER_PASSWORD;
+  const mustChange = Boolean(req.body.password && req.body.password.trim()) ? false : env.forcePasswordChangeOnCreate;
   const student = await User.create({
     name,
     email,
@@ -67,41 +68,43 @@ const createStudent = asyncHandler(async (req, res) => {
     isActive: status !== "inactive",
     grNumber: await generateGRNumber(school, campus),
     qrCode: generateUniqueQrString(),
-    mustChangePassword: env.forcePasswordChangeOnCreate,
-    password: tempPassword,
+    mustChangePassword: mustChange,
+    password: userPassword,
   });
 
   // Link or create the parent account (no duplicate parent accounts).
   let parentLink = null;
-  if (req.body.parentId) {
+  if (req.body.parentId && req.body.parentId !== "none" && req.body.parentId !== "") {
     const parent = await User.findOne({ _id: req.body.parentId, schoolId: campus.schoolId, role: "parent" });
-    if (!parent) throw new ApiError(404, "Parent not found");
-    if (!parent.childrenIds.some((id) => id.toString() === student._id.toString())) {
-      parent.childrenIds.push(student._id);
-      await parent.save();
+    if (parent) {
+      if (!parent.childrenIds.some((id) => id.toString() === student._id.toString())) {
+        parent.childrenIds.push(student._id);
+        await parent.save();
+      }
+      student.parentId = parent._id;
+      await student.save();
+      parentLink = { id: parent._id.toString(), name: parent.name, email: parent.email, tempPassword: null, created: false };
     }
-    student.parentId = parent._id;
-    await student.save();
-    parentLink = { id: parent._id.toString(), name: parent.name, tempPassword: null, created: false };
   } else if (guardian || parentEmail || parentPhone) {
+    const pEmail = (parentEmail && parentEmail.trim()) ? parentEmail.trim().toLowerCase() : `parent.${student.grNumber || Date.now()}@school.local`;
     const { parent, tempPassword: parentPw, created } = await createOrLinkParent({
       schoolId: campus.schoolId,
       campusId: campus._id,
-      name: guardian,
-      email: parentEmail,
-      phone: parentPhone,
+      name: guardian || `Parent of ${student.name}`,
+      email: pEmail,
+      phone: parentPhone || "",
       studentId: student._id,
     });
     student.parentId = parent._id;
     await student.save();
-    parentLink = { id: parent._id.toString(), name: parent.name, tempPassword: parentPw, created };
+    parentLink = { id: parent._id.toString(), name: parent.name, email: parent.email, tempPassword: parentPw, created };
   }
 
-  await sendNotification(student.email, "Student account created", `GR: ${student.grNumber} | Temporary password: ${tempPassword}`);
+  await sendNotification(student.email, "Student account created", `GR: ${student.grNumber} | Temporary password: ${userPassword}`);
 
   return success(
     res,
-    { ...publicUser(student), tempPassword, parent: parentLink },
+    { ...publicUser(student), tempPassword: userPassword, parent: parentLink },
     "Student admitted",
     201
   );
@@ -114,9 +117,9 @@ const createStudent = asyncHandler(async (req, res) => {
 const getStudents = asyncHandler(async (req, res) => {
   const { campusId, classId, status, search } = req.query;
   const filter = { ...req.tenantFilter, role: "student" };
-  if (campusId) filter.campusId = campusId;
-  if (classId) filter.classId = classId;
-  if (status) filter.isActive = status === "active";
+  if (campusId && campusId !== "all" && campusId !== "undefined") filter.campusId = campusId;
+  if (classId && classId !== "all" && classId !== "undefined") filter.classId = classId;
+  if (status && status !== "all" && status !== "undefined") filter.isActive = status === "active";
   if (search) {
     filter.$or = [
       { name: { $regex: search, $options: "i" } },
@@ -124,8 +127,22 @@ const getStudents = asyncHandler(async (req, res) => {
     ];
   }
 
-  const students = await User.find(filter).sort({ createdAt: -1 });
-  return success(res, students.map(publicUser), "Students fetched");
+  const students = await User.find(filter)
+    .populate("classId", "name grade section")
+    .populate("parentId", "name email phone")
+    .sort({ createdAt: -1 });
+
+  const formatted = students.map((s) => {
+    const base = publicUser(s);
+    return {
+      ...base,
+      className: s.classId?.name ? `${s.classId.name} (${s.classId.grade}-${s.classId.section || "A"})` : "—",
+      guardian: s.parentId?.name || "—",
+      parentEmail: s.parentId?.email || "",
+      parentPhone: s.parentId?.phone || "",
+    };
+  });
+  return success(res, formatted, "Students fetched");
 });
 
 /**

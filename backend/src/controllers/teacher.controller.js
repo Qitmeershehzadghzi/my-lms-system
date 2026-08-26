@@ -42,8 +42,9 @@ const createTeacher = asyncHandler(async (req, res) => {
 
   const generatedEmployeeNo = employeeNo || `EMP-${crypto.randomInt(10000, 99999)}`;
   
-  // Plan: default password for every user is "123" (configurable via env).
-  const tempPassword = password || DEFAULT_USER_PASSWORD;
+  // Custom or default password
+  const userPassword = (password && password.trim()) ? password.trim() : DEFAULT_USER_PASSWORD;
+  const mustChange = Boolean(password && password.trim()) ? false : env.forcePasswordChangeOnCreate;
   const teacher = await User.create({
     name,
     email,
@@ -57,15 +58,15 @@ const createTeacher = asyncHandler(async (req, res) => {
     isActive: status !== "inactive",
     grNumber: await generateGRNumber(school, campus),
     qrCode: generateUniqueQrString(),
-    mustChangePassword: env.forcePasswordChangeOnCreate,
-    password: tempPassword,
+    mustChangePassword: mustChange,
+    password: userPassword,
   });
 
-  await sendNotification(teacher.email, "Teacher account created", `GR: ${teacher.grNumber} | Temporary password: ${tempPassword}`);
+  await sendNotification(teacher.email, "Teacher account created", `GR: ${teacher.grNumber} | Temporary password: ${userPassword}`);
 
   return success(
     res,
-    { ...publicUser(teacher), idCard: buildIdCardData(teacher, school, campus), tempPassword },
+    { ...publicUser(teacher), idCard: buildIdCardData(teacher, school, campus), tempPassword: userPassword },
     "Teacher created",
     201
   );

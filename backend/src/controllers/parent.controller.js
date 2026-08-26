@@ -97,8 +97,9 @@ const createParent = asyncHandler(async (req, res) => {
     (phone && (await User.findOne({ schoolId: req.user.schoolId, phone, role: "parent" })));
   if (existing) throw new ApiError(409, "A parent with this email or phone already exists");
 
-  // Plan: default password for every user is "123" (configurable via env).
-  const tempPassword = password || DEFAULT_USER_PASSWORD;
+  // Custom or default password
+  const userPassword = (password && password.trim()) ? password.trim() : DEFAULT_USER_PASSWORD;
+  const mustChange = Boolean(password && password.trim()) ? false : env.forcePasswordChangeOnCreate;
   const parent = await User.create({
     name,
     email,
@@ -108,13 +109,13 @@ const createParent = asyncHandler(async (req, res) => {
     schoolId: req.user.schoolId,
     campusId: campus ? campus._id : null,
     qrCode: generateUniqueQrString(),
-    mustChangePassword: env.forcePasswordChangeOnCreate,
-    password: tempPassword,
+    mustChangePassword: mustChange,
+    password: userPassword,
   });
 
-  await sendNotification(parent.email, "Parent account created", `Temporary password: ${tempPassword}`);
+  await sendNotification(parent.email, "Parent account created", `Temporary password: ${userPassword}`);
 
-  return success(res, { ...(await parentRow(parent)), tempPassword }, "Parent created", 201);
+  return success(res, { ...(await parentRow(parent)), tempPassword: userPassword }, "Parent created", 201);
 });
 
 /**
@@ -176,18 +177,21 @@ const resetParentPassword = asyncHandler(async (req, res) => {
   if (!parent) throw new ApiError(404, "Parent not found");
 
   let tempPassword;
-  if (req.body.password) {
-    tempPassword = req.body.password;
+  let mustChange = false;
+  if (req.body.password && req.body.password.trim()) {
+    tempPassword = req.body.password.trim();
     parent.password = tempPassword;
-    parent.mustChangePassword = true;
+    parent.mustChangePassword = false;
+    mustChange = false;
     await parent.save();
   } else {
     ({ tempPassword } = await resetUserPassword(parent._id));
+    mustChange = true;
   }
 
-  await sendNotification(parent.email, "Password reset", `Your new temporary password: ${tempPassword}`);
+  await sendNotification(parent.email, "Password reset", `Your new password: ${tempPassword}`);
 
-  return success(res, { id: parent._id.toString(), tempPassword, mustChangePassword: true }, "Parent password reset");
+  return success(res, { id: parent._id.toString(), tempPassword, mustChangePassword: mustChange }, "Parent password reset");
 });
 
 module.exports = {

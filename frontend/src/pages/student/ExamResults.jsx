@@ -28,7 +28,7 @@ export default function StudentExamResults() {
       </div>
     );
 
-  const results = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
+  const results = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
   const reportPdfUrl = user ? examApi.getReportCardPdfUrl(user.id || user._id) : "#";
 
   return (

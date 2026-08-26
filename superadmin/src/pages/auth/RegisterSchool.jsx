@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Building2 } from "lucide-react";
+import { Building2, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ export function RegisterSchool() {
   const { registerSchool } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
     schoolName: "",
     ownerName: "",
@@ -65,14 +66,26 @@ export function RegisterSchool() {
             change={set("email")}
             required
           />
-          <Field
-            label="Password"
-            type="password"
-            value={form.password}
-            change={set("password")}
-            required
-            hint="At least 8 characters"
-          />
+          <div className="space-y-2">
+            <Label>Password</Label>
+            <div className="relative">
+              <Input
+                type={showPassword ? "text" : "password"}
+                value={form.password}
+                onChange={set("password")}
+                required
+                className="pr-9"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+            <span className="text-xs text-muted-foreground">At least 8 characters</span>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="City" value={form.city} change={set("city")} />
             <Field label="Phone" value={form.phone} change={set("phone")} />
@@ -102,7 +115,7 @@ function Field({ label, type = "text", value, change, required, hint }) {
     <label className="block space-y-2">
       <Label>{label}</Label>
       <Input type={type} value={value} onChange={change} required={required} />
-      <span className="text-xs text-muted-foreground">{hint}</span>
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </label>
   );
 }

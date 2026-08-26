@@ -24,4 +24,10 @@ export const parentApi = {
       method: "DELETE",
     });
   },
+  async resetPassword(id, payload = {}) {
+    return apiFetch(`/parents/${id}/reset-password`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
 };

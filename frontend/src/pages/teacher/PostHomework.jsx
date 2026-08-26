@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ClipboardList, Send } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
 import { Skeleton } from "@/components/common/Loader";
@@ -16,12 +17,16 @@ export default function TeacherPostHomework() {
   const [dueDate, setDueDate] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const classes = Array.isArray(classesData?.data) ? classesData.data : [];
+  const classes = Array.isArray(classesData)
+    ? classesData
+    : Array.isArray(classesData?.data)
+      ? classesData.data
+      : [];
 
   const handlePost = async (e) => {
     e.preventDefault();
     if (!classId || !subject.trim() || !title.trim() || !dueDate) {
-      alert("Please fill all required fields");
+      toast.error("Please fill all required fields");
       return;
     }
     setBusy(true);
@@ -34,12 +39,12 @@ export default function TeacherPostHomework() {
     });
     setBusy(false);
     if (res.success) {
-      alert("Homework posted successfully!");
+      toast.success("Homework posted successfully!");
       setTitle("");
       setDescription("");
       setDueDate("");
     } else {
-      alert(res.message || "Failed to post homework");
+      toast.error(res.message || "Failed to post homework");
     }
   };
 
@@ -73,7 +78,7 @@ export default function TeacherPostHomework() {
               <option value="">Select class</option>
               {classes.map((c) => (
                 <option key={c.id || c._id} value={c.id || c._id}>
-                  {c.name}
+                  {c.name} ({c.grade}-{c.section || "A"})
                 </option>
               ))}
             </select>

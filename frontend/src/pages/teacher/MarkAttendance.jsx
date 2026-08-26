@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CheckCircle2, Calendar, Users } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
 import { Skeleton } from "@/components/common/Loader";
@@ -40,10 +41,10 @@ export default function TeacherMarkAttendance() {
   const [loadingRoster, setLoadingRoster] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const classes = Array.isArray(classesData?.data)
-    ? classesData.data
-    : Array.isArray(classesData)
-      ? classesData
+  const classes = Array.isArray(classesData)
+    ? classesData
+    : Array.isArray(classesData?.data)
+      ? classesData.data
       : [];
 
   const loadRosterAndAttendance = async (classId, date) => {
@@ -101,11 +102,11 @@ export default function TeacherMarkAttendance() {
     });
     setSaving(false);
     if (res.success) {
-      alert("Class attendance saved successfully!");
+      toast.success("Class attendance saved successfully!");
       // Reload to ensure interface matches persisted records exactly
       void loadRosterAndAttendance(selectedClassId, selectedDate);
     } else {
-      alert(res.message || "Failed to save attendance");
+      toast.error(res.message || "Failed to save attendance");
     }
   };
 

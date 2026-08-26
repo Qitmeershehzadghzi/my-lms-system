@@ -54,6 +54,9 @@ const findScopedSchool = async (req) => {
     } else if (req.user?.role !== "superadmin") {
       const actor = await User.findById(req.user?.id || req.user?._id);
       if (actor?.schoolId) paramId = actor.schoolId.toString();
+    } else if (req.user?.role === "superadmin") {
+      const firstSchool = await School.findOne().sort({ createdAt: 1 });
+      if (firstSchool) paramId = firstSchool._id.toString();
     }
   }
 
@@ -215,6 +218,45 @@ const updateCampus = asyncHandler(async (req, res) => {
   return success(res, campusView(campus), "Campus updated");
 });
 
+/**
+ * GET /api/schools/bank-details
+ */
+const getBankDetails = asyncHandler(async (req, res) => {
+  const school = await findScopedSchool(req);
+  if (!school) throw new ApiError(404, "School not found");
+  return success(res, school.bankDetails || {}, "Bank details fetched");
+});
+
+/**
+ * PUT /api/schools/bank-details
+ */
+const updateBankDetails = asyncHandler(async (req, res) => {
+  const school = await findScopedSchool(req);
+  if (!school) throw new ApiError(404, "School not found");
+
+  const fields = [
+    "bankName",
+    "accountTitle",
+    "accountNumber",
+    "iban",
+    "raastId",
+    "jazzcashNumber",
+    "easypaisaNumber",
+    "instructions",
+    "qrCodeUrl",
+  ];
+
+  school.bankDetails = school.bankDetails || {};
+  for (const field of fields) {
+    if (req.body[field] !== undefined) {
+      school.bankDetails[field] = String(req.body[field] || "").trim();
+    }
+  }
+
+  await school.save();
+  return success(res, school.bankDetails, "Bank & payment settings updated successfully");
+});
+
 module.exports = {
   schoolView,
   campusView,
@@ -226,4 +268,6 @@ module.exports = {
   createCampus,
   getCampuses,
   updateCampus,
+  getBankDetails,
+  updateBankDetails,
 };

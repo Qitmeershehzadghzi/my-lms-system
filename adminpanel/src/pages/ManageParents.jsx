@@ -1,13 +1,16 @@
-/** ManageParents — parent directory with child links, CRUD and contact records. */
+/** ManageParents — parent directory with child links, CRUD, password reset, and contact records. */
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { DataTable } from "@/components/common/DataTable";
+import { Modal } from "@/components/common/Modal";
 import { ParentFormDialog } from "@/components/parents/ParentFormDialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useFetch } from "@/hooks/useFetch";
 import { parentApi } from "@/services/parentApi";
@@ -29,6 +32,9 @@ export function ManageParents() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null);
+  const [tempPassword, setTempPassword] = useState("");
+  const [customPasswordInput, setCustomPasswordInput] = useState("");
 
   const rows = (parents ?? []).map(toRow);
 
@@ -56,6 +62,22 @@ export function ManageParents() {
     toast.success(res.message, { description: deleting.name });
     setDeleting(null);
     void refetch();
+  };
+
+  const doResetPassword = async () => {
+    if (!resetTarget) return;
+    const res = await parentApi.resetPassword(
+      resetTarget.id,
+      customPasswordInput ? { password: customPasswordInput } : {}
+    );
+    if (!res.success) {
+      toast.error(res.message || "Could not reset password");
+      setResetTarget(null);
+      return;
+    }
+    setTempPassword(res.data?.tempPassword || customPasswordInput || "Password updated");
+    setResetTarget(null);
+    setCustomPasswordInput("");
   };
 
   const columns = useMemo(
@@ -104,9 +126,17 @@ export function ManageParents() {
       {
         key: "actions",
         header: "",
-        className: "w-24 text-right",
+        className: "w-32 text-right",
         cell: (row) => (
           <div className="flex justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Reset password"
+              onClick={() => setResetTarget(row)}
+            >
+              <KeyRound className="size-4 text-warning" />
+            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -138,7 +168,7 @@ export function ManageParents() {
     <div>
       <PageHeader
         title="Manage Parents"
-        subtitle="Guardian records, student linkages, and contact details."
+        subtitle="Guardian records, student linkages, login credentials, and contact details."
         actions={
           <Button
             onClick={() => {
@@ -146,7 +176,7 @@ export function ManageParents() {
               setFormOpen(true);
             }}
           >
-            <Plus className="size-4 mr-2" /> Add parent
+            <Plus className="size-4 mr-2" /> Add Parent
           </Button>
         }
       />
@@ -167,6 +197,50 @@ export function ManageParents() {
         editing={editing}
         onSubmit={handleSubmit}
       />
+
+      <Modal
+        open={!!resetTarget}
+        onOpenChange={(open) => {
+          if (!open) {
+            setResetTarget(null);
+            setCustomPasswordInput("");
+          }
+        }}
+        title={`Reset Password — ${resetTarget?.name ?? ""}`}
+        description="Set a custom password or leave blank to auto-generate."
+        footer={
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={() => setResetTarget(null)}>Cancel</Button>
+            <Button onClick={() => void doResetPassword()}>Update Password</Button>
+          </div>
+        }
+      >
+        <div className="space-y-3 py-2">
+          <Label htmlFor="custom-parent-pw">New Password (Optional)</Label>
+          <Input
+            id="custom-parent-pw"
+            type="text"
+            placeholder="e.g. 123456 (Leave blank to auto-generate)"
+            value={customPasswordInput}
+            onChange={(e) => setCustomPasswordInput(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            If left blank, the system generates a secure temporary password.
+          </p>
+        </div>
+      </Modal>
+
+      <Modal
+        open={!!tempPassword}
+        onOpenChange={(open) => !open && setTempPassword("")}
+        title="Password Updated"
+        description="Share this login password with the parent."
+        footer={<Button onClick={() => setTempPassword("")}>Done</Button>}
+      >
+        <div className="rounded-lg border border-border bg-muted/40 p-4 text-center">
+          <p className="font-mono text-lg font-semibold">{tempPassword}</p>
+        </div>
+      </Modal>
 
       <ConfirmDialog
         open={!!deleting}

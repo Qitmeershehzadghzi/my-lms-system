@@ -2,7 +2,7 @@
  *  /principals routes: list, create, edit, delete, status, reset-password,
  *  id-card. */
 import { useEffect, useMemo, useState } from "react";
-import { IdCard as IdCardIcon, KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Eye, EyeOff, IdCard as IdCardIcon, KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -29,6 +29,7 @@ import { useAuth } from "@/hooks/useAuth";
 const EMPTY = {
   name: "",
   email: "",
+  password: "",
   phone: "",
   campusId: "",
   department: "",
@@ -164,6 +165,7 @@ export function ManagePrincipals() {
       department: values.department,
       designation: values.designation,
     };
+    if (values.password) payload.password = values.password;
     const res = editing
       ? await principalApi.updatePrincipal(editing.id, payload)
       : await principalApi.createPrincipal(payload);
@@ -204,18 +206,22 @@ export function ManagePrincipals() {
     void refetch();
   };
 
+  const [customPasswordInput, setCustomPasswordInput] = useState("");
+  const [showPrincipalPassword, setShowPrincipalPassword] = useState(false);
+
   const doResetPassword = async () => {
     if (!resetTarget) return;
     setBusy(true);
-    const res = await principalApi.resetPassword(resetTarget.id);
+    const res = await principalApi.resetPassword(resetTarget.id, customPasswordInput ? { password: customPasswordInput } : {});
     setBusy(false);
     if (!res.success) {
       toast.error(res.message || "Could not reset password");
       setResetTarget(null);
       return;
     }
-    setTempPassword(res.data?.tempPassword ?? "");
+    setTempPassword(res.data?.tempPassword || customPasswordInput || "Password updated");
     setResetTarget(null);
+    setCustomPasswordInput("");
   };
 
   const openCards = async (ids) => {
@@ -365,6 +371,25 @@ export function ManagePrincipals() {
               />
             </div>
             <div className="space-y-2">
+              <Label>Login Password</Label>
+              <div className="relative">
+                <Input
+                  type={showPrincipalPassword ? "text" : "password"}
+                  placeholder={editing ? "Leave blank to keep current" : "e.g. 123456 (or blank for auto)"}
+                  value={values.password}
+                  onChange={(e) => setValues((v) => ({ ...v, password: e.target.value }))}
+                  className="pr-9"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPrincipalPassword(!showPrincipalPassword)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPrincipalPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
+            </div>
+            <div className="space-y-2">
               <Label>Phone Number</Label>
               <Input
                 type="tel"
@@ -429,14 +454,34 @@ export function ManagePrincipals() {
 
       <Modal
         open={!!resetTarget}
-        onOpenChange={(open) => !open && setResetTarget(null)}
-        title={`Reset password — ${resetTarget?.name ?? ""}`}
-        description="The backend will issue a new temporary password and force a change on next login."
-        footer={<Button onClick={() => void doResetPassword()}>Reset password</Button>}
+        onOpenChange={(open) => {
+          if (!open) {
+            setResetTarget(null);
+            setCustomPasswordInput("");
+          }
+        }}
+        title={`Reset Password — ${resetTarget?.name ?? ""}`}
+        description="Set a custom password or leave blank to auto-generate."
+        footer={
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={() => setResetTarget(null)}>Cancel</Button>
+            <Button onClick={() => void doResetPassword()}>Update Password</Button>
+          </div>
+        }
       >
-        <p className="text-sm text-muted-foreground">
-          Continue to reset this principal's password?
-        </p>
+        <div className="space-y-3 py-2">
+          <Label htmlFor="custom-p-pw">New Password (Optional)</Label>
+          <Input
+            id="custom-p-pw"
+            type="text"
+            placeholder="e.g. 123456 (Leave blank to auto-generate)"
+            value={customPasswordInput}
+            onChange={(e) => setCustomPasswordInput(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            If left blank, the system generates a secure temporary password.
+          </p>
+        </div>
       </Modal>
 
       <Modal

@@ -1,6 +1,7 @@
 /**
  * DataTable — reusable searchable, sortable, paginated table in components/common.
- * Column definitions live in page or feature files so this stays a generic shell.
+ * Bulletproof implementation supporting both `rows` and `data` props, optional rowKey,
+ * and flexible column definitions.
  */
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Inbox, Search } from "lucide-react";
@@ -9,10 +10,12 @@ import { Button } from "@/components/ui/button";
 import { SkeletonTable } from "@/components/common/Loader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { cn } from "@/lib/utils";
+
 export function DataTable({
-  columns,
+  columns = [],
   rows,
-  loading,
+  data,
+  loading = false,
   searchable = true,
   searchPlaceholder = "Search…",
   pageSize = 10,
@@ -26,17 +29,27 @@ export function DataTable({
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("asc");
   const [page, setPage] = useState(0);
-  const raw = (row, col) => (col.value ? col.value(row) : (row[col.key] ?? ""));
+
+  const safeColumns = Array.isArray(columns) ? columns : [];
+  const tableRows = Array.isArray(rows) ? rows : Array.isArray(data) ? data : [];
+
+  const raw = (row, col) => {
+    if (!col || !row) return "";
+    if (col.value) return col.value(row);
+    const key = col.key || col.accessor;
+    return key ? (row[key] ?? "") : "";
+  };
+
   const filtered = useMemo(() => {
-    let list = rows;
+    let list = tableRows;
     if (query.trim()) {
       const q = query.toLowerCase();
       list = list.filter((row) =>
-        columns.some((c) => String(raw(row, c)).toLowerCase().includes(q)),
+        safeColumns.some((c) => String(raw(row, c)).toLowerCase().includes(q)),
       );
     }
     if (sortKey) {
-      const col = columns.find((c) => c.key === sortKey);
+      const col = safeColumns.find((c) => (c.key || c.accessor) === sortKey);
       if (col) {
         list = [...list].sort((a, b) => {
           const av = raw(a, col);
@@ -50,10 +63,12 @@ export function DataTable({
       }
     }
     return list;
-  }, [rows, query, sortKey, sortDir, columns]);
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  }, [tableRows, query, sortKey, sortDir, safeColumns]);
+
+  const pageCount = Math.max(1, Math.ceil((filtered?.length || 0) / pageSize));
   const current = Math.min(page, pageCount - 1);
-  const visible = filtered.slice(current * pageSize, current * pageSize + pageSize);
+  const visible = (filtered || []).slice(current * pageSize, current * pageSize + pageSize);
+
   const toggleSort = (key) => {
     if (sortKey === key) setSortDir(sortDir === "asc" ? "desc" : "asc");
     else {
@@ -61,8 +76,15 @@ export function DataTable({
       setSortDir("asc");
     }
   };
+
+  const getRowKey = (row, idx) => {
+    if (typeof rowKey === "function") return rowKey(row);
+    if (typeof rowKey === "string" && row[rowKey]) return row[rowKey];
+    return row?.id || row?._id || row?.key || idx;
+  };
+
   return (
-    <div className="surface-card animate-fade-up overflow-hidden">
+    <div className="surface-card animate-fade-up overflow-hidden border border-border rounded-xl">
       {(searchable || toolbar) && (
         <div className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/30 px-4 py-3.5">
           {searchable && (
@@ -75,7 +97,7 @@ export function DataTable({
                   setPage(0);
                 }}
                 placeholder={searchPlaceholder}
-                className="bg-card pl-9"
+                className="bg-card pl-9 text-xs"
               />
             </div>
           )}
@@ -84,7 +106,7 @@ export function DataTable({
       )}
 
       {loading ? (
-        <SkeletonTable rows={8} cols={columns.length} />
+        <SkeletonTable rows={6} cols={safeColumns.length || 4} />
       ) : visible.length === 0 ? (
         <EmptyState icon={Inbox} title={emptyTitle} description={emptyDescription} />
       ) : (
@@ -92,50 +114,56 @@ export function DataTable({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/50 text-left">
-                {columns.map((col) => (
-                  <th
-                    key={col.key}
-                    className={cn(
-                      "px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground",
-                      col.className,
-                    )}
-                  >
-                    {col.sortable ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleSort(col.key)}
-                        className="inline-flex items-center gap-1.5 rounded-md hover:text-foreground transition-colors"
-                      >
-                        {col.header}
-                        {sortKey === col.key &&
-                          (sortDir === "asc" ? (
-                            <ArrowUp className="size-3 text-primary" />
-                          ) : (
-                            <ArrowDown className="size-3 text-primary" />
-                          ))}
-                      </button>
-                    ) : (
-                      col.header
-                    )}
-                  </th>
-                ))}
+                {safeColumns.map((col, idx) => {
+                  const key = col.key || col.accessor || `col-${idx}`;
+                  return (
+                    <th
+                      key={key}
+                      className={cn(
+                        "px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground",
+                        col.className,
+                      )}
+                    >
+                      {col.sortable ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(key)}
+                          className="inline-flex items-center gap-1.5 rounded-md hover:text-foreground transition-colors"
+                        >
+                          {col.header || col.label || col.name}
+                          {sortKey === key &&
+                            (sortDir === "asc" ? (
+                              <ArrowUp className="size-3 text-primary" />
+                            ) : (
+                              <ArrowDown className="size-3 text-primary" />
+                            ))}
+                        </button>
+                      ) : (
+                        col.header || col.label || col.name
+                      )}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
-              {visible.map((row) => (
+              {visible.map((row, rowIdx) => (
                 <tr
-                  key={rowKey(row)}
+                  key={getRowKey(row, rowIdx)}
                   onClick={() => onRowClick?.(row)}
                   className={cn(
                     "border-b border-border/70 last:border-0 transition-colors duration-150",
                     onRowClick && "cursor-pointer hover:bg-primary-soft/40",
                   )}
                 >
-                  {columns.map((col) => (
-                    <td key={col.key} className={cn("px-4 py-3 align-middle", col.className)}>
-                      {col.cell ? col.cell(row) : String(raw(row, col))}
-                    </td>
-                  ))}
+                  {safeColumns.map((col, colIdx) => {
+                    const key = col.key || col.accessor || `cell-${colIdx}`;
+                    return (
+                      <td key={key} className={cn("px-4 py-3 align-middle text-xs", col.className)}>
+                        {col.cell ? col.cell(row) : col.render ? col.render(row) : String(raw(row, col))}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
@@ -143,8 +171,8 @@ export function DataTable({
         </div>
       )}
 
-      {!loading && filtered.length > pageSize && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
+      {!loading && (filtered?.length || 0) > pageSize && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-3 text-xs text-muted-foreground">
           <span>
             Showing {current * pageSize + 1}–{Math.min(filtered.length, (current + 1) * pageSize)}{" "}
             of {filtered.length}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Award, Save } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
 import { Skeleton } from "@/components/common/Loader";
@@ -19,8 +20,16 @@ export default function TeacherEnterMarks() {
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const exams = Array.isArray(examsData?.data) ? examsData.data : [];
-  const classes = Array.isArray(classesData?.data) ? classesData.data : [];
+  const exams = Array.isArray(examsData)
+    ? examsData
+    : Array.isArray(examsData?.data)
+      ? examsData.data
+      : [];
+  const classes = Array.isArray(classesData)
+    ? classesData
+    : Array.isArray(classesData?.data)
+      ? classesData.data
+      : [];
 
   const handleClassSelect = async (cId) => {
     setClassId(cId);
@@ -44,7 +53,7 @@ export default function TeacherEnterMarks() {
 
   const handleSaveMarks = async () => {
     if (!examId || !classId || !subject.trim() || students.length === 0) {
-      alert("Exam, Class, and Subject are required");
+      toast.error("Exam, Class, and Subject are required");
       return;
     }
     setSaving(true);
@@ -57,9 +66,9 @@ export default function TeacherEnterMarks() {
     const res = await examApi.enterResults({ examId, classId, subject: subject.trim(), results });
     setSaving(false);
     if (res.success) {
-      alert("Exam marks saved successfully!");
+      toast.success("Exam marks saved successfully!");
     } else {
-      alert(res.message || "Failed to save marks");
+      toast.error(res.message || "Failed to save marks");
     }
   };
 
@@ -109,7 +118,7 @@ export default function TeacherEnterMarks() {
               <option value="">Select class</option>
               {classes.map((c) => (
                 <option key={c.id || c._id} value={c.id || c._id}>
-                  {c.name}
+                  {c.name} ({c.grade}-{c.section || "A"})
                 </option>
               ))}
             </select>

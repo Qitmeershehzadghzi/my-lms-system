@@ -36,11 +36,23 @@ api.interceptors.request.use((config) => {
   if (activeSchoolStr) {
     try {
       const activeSchool = JSON.parse(activeSchoolStr);
-      if (activeSchool?.id) {
-        config.headers["X-Tenant-School-Id"] = activeSchool.id;
+      const sId = activeSchool?.id || activeSchool?._id;
+      if (sId) {
+        config.headers["X-Tenant-School-Id"] = sId;
       }
     } catch {
       // Ignore malformed stored school selection.
+    }
+  } else {
+    const sessionStr = localStorage.getItem("school.admin.session");
+    if (sessionStr) {
+      try {
+        const session = JSON.parse(sessionStr);
+        const sId = session?.schoolId || session?.school?.id || session?.school?._id;
+        if (sId) {
+          config.headers["X-Tenant-School-Id"] = sId;
+        }
+      } catch {}
     }
   }
 
@@ -72,8 +84,9 @@ api.interceptors.response.use(
 
     const url = config?.url || "";
     const isAuthPath = url.includes("/auth/login") || url.includes("/auth/refresh");
+    const hasRefreshToken = typeof window !== "undefined" && Boolean(localStorage.getItem(REFRESH_KEY));
 
-    if (response.status === 401 && !isAuthPath && !config?._retried) {
+    if (response.status === 401 && !isAuthPath && !config?._retried && hasRefreshToken) {
       config._retried = true;
       try {
         if (!refreshPromise) {

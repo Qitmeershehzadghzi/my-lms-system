@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ClipboardList, CheckCircle } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
 import { EmptyState, Skeleton } from "@/components/common/Loader";
@@ -16,7 +17,11 @@ export default function TeacherGradeHomework() {
   const [submissions, setSubmissions] = useState([]);
   const [loadingSub, setLoadingSub] = useState(false);
 
-  const homeworkList = Array.isArray(data?.data) ? data.data : [];
+  const homeworkList = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.data)
+      ? data.data
+      : [];
 
   const handleSelectHw = async (id) => {
     setSelectedHwId(id);
@@ -35,8 +40,10 @@ export default function TeacherGradeHomework() {
   const handleGrade = async (subId, grade) => {
     const res = await homeworkApi.gradeSubmission(subId, { grade, feedback: "Good effort" });
     if (res.success) {
-      alert("Submission graded");
+      toast.success(`Submission graded: ${grade}`);
       void handleSelectHw(selectedHwId);
+    } else {
+      toast.error(res.message || "Failed to grade submission");
     }
   };
 

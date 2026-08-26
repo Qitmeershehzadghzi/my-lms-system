@@ -191,8 +191,8 @@ export default function StudentDashboard() {
             <Megaphone className="h-4 w-4" />
           </span>
           <h2 className="font-display text-lg font-semibold">Your modules</h2>
-          <Badge variant="muted" className="ml-auto">
-            Live from API
+          <Badge variant="success" className="ml-auto">
+            Active
           </Badge>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">

@@ -51,35 +51,37 @@ const updateParentSchema = Joi.object({
 const createStudentSchema = Joi.object({
   name: Joi.string().min(2).max(100).required(),
   email: Joi.string().email().required(),
-  phone: phone().optional(),
-  classId: objectId().optional(),
-  guardian: Joi.string().optional(),
-  parentEmail: Joi.string().email().optional(),
-  parentPhone: phone().optional(),
-  parentId: objectId().optional(),
-  campusId: objectId().optional(),
+  password: Joi.string().min(3).optional().allow(""),
+  phone: phone().optional().allow(""),
+  classId: objectId().optional().allow(null, ""),
+  guardian: Joi.string().optional().allow(""),
+  parentEmail: Joi.string().email().optional().allow(""),
+  parentPhone: phone().optional().allow(""),
+  parentId: objectId().optional().allow(null, ""),
+  campusId: objectId().optional().allow(null, ""),
   status: Joi.string().valid("active", "inactive").optional(),
 });
 
 const updateStudentSchema = Joi.object({
   name: Joi.string().min(2).max(100).optional(),
   email: Joi.string().email().optional(),
-  phone: phone().optional(),
-  classId: objectId().optional().allow(null),
-  campusId: objectId().optional(),
-  parentId: objectId().optional().allow(null),
-  guardian: Joi.string().optional(),
+  phone: phone().optional().allow(""),
+  classId: objectId().optional().allow(null, ""),
+  campusId: objectId().optional().allow(null, ""),
+  parentId: objectId().optional().allow(null, ""),
+  guardian: Joi.string().optional().allow(""),
   status: Joi.string().valid("active", "inactive").optional(),
 });
 
 const createTeacherSchema = Joi.object({
   name: Joi.string().min(2).max(100).required(),
   email: Joi.string().email().required(),
-  phone: phone().optional(),
-  employeeNo: Joi.string().optional(),
-  subject: Joi.string().optional(),
+  password: Joi.string().min(3).optional().allow(""),
+  phone: phone().optional().allow(""),
+  employeeNo: Joi.string().optional().allow(""),
+  subject: Joi.string().optional().allow(""),
   classIds: Joi.array().items(objectId()).optional(),
-  campusId: objectId().optional(),
+  campusId: objectId().optional().allow(null, ""),
   status: Joi.string().valid("active", "inactive").optional(),
 });
 

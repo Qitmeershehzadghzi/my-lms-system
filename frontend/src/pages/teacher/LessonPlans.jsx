@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BookOpen, Save, CalendarRange } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card } from "@/components/common/Card";
 import { EmptyState, Skeleton } from "@/components/common/Loader";
@@ -19,13 +20,21 @@ export default function TeacherLessonPlans() {
   const [weekNumber, setWeekNumber] = useState("1");
   const [busy, setBusy] = useState(false);
 
-  const plans = Array.isArray(plansData?.data) ? plansData.data : [];
-  const classes = Array.isArray(classesData?.data) ? classesData.data : [];
+  const plans = Array.isArray(plansData)
+    ? plansData
+    : Array.isArray(plansData?.data)
+      ? plansData.data
+      : [];
+  const classes = Array.isArray(classesData)
+    ? classesData
+    : Array.isArray(classesData?.data)
+      ? classesData.data
+      : [];
 
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!classId || !subject.trim() || !title.trim() || !description.trim()) {
-      alert("Please fill all required fields");
+      toast.error("Please fill all required fields");
       return;
     }
     setBusy(true);
@@ -38,12 +47,12 @@ export default function TeacherLessonPlans() {
     });
     setBusy(false);
     if (res.success) {
-      alert("Lesson plan created!");
+      toast.success("Lesson plan created!");
       setTitle("");
       setDescription("");
       void refetch();
     } else {
-      alert(res.message || "Failed to create lesson plan");
+      toast.error(res.message || "Failed to create lesson plan");
     }
   };
 

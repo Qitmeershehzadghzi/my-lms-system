@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Building2, MailCheck, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Building2, Eye, EyeOff, MailCheck, RefreshCw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,9 +16,10 @@ export function Register() {
   const navigate = useNavigate();
   const [step, setStep] = useState("details");
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [otp, setOtp] = useState("");
   const [email, setEmail] = useState("");
-  const [devOtp, setDevOtp] = useState("");
   const [busy, setBusy] = useState(false);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -38,9 +39,7 @@ export function Register() {
       return;
     }
     setEmail(form.email.trim());
-    // In development the OTP is returned so the flow is testable without SMTP.
-    setDevOtp(res.data?.devOtp ?? "");
-    toast.success("Registration submitted — check your email for the OTP");
+    toast.success("Verification code sent to your email inbox");
     setStep("otp");
   };
 
@@ -51,10 +50,10 @@ export function Register() {
     const res = await authApi.verifyOtp(email, otp.trim());
     setBusy(false);
     if (!res.success) {
-      toast.error(res.message || "Invalid OTP");
+      toast.error(res.message || "Invalid OTP code");
       return;
     }
-    toast.success("Email verified — your registration now awaits approval");
+    toast.success("Email verified — your registration now awaits Super Admin approval");
     navigate("/login", { replace: true });
   };
 
@@ -63,11 +62,10 @@ export function Register() {
     const res = await authApi.resendOtp(email);
     setBusy(false);
     if (!res.success) {
-      toast.error(res.message || "Could not resend OTP");
+      toast.error(res.message || "Could not resend code");
       return;
     }
-    if (res.data?.devOtp) setDevOtp(res.data.devOtp);
-    toast.success("A new OTP has been sent");
+    toast.success("A new verification code has been sent to your email");
   };
 
   return (
@@ -84,12 +82,12 @@ export function Register() {
             </span>
             <div>
               <h1 className="font-display text-xl font-semibold">
-                {step === "details" ? "Register your school account" : "Verify your email"}
+                {step === "details" ? "School Admin Registration" : "Verify your email"}
               </h1>
               <p className="text-xs text-muted-foreground">
                 {step === "details"
                   ? "Accounts are approved by a platform Super Admin."
-                  : "Enter the 6-digit code we emailed you."}
+                  : "Enter the 6-digit code sent to your email inbox."}
               </p>
             </div>
           </div>
@@ -102,7 +100,7 @@ export function Register() {
                   value={form.name}
                   onChange={set("name")}
                   required
-                  placeholder="e.g. Ali Khan"
+                  placeholder="e.g. Faraz Khan"
                 />
               </div>
               <div className="space-y-2">
@@ -113,31 +111,52 @@ export function Register() {
                   onChange={set("email")}
                   required
                   autoComplete="email"
-                  placeholder="you@school.edu"
+                  placeholder="you@gmail.com"
                 />
               </div>
               <div className="space-y-2">
                 <Label>Password</Label>
-                <Input
-                  type="password"
-                  value={form.password}
-                  onChange={set("password")}
-                  required
-                  minLength={8}
-                  autoComplete="new-password"
-                  placeholder="At least 8 characters"
-                />
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    value={form.password}
+                    onChange={set("password")}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    placeholder="At least 8 characters"
+                    className="pr-9"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
               </div>
               <div className="space-y-2">
                 <Label>Confirm password</Label>
-                <Input
-                  type="password"
-                  value={form.confirm}
-                  onChange={set("confirm")}
-                  required
-                  minLength={8}
-                  autoComplete="new-password"
-                />
+                <div className="relative">
+                  <Input
+                    type={showConfirm ? "text" : "password"}
+                    value={form.confirm}
+                    onChange={set("confirm")}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    placeholder="Re-enter password"
+                    className="pr-9"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirm(!showConfirm)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
               </div>
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy ? (
@@ -153,9 +172,8 @@ export function Register() {
 
           {step === "otp" && (
             <form onSubmit={submitOtp} className="space-y-4">
-              <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-                Code sent to <span className="font-medium text-foreground">{email}</span>. It
-                expires in 10 minutes.
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-xs text-muted-foreground">
+                A 6-digit verification code was sent to <span className="font-semibold text-foreground">{email}</span>. Please check your Gmail/Email inbox (and spam folder).
               </div>
               <div className="space-y-2">
                 <Label>6-digit verification code</Label>
@@ -167,16 +185,10 @@ export function Register() {
                   pattern="\d{6}"
                   maxLength={6}
                   placeholder="••••••"
-                  className="text-center font-mono text-lg tracking-[0.5em]"
+                  className="text-center font-mono text-xl tracking-[0.5em] h-12"
                   autoFocus
                 />
               </div>
-              {devOtp && (
-                <div className="rounded-lg border border-dashed border-primary/40 bg-primary-soft/40 p-3 text-xs text-primary">
-                  <span className="font-semibold">Dev mode:</span> no SMTP configured — use code{" "}
-                  <span className="font-mono text-sm font-bold">{devOtp}</span>
-                </div>
-              )}
               <Button type="submit" className="w-full" disabled={busy || otp.length !== 6}>
                 {busy ? (
                   "Verifying..."
@@ -193,7 +205,7 @@ export function Register() {
                 disabled={busy}
                 onClick={() => void resend()}
               >
-                <RefreshCw className="size-4" /> Resend code
+                <RefreshCw className="size-4 mr-2" /> Resend code
               </Button>
               <button
                 type="button"

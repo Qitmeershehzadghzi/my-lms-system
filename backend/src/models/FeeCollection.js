@@ -11,11 +11,25 @@ const feeCollectionSchema = createSchema({
   amountPaid: { type: Number, required: true },
   totalDue: { type: Number, required: true },
   paymentDate: { type: Date, required: true, default: Date.now },
-  paymentMethod: { type: String, enum: ["Cash", "Online", "Cheque", "Bank Transfer"], default: "Cash" },
-  status: { type: String, enum: ["paid", "partial", "pending"], default: "paid" },
+  paymentMethod: {
+    type: String,
+    enum: [
+      "Cash", "cash",
+      "Online", "online",
+      "Cheque", "cheque",
+      "Bank Transfer", "bank_transfer",
+      "Raast", "raast",
+      "JazzCash", "jazzcash",
+      "EasyPaisa", "Easypaisa", "easypaisa",
+      "Card", "card", "debit_card", "credit_card",
+      ""
+    ],
+    default: "Cash",
+  },
+  status: { type: String, enum: ["paid", "partial", "pending", "refunded"], default: "paid" },
   receiptNo: { type: String, required: true, unique: true },
   remarks: { type: String, trim: true, default: "" },
-  collectedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  collectedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
 
   // Module 3 — concession snapshot so reports can split original vs net.
   concession: {
@@ -27,10 +41,10 @@ const feeCollectionSchema = createSchema({
 
   // Module 4 — automated payment provider linkage (optional, manual flows empty).
   provider: {
-    provider: { type: String, enum: ["", "1bill", "1link"], default: "" },
+    provider: { type: String, enum: ["", "1bill", "1link", "jazzcash", "easypaisa", "raast", "card", "bank_transfer"], default: "" },
     transactionRef: { type: String, trim: true, default: "" },
     paymentMode: { type: String, trim: true, default: "" },
-    idempotencyKey: { type: String, trim: true, default: "", sparse: true, unique: true },
+    idempotencyKey: { type: String, trim: true, default: "" },
     challanId: { type: mongoose.Schema.Types.ObjectId, ref: "FeeChallan", default: null },
   },
 });
