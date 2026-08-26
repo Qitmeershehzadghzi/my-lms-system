@@ -73,8 +73,8 @@ const register = asyncHandler(async (req, res) => {
 
   return success(
     res,
-    { email, status: "pending", emailVerified: false, ...(env.nodeEnv !== "production" ? { devOtp: otp } : {}) },
-    "Registration submitted — verify your email, then await platform approval",
+    { email, status: "pending", emailVerified: false },
+    "Registration submitted — a 6-digit verification code has been sent to your email address",
     201
   );
 });
@@ -132,8 +132,8 @@ const resendOtp = asyncHandler(async (req, res) => {
 
   return success(
     res,
-    { email, ...(env.nodeEnv !== "production" ? { devOtp: otp } : {}) },
-    "A new OTP has been sent"
+    { email },
+    "A 6-digit verification code has been sent to your email address"
   );
 });
 
@@ -208,25 +208,26 @@ const logout = asyncHandler(async (req, res) => {
  */
 const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
-  const user = await User.findOne({ email });
+  if (!email || !email.trim()) throw new ApiError(400, "Email address is required");
   
-  let devOtp = null;
-  if (user) {
-    const otp = crypto.randomInt(100000, 999999).toString();
-    user.otpHash = await bcrypt.hash(otp, 10);
-    user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
-    user.otpAttempts = 0;
-    user.otpPurpose = "reset";
-    await user.save();
-
-    await sendPasswordReset(email, otp);
-    devOtp = otp;
+  const user = await User.findOne({ email: email.trim().toLowerCase() });
+  if (!user) {
+    throw new ApiError(404, "No registered account found with this email address");
   }
+  
+  const otp = crypto.randomInt(100000, 999999).toString();
+  user.otpHash = await bcrypt.hash(otp, 10);
+  user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+  user.otpAttempts = 0;
+  user.otpPurpose = "reset";
+  await user.save();
+
+  await sendPasswordReset(user.email, otp);
 
   return success(
     res,
-    { email, ...(env.nodeEnv !== "production" && devOtp ? { devOtp } : {}) },
-    "If an account exists for this email, a reset OTP has been sent"
+    { email: user.email },
+    "A 6-digit password reset OTP has been sent to your registered email address"
   );
 });
 

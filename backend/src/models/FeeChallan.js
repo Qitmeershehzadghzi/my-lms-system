@@ -32,15 +32,26 @@ const feeChallanSchema = createSchema({
 
   status: {
     type: String,
-    enum: ["unpaid", "paid", "partial", "cancelled"],
+    enum: ["unpaid", "paid", "partial", "under_verification", "cancelled", "refunded"],
     default: "unpaid",
     index: true,
   },
+  currency: { type: String, default: "PKR" },
   paidAmount: { type: Number, default: 0 },
   paidDate: { type: Date, default: null },
   paymentMethod: {
     type: String,
-    enum: ["Cash", "Online", "Bank Transfer", "Cheque", "JazzCash", "EasyPaisa", ""],
+    enum: [
+      "Cash", "cash",
+      "Online", "online",
+      "Bank Transfer", "bank_transfer",
+      "Cheque", "cheque",
+      "JazzCash", "jazzcash",
+      "EasyPaisa", "Easypaisa", "easypaisa",
+      "Raast", "raast",
+      "Card", "card", "debit_card", "credit_card",
+      ""
+    ],
     default: "",
   },
   receiptNo: { type: String, trim: true, default: "" },
@@ -56,26 +67,45 @@ const feeChallanSchema = createSchema({
     discountRuleCode: { type: String, trim: true, default: "" },
   },
 
-  // --- Module 4 — automated payment (1BILL / 1LINK) ---
+  // --- Module 4 — automated payment & gateway tracking ---
   consumerNumber: { type: String, trim: true, default: "", index: true },
   payment: {
     provider: {
       type: String,
-      enum: ["", "1bill", "1link", "jazzcash", "easypaisa"],
+      enum: ["", "1bill", "1link", "jazzcash", "easypaisa", "raast", "card", "bank_transfer"],
       default: "",
     },
     transactionRef: { type: String, trim: true, default: "" },
-    paymentMode: { type: String, trim: true, default: "" }, // IBFT / JazzCash / Card
+    paymentMode: { type: String, trim: true, default: "" }, // IBFT / JazzCash / Card / Raast
     responseCode: { type: String, trim: true, default: "" },
     attempts: { type: Number, default: 0 },
     lastError: { type: String, trim: true, default: "" },
     reconciledAt: { type: Date, default: null },
-    // Idempotency guard — unique per provider transaction.
-    idempotencyKey: { type: String, trim: true, default: "", unique: true, sparse: true },
+    // Idempotency guard per provider transaction
+    idempotencyKey: { type: String, trim: true, default: "" },
+  },
+
+  // --- Bank & Raast manual proof verification queue ---
+  paymentProof: {
+    screenshotUrl: { type: String, default: "" },
+    transactionId: { type: String, trim: true, default: "" },
+    senderAccount: { type: String, trim: true, default: "" },
+    amount: { type: Number, default: 0 },
+    paymentMethod: { type: String, default: "Raast" },
+    submittedAt: { type: Date, default: null },
+    status: {
+      type: String,
+      enum: ["none", "submitted", "approved", "rejected"],
+      default: "none",
+    },
+    rejectedReason: { type: String, default: "" },
+    approvedAt: { type: Date, default: null },
+    approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
 });
 
 feeChallanSchema.index({ schoolId: 1, campusId: 1, classId: 1, month: 1, studentId: 1 });
+feeChallanSchema.index({ schoolId: 1, "paymentProof.status": 1 });
 // Automated-payment lookup (Module 4): find challan by consumer number.
 feeChallanSchema.index({ consumerNumber: 1, schoolId: 1 });
 // Reconciliation queries (Module 7 reporting).

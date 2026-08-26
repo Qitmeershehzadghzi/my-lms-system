@@ -22,11 +22,18 @@ router.get("/due-reports", allowRoles("superadmin", "admin", "principal"), feeCo
 router.get("/my-status", feeController.getMyFeeStatus);
 router.get("/child-status/:studentId", feeController.getChildFeeStatus);
 
-// Monthly Fee Challan Engine (Pakistani 3-Part Bank Challan)
-router.post("/challans/generate-bulk", allowRoles("superadmin", "admin", "principal"), feeChallanController.generateBulkChallans);
+// Analytics & Defaulters
+router.get("/analytics", allowRoles("superadmin", "admin", "principal", "accountant"), feeChallanController.getFeeAnalytics);
+router.get("/defaulters", allowRoles("superadmin", "admin", "principal", "accountant"), feeChallanController.getDefaulters);
+
+// Monthly Fee Challan Engine (Pakistani 3-Part Bank Challan & In-App Payments)
+router.post("/challans/generate-bulk", allowRoles("superadmin", "admin", "principal", "accountant"), feeChallanController.generateBulkChallans);
 router.get("/challans", feeChallanController.getChallans);
 router.get("/challans/:id", feeChallanController.getChallanById);
-router.post("/challans/:id/pay", allowRoles("superadmin", "admin", "principal"), feeChallanController.payChallan);
+router.post("/challans/:id/pay", allowRoles("superadmin", "admin", "principal", "accountant"), feeChallanController.payChallan);
+router.post("/challans/:id/pay-online", feeChallanController.submitOnlinePayment);
+router.post("/challans/:id/approve-proof", allowRoles("superadmin", "admin", "principal", "accountant"), feeChallanController.approvePaymentProof);
+router.post("/challans/:id/reject-proof", allowRoles("superadmin", "admin", "principal", "accountant"), feeChallanController.rejectPaymentProof);
 router.get("/challans/:id/pdf", feeChallanController.downloadChallanPdf);
 
 // WhatsApp Fee Reminders (Automated Messages with Due Amounts)

@@ -70,8 +70,9 @@ api.interceptors.response.use(
 
     const url = config?.url || "";
     const isAuthPath = url.includes("/auth/login") || url.includes("/auth/refresh");
+    const hasRefreshToken = typeof window !== "undefined" && Boolean(localStorage.getItem(REFRESH_KEY));
 
-    if (response.status === 401 && !isAuthPath && !config?._retried) {
+    if (response.status === 401 && !isAuthPath && !config?._retried && hasRefreshToken) {
       config._retried = true;
       try {
         if (!refreshPromise) {

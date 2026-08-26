@@ -20,10 +20,10 @@ const LEVEL_META = {
 
 export default function TeacherWeakTopics() {
   const { data: classesData, loading: classesLoading } = useFetch(() => classApi.getClasses(), []);
-  const classes = Array.isArray(classesData?.data)
-    ? classesData.data
-    : Array.isArray(classesData)
-      ? classesData
+  const classes = Array.isArray(classesData)
+    ? classesData
+    : Array.isArray(classesData?.data)
+      ? classesData.data
       : [];
 
   const [classId, setClassId] = useState("");

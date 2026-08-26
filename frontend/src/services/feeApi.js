@@ -1,9 +1,19 @@
 import { apiFetch } from "./apiClient";
 
+function cleanQuery(params = {}) {
+  const clean = {};
+  for (const [k, v] of Object.entries(params || {})) {
+    if (v !== undefined && v !== null && v !== "" && v !== "all" && v !== "undefined" && v !== "null") {
+      clean[k] = v;
+    }
+  }
+  const q = new URLSearchParams(clean).toString();
+  return q ? `?${q}` : "";
+}
+
 export const feeApi = {
   async getFeeStructures(params = {}) {
-    const q = new URLSearchParams(params).toString();
-    return apiFetch(`/fees/structure${q ? `?${q}` : ""}`);
+    return apiFetch(`/fees/structure${cleanQuery(params)}`);
   },
   async createFeeStructure(payload) {
     return apiFetch("/fees/structure", {
@@ -23,8 +33,7 @@ export const feeApi = {
     });
   },
   async getCollections(params = {}) {
-    const q = new URLSearchParams(params).toString();
-    return apiFetch(`/fees/collection${q ? `?${q}` : ""}`);
+    return apiFetch(`/fees/collection${cleanQuery(params)}`);
   },
   async collectFee(payload) {
     return apiFetch("/fees/collection", {
@@ -33,8 +42,7 @@ export const feeApi = {
     });
   },
   async getDueReports(params = {}) {
-    const q = new URLSearchParams(params).toString();
-    return apiFetch(`/fees/due-reports${q ? `?${q}` : ""}`);
+    return apiFetch(`/fees/due-reports${cleanQuery(params)}`);
   },
   async getMyStatus() {
     return apiFetch("/fees/my-status");
@@ -42,10 +50,21 @@ export const feeApi = {
   async getChildStatus(studentId) {
     return apiFetch(`/fees/child-status/${studentId}`);
   },
-  // 3-Part Challans
+  // 3-Part Challans & Online Payment
   async getChallans(params = {}) {
-    const q = new URLSearchParams(params).toString();
-    return apiFetch(`/fees/challans${q ? `?${q}` : ""}`);
+    return apiFetch(`/fees/challans${cleanQuery(params)}`);
+  },
+  async getChallanById(id) {
+    return apiFetch(`/fees/challans/${id}`);
+  },
+  async submitOnlinePayment(id, data) {
+    return apiFetch(`/fees/challans/${id}/pay-online`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+  async getBankDetails() {
+    return apiFetch("/schools/bank-details");
   },
   getChallanPdfUrl(id) {
     const baseUrl = import.meta.env.VITE_API_BASE_URL || "/api";

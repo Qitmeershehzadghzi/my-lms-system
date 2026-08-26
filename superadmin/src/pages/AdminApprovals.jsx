@@ -1,7 +1,8 @@
 /** AdminApprovals — SUPERADMIN pending school-admin registrations.
  *  Data + approve/reject actions come from the backend /admin routes. */
 import { useState } from "react";
-import { Check, ShieldCheck, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Check, CheckCircle2, Clock3, Plus, ShieldCheck, UserCheck, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -64,7 +65,7 @@ export function AdminApprovals() {
     {
       key: "status",
       header: "Status",
-      cell: () => <Badge variant="secondary">Pending</Badge>,
+      cell: () => <Badge variant="warning" className="font-normal">Pending Approval</Badge>,
     },
     {
       key: "actions",
@@ -78,7 +79,7 @@ export function AdminApprovals() {
           <Button
             size="sm"
             variant="outline"
-            className="text-destructive"
+            className="text-destructive hover:bg-destructive/10"
             disabled={busyId === row.id}
             onClick={() => setRejecting(row)}
           >
@@ -90,11 +91,50 @@ export function AdminApprovals() {
   ];
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         title="Admin Approvals"
-        subtitle="School-admin registrations awaiting your decision."
+        subtitle="Review, approve, or reject school-admin self-registrations."
       />
+
+      {/* Stats row */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-warning/10 text-warning">
+              <Clock3 className="size-5" />
+            </span>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Pending Registrations</p>
+              <p className="text-2xl font-bold font-display">{rows.length}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-success/10 text-success">
+              <UserCheck className="size-5" />
+            </span>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Gate Status</p>
+              <p className="text-sm font-semibold text-success">Security Gate Active</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <ShieldCheck className="size-5" />
+            </span>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Access Scope</p>
+              <p className="text-sm font-semibold">Super Admin Master</p>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <DataTable
         columns={columns}
@@ -102,22 +142,18 @@ export function AdminApprovals() {
         loading={loading}
         rowKey={(r) => r.id}
         searchable={false}
-        emptyTitle="No pending approvals"
-        emptyDescription="All school-admin registrations have been handled."
+        emptyTitle="No pending admin approvals"
+        emptyDescription="All school-admin self-registrations have been handled and approved."
       />
 
       <ConfirmDialog
         open={!!rejecting}
         onOpenChange={(open) => !open && setRejecting(null)}
         title={`Reject ${rejecting?.name}?`}
-        description="They will not be able to log in and create their school."
+        description="They will not be able to log in or manage any school."
         confirmLabel="Reject"
         onConfirm={() => void reject()}
       />
-
-      <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
-        <ShieldCheck className="size-4" /> Super Admin · platform scope
-      </div>
     </div>
   );
 }

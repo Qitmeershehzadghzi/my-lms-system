@@ -6,11 +6,6 @@ import { Logo } from "@/components/common/Logo";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { forgotPassword } from "@/services/authApi";
 
-/**
- * ForgotPassword — requests a one-time reset OTP from the backend.
- * The backend returns a generic message (anti-enumeration) and, in
- * non-production, a devOtp that is surfaced here for easy testing.
- */
 export default function ForgotPassword() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -18,6 +13,10 @@ export default function ForgotPassword() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!email.trim()) {
+      toast.error("Please enter your registered email address");
+      return;
+    }
     setBusy(true);
     const res = await forgotPassword(email.trim());
     setBusy(false);
@@ -27,11 +26,8 @@ export default function ForgotPassword() {
       return;
     }
 
-    const devOtp = res.data?.devOtp;
-    toast.success(res.message || "Reset OTP sent");
-    navigate(
-      `/reset-password?email=${encodeURIComponent(email.trim())}${devOtp ? `&otp=${devOtp}` : ""}`,
-    );
+    toast.success(res.message || "Reset OTP sent to your email");
+    navigate(`/reset-password?email=${encodeURIComponent(email.trim())}`);
   };
 
   return (
@@ -50,7 +46,7 @@ export default function ForgotPassword() {
             <Logo />
           </div>
 
-          <div className="glass-ring rounded-2xl p-8">
+          <div className="glass-ring rounded-2xl p-8 shadow-xl border border-border bg-card/80 backdrop-blur-xl">
             <div className="mb-5 flex items-center gap-3">
               <span className="flex size-11 items-center justify-center rounded-xl gradient-brand text-white shadow-md shadow-primary/25">
                 <KeyRound className="size-5" />
@@ -58,14 +54,14 @@ export default function ForgotPassword() {
               <div>
                 <h1 className="font-display text-2xl font-bold tracking-tight">Forgot password</h1>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Enter your account email and we'll send a one-time reset code.
+                  Enter your registered email and we'll send a 6-digit reset code.
                 </p>
               </div>
             </div>
 
             <form onSubmit={submit} className="space-y-4">
-              <div>
-                <label className="field-label">Email address</label>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-foreground">Email Address</label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <input
@@ -74,8 +70,8 @@ export default function ForgotPassword() {
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@school.edu"
-                    className="field h-11 pl-9"
+                    placeholder="parent@school.edu"
+                    className="w-full rounded-xl border border-border bg-background/50 px-3 py-2.5 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
                   />
                 </div>
               </div>
@@ -85,7 +81,7 @@ export default function ForgotPassword() {
                 disabled={busy}
                 className="shine h-11 w-full rounded-xl gradient-brand text-sm font-semibold text-white shadow-lg shadow-primary/25 transition-all duration-200 hover:opacity-95 active:scale-[0.98] disabled:opacity-60"
               >
-                {busy ? "Sending…" : "Send reset code"}
+                {busy ? "Sending Code…" : "Send Reset Code"}
               </button>
             </form>
 

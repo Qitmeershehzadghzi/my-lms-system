@@ -77,13 +77,14 @@ const createPrincipal = asyncHandler(async (req, res) => {
   }
 
   const { name, email, password, phone, department, designation } = req.body;
-  // Plan: default password for every user is "123" (configurable via env).
-  const tempPassword = password || DEFAULT_USER_PASSWORD;
+  // Custom or default password
+  const userPassword = (password && password.trim()) ? password.trim() : DEFAULT_USER_PASSWORD;
+  const mustChange = Boolean(password && password.trim()) ? false : env.forcePasswordChangeOnCreate;
 
   const principal = await User.create({
     name,
     email,
-    password: tempPassword,
+    password: userPassword,
     role: "principal",
     schoolId: school._id,
     campusId: campus._id,
@@ -92,10 +93,10 @@ const createPrincipal = asyncHandler(async (req, res) => {
     designation: designation || "Principal",
     grNumber: await generateGRNumber(school, campus),
     qrCode: generateUniqueQrString(),
-    mustChangePassword: env.forcePasswordChangeOnCreate,
+    mustChangePassword: mustChange,
   });
 
-  await sendNotification(principal.email, "Principal account created", `GR: ${principal.grNumber} | Temporary password: ${tempPassword}`);
+  await sendNotification(principal.email, "Principal account created", `GR: ${principal.grNumber} | Temporary password: ${userPassword}`);
 
   const campusMap = await loadCampusMap([principal]);
   return success(
@@ -103,7 +104,7 @@ const createPrincipal = asyncHandler(async (req, res) => {
     {
       ...principalRow(principal, campusMap),
       idCard: buildIdCardData(principal, school, campus),
-      tempPassword,
+      tempPassword: userPassword,
     },
     "Principal created",
     201

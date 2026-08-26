@@ -17,6 +17,19 @@ const schoolSchema = createSchema({
   tagline: { type: String, default: "" },
   logoUrl: { type: String, default: "" },
   isActive: { type: Boolean, default: true },
+
+  // Bank & Online Payment settlement details (Configured by School Admin)
+  bankDetails: {
+    bankName: { type: String, trim: true, default: "" },
+    accountTitle: { type: String, trim: true, default: "" },
+    accountNumber: { type: String, trim: true, default: "" },
+    iban: { type: String, trim: true, default: "" },
+    raastId: { type: String, trim: true, default: "" },
+    jazzcashNumber: { type: String, trim: true, default: "" },
+    easypaisaNumber: { type: String, trim: true, default: "" },
+    instructions: { type: String, trim: true, default: "Please mention the student GR Number and Challan Number in transfer description." },
+    qrCodeUrl: { type: String, default: "" },
+  },
 });
 
 module.exports = mongoose.model("School", schoolSchema);

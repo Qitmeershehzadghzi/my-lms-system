@@ -192,8 +192,8 @@ export default function TeacherDashboard() {
       <Card>
         <div className="flex items-center gap-2">
           <h2 className="font-display text-lg font-semibold">Teaching modules</h2>
-          <Badge variant="muted" className="ml-auto">
-            Live from API
+          <Badge variant="success" className="ml-auto">
+            Active
           </Badge>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">

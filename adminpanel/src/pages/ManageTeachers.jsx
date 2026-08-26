@@ -20,6 +20,8 @@ import { Modal } from "@/components/common/Modal";
 import { BulkImportDialog } from "@/components/common/BulkImportDialog";
 import { TeacherFormDialog } from "@/components/teachers/TeacherFormDialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -101,6 +103,7 @@ export function ManageTeachers() {
       employeeNo: values.employeeNo,
       status: values.status,
     };
+    if (values.password) payload.password = values.password;
     if (values.classIds?.length) payload.classIds = values.classIds;
     if (values.campusId) payload.campusId = values.campusId;
 
@@ -117,16 +120,19 @@ export function ManageTeachers() {
     void refetch();
   };
 
+  const [customPasswordInput, setCustomPasswordInput] = useState("");
+
   const doResetPassword = async () => {
     if (!resetTarget) return;
-    const res = await teacherApi.resetPassword(resetTarget.id);
+    const res = await teacherApi.resetPassword(resetTarget.id, customPasswordInput ? { password: customPasswordInput } : {});
     if (!res.success) {
       toast.error(res.message || "Could not reset password");
       setResetTarget(null);
       return;
     }
-    setTempPassword(res.data?.tempPassword ?? "");
+    setTempPassword(res.data?.tempPassword || customPasswordInput || "Password updated");
     setResetTarget(null);
+    setCustomPasswordInput("");
   };
 
   const handleDelete = async () => {
@@ -334,12 +340,34 @@ export function ManageTeachers() {
 
       <Modal
         open={!!resetTarget}
-        onOpenChange={(open) => !open && setResetTarget(null)}
-        title={`Reset password — ${resetTarget?.name ?? ""}`}
-        description="The backend issues a new temporary password and forces a change on next login."
-        footer={<Button onClick={() => void doResetPassword()}>Reset password</Button>}
+        onOpenChange={(open) => {
+          if (!open) {
+            setResetTarget(null);
+            setCustomPasswordInput("");
+          }
+        }}
+        title={`Reset Password — ${resetTarget?.name ?? ""}`}
+        description="Set a custom password or leave blank to auto-generate."
+        footer={
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={() => setResetTarget(null)}>Cancel</Button>
+            <Button onClick={() => void doResetPassword()}>Update Password</Button>
+          </div>
+        }
       >
-        <p className="text-sm text-muted-foreground">Continue to reset this teacher's password?</p>
+        <div className="space-y-3 py-2">
+          <Label htmlFor="custom-t-pw">New Password (Optional)</Label>
+          <Input
+            id="custom-t-pw"
+            type="text"
+            placeholder="e.g. 123456 (Leave blank to auto-generate)"
+            value={customPasswordInput}
+            onChange={(e) => setCustomPasswordInput(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            If left blank, the system generates a secure temporary password.
+          </p>
+        </div>
       </Modal>
 
       <Modal

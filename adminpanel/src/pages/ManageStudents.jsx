@@ -20,6 +20,8 @@ import { Modal } from "@/components/common/Modal";
 import { BulkImportDialog } from "@/components/common/BulkImportDialog";
 import { StudentFormDialog } from "@/components/students/StudentFormDialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -35,13 +37,12 @@ import { idCardApi } from "@/services/idCardApi";
 import { schoolApi } from "@/services/schoolApi";
 import { downloadCsv } from "@/utils/formatters";
 
-/** Maps a backend publicUser student row into the display shape the UI uses. */
 function toRow(s) {
   return {
     ...s,
     rollNo: s.grNumber || "—",
-    className: s.classId ? "Assigned" : "—", // class names module pending on backend
-    guardian: "—", // guardian field not exposed by backend yet
+    className: s.className || "—",
+    guardian: s.guardian || "—",
     status: s.isActive ? "active" : "inactive",
   };
 }
@@ -103,6 +104,7 @@ export function ManageStudents() {
       phone: values.phone,
       status: values.status,
     };
+    if (values.password) payload.password = values.password;
     if (values.classId) payload.classId = values.classId;
     if (values.campusId) payload.campusId = values.campusId;
     // Either link an EXISTING parent, or create one via email/phone.
@@ -128,16 +130,19 @@ export function ManageStudents() {
     void refetch();
   };
 
+  const [customPasswordInput, setCustomPasswordInput] = useState("");
+
   const doResetPassword = async () => {
     if (!resetTarget) return;
-    const res = await studentApi.resetPassword(resetTarget.id);
+    const res = await studentApi.resetPassword(resetTarget.id, customPasswordInput ? { password: customPasswordInput } : {});
     if (!res.success) {
       toast.error(res.message || "Could not reset password");
       setResetTarget(null);
       return;
     }
-    setTempPassword(res.data?.tempPassword ?? "");
+    setTempPassword(res.data?.tempPassword || customPasswordInput || "Password updated");
     setResetTarget(null);
+    setCustomPasswordInput("");
   };
 
   const handleDelete = async () => {
@@ -342,12 +347,34 @@ export function ManageStudents() {
 
       <Modal
         open={!!resetTarget}
-        onOpenChange={(open) => !open && setResetTarget(null)}
-        title={`Reset password — ${resetTarget?.name ?? ""}`}
-        description="The backend issues a new temporary password and forces a change on next login."
-        footer={<Button onClick={() => void doResetPassword()}>Reset password</Button>}
+        onOpenChange={(open) => {
+          if (!open) {
+            setResetTarget(null);
+            setCustomPasswordInput("");
+          }
+        }}
+        title={`Reset Password — ${resetTarget?.name ?? ""}`}
+        description="Set a custom password or leave blank to auto-generate."
+        footer={
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={() => setResetTarget(null)}>Cancel</Button>
+            <Button onClick={() => void doResetPassword()}>Update Password</Button>
+          </div>
+        }
       >
-        <p className="text-sm text-muted-foreground">Continue to reset this student's password?</p>
+        <div className="space-y-3 py-2">
+          <Label htmlFor="custom-pw">New Password (Optional)</Label>
+          <Input
+            id="custom-pw"
+            type="text"
+            placeholder="e.g. 123456 (Leave blank to auto-generate)"
+            value={customPasswordInput}
+            onChange={(e) => setCustomPasswordInput(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            If left blank, the system generates a secure temporary password.
+          </p>
+        </div>
       </Modal>
 
       <Modal

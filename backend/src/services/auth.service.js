@@ -55,7 +55,20 @@ const login = async ({ identifier, password, role }) => {
     ? { email: identifierStr.toLowerCase() }
     : { $or: [{ grNumber: identifierStr.toUpperCase() }, { phone: identifierStr }] };
 
-  const user = await User.findOne(query).select("+password");
+  let user = await User.findOne(query).select("+password");
+
+  // If logging in as parent and identifier is a child's GR number:
+  if (normalizedRole === "parent" && (!user || user.role === "student")) {
+    const student = user && user.role === "student" ? user : await User.findOne({ grNumber: identifierStr.toUpperCase(), role: "student" });
+    if (student) {
+      if (student.parentId) {
+        user = await User.findOne({ _id: student.parentId, role: "parent" }).select("+password");
+      } else {
+        user = await User.findOne({ childrenIds: student._id, role: "parent" }).select("+password");
+      }
+    }
+  }
+
   if (!user || !user.isActive) {
     throw new ApiError(401, "Invalid credentials");
   }

@@ -171,6 +171,25 @@ const notifyParent = async (challan, updated) => {
   }
 };
 
+/**
+ * ----------------------------------------------------------------------------
+ * GOOGLE FORM / GOOGLE SHEET LIVE ADMISSIONS WEBHOOK
+ * ----------------------------------------------------------------------------
+ * 
+ * How this works:
+ * 1. A student/parent fills out a Google Form.
+ * 2. Google Form records the answer in the linked Google Sheet.
+ * 3. The Google Apps Script `onFormSubmit(e)` triggers and sends the answers
+ *    to this webhook endpoint: `POST /api/webhooks/admissions/:campusId`.
+ * 4. Google Apps Script provides `e.namedValues` with the questions as keys
+ *    (e.g., {"Full Name": ["Ali"], "Father / Guardian Name": ["Tariq"]}).
+ * 5. We fuzzy-match the column headers using `STUDENT_HEADER_MAP` so the user
+ *    doesn't have to worry about exact question capitalization or wording.
+ * 6. We pass the normalized student row to `bulkImportStudents`, which creates
+ *    the Student, links/creates the Parent account, and assigns a sequential GR number.
+ */
+
+// Header aliases dictionary to match any variations of Google Form questions
 const STUDENT_HEADER_MAP = {
   name: ["fullname", "name", "studentname", "full_name", "student_name", "student", "nameofstudent", "studentfullname", "studentsname", "candidatefullname"],
   email: ["email", "studentemail", "student_email", "mail", "emailaddress"],
@@ -184,17 +203,26 @@ const STUDENT_HEADER_MAP = {
   address: ["address", "residentialaddress", "city", "homeaddress"],
 };
 
+/**
+ * Strips out spaces, dashes, slashes, and special characters from a key.
+ * Example: "Father / Guardian Name" -> "fatherguardianname"
+ */
 const normalizeKey = (key) =>
   String(key || "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 
+/**
+ * Normalizes raw Google Form questions into canonical keys:
+ * name, class, section, guardian, parentPhone, etc.
+ */
 const normalizeGoogleFormRow = (raw) => {
   const normalized = {};
   for (const [canonicalKey, aliases] of Object.entries(STUDENT_HEADER_MAP)) {
     for (const [rawKey, rawVal] of Object.entries(raw)) {
       const cleanRawKey = normalizeKey(rawKey);
       if (aliases.includes(cleanRawKey) || cleanRawKey === canonicalKey.toLowerCase()) {
+        // Google Apps Script wraps values in an array: ["Ali"] -> extract string "Ali"
         const val = Array.isArray(rawVal) ? rawVal[0] : rawVal;
         normalized[canonicalKey] = val !== undefined && val !== null ? String(val).trim() : "";
         break;
@@ -204,14 +232,15 @@ const normalizeGoogleFormRow = (raw) => {
   return normalized;
 };
 
-/**
- * POST /api/webhooks/admissions/:campusId
- * Real-time Google Form / Sheet admission sync.
- */
 const { bulkImportStudents } = require("../services/import.service");
 const Campus = require("../models/Campus");
 
+/**
+ * POST /api/webhooks/admissions/:campusId
+ * Public admissions webhook called in real-time by Google Apps Script.
+ */
 const googleFormAdmission = asyncHandler(async (req, res) => {
+  // 1. Extract and validate target Campus ID from URL parameter
   const campusId = req.params.campusId || req.query.campusId || req.body.campusId;
   if (!campusId) {
     throw new ApiError(400, "campusId parameter is required in webhook URL");
@@ -222,10 +251,12 @@ const googleFormAdmission = asyncHandler(async (req, res) => {
     throw new ApiError(404, `Campus with ID ${campusId} not found`);
   }
 
+  // 2. Parse payload from Google Apps Script (e.namedValues or body)
   const rawBody = req.body || {};
   const rawData = rawBody.namedValues || rawBody.data || rawBody;
   const normalizedRow = normalizeGoogleFormRow(rawData);
 
+  // Fallback check for student name if header was unique
   if (!normalizedRow.name) {
     for (const [k, v] of Object.entries(rawData)) {
       if (k.toLowerCase().includes("name") && v) {
@@ -239,12 +270,14 @@ const googleFormAdmission = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Student Name could not be found in submission data");
   }
 
+  // 3. Mock actor to authorize student creation in the target school & campus
   const mockActor = {
     role: "superadmin",
     schoolId: campus.schoolId,
     campusId: campus._id,
   };
 
+  // 4. Delegate to the bulk import service
   const result = await bulkImportStudents({
     actor: mockActor,
     campusId: campus._id,
