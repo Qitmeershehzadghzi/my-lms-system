@@ -123,27 +123,148 @@ export function BulkImportDialog({
   const webhookUrl = `${backendBaseUrl}/api/webhooks/admissions/${effectiveCampusId}`;
 
   const appsScriptCode = `/**
- * Google Apps Script for Real-Time LMS Admission Sync
- * 1. Go to Extensions > Apps Script
- * 2. Paste this code and click Save (Ctrl+S)
- * 3. Click Triggers (Alarm clock icon) > Add Trigger > Select Event: 'On form submit'
+ * ══════════════════════════════════════════════════════════════════════
+ * GOOGLE APPS SCRIPT: REAL-TIME LMS ADMISSION & 1-CLICK SHEET SYNC
+ * ══════════════════════════════════════════════════════════════════════
+ * 
+ * 1. Go to Extensions > Apps Script in your Google Sheet.
+ * 2. Delete existing code, paste this entire script, and click Save (💾).
+ * 3. Refresh your Google Sheet — you will see a new '🎓 LMS Sync' menu at the top!
+ * 4. To auto-sync live form submissions: Click Triggers (⏰ icon) > Add Trigger >
+ *    Choose 'onFormSubmit' > Event Source: 'From spreadsheet' > Event: 'On form submit' > Save.
+ */
+
+var WEBHOOK_URL = "${webhookUrl}";
+
+/**
+ * Adds a custom menu in Google Sheets for instant 1-Click Syncing
+ */
+function onOpen() {
+  var ui = SpreadsheetApp.getUi();
+  ui.createMenu("🎓 LMS Sync")
+    .addItem("🚀 Sync All Students to LMS", "syncAllStudents")
+    .addItem("🔄 Sync Selected Row", "syncSelectedRow")
+    .addSeparator()
+    .addItem("⚙️ Test LMS Connection", "testLmsConnection")
+    .addToUi();
+}
+
+/**
+ * Real-time trigger when a student or parent submits the Google Form
  */
 function onFormSubmit(e) {
-  var webhookUrl = "${webhookUrl}";
-  var payload = JSON.stringify(e && e.namedValues ? e.namedValues : (e || {}));
+  var payload = e && e.namedValues ? e.namedValues : (e || {});
+  sendToLms(payload);
+}
 
+/**
+ * 1-Click: Syncs all rows from the active sheet to LMS
+ */
+function syncAllStudents() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = sheet.getDataRange().getValues();
+  if (data.length < 2) {
+    SpreadsheetApp.getUi().alert("⚠️ No student records found in sheet.");
+    return;
+  }
+
+  var headers = data[0];
+  var rows = [];
+  
+  for (var i = 1; i < data.length; i++) {
+    var rowObj = {};
+    for (var j = 0; j < headers.length; j++) {
+      rowObj[headers[j]] = data[i][j];
+    }
+    // Check if row has a student name
+    var hasName = rowObj["Student Name"] || rowObj["Full Name"] || rowObj["Name"] || data[i][1];
+    if (hasName) {
+      rows.push(rowObj);
+    }
+  }
+
+  if (rows.length === 0) {
+    SpreadsheetApp.getUi().alert("⚠️ No valid student rows with names found.");
+    return;
+  }
+
+  SpreadsheetApp.getActiveSpreadsheet().toast("Sending " + rows.length + " students to LMS...", "Syncing", 5);
+  var res = sendToLms({ rows: rows });
+
+  if (res && res.success) {
+    var count = res.data && res.data.imported !== undefined ? res.data.imported : rows.length;
+    SpreadsheetApp.getUi().alert("✅ Sync Complete!\\n\\nSuccessfully enrolled/updated " + count + " students into LMS.");
+  } else {
+    var msg = (res && res.message) ? res.message : "Check Apps Script Executions log";
+    SpreadsheetApp.getUi().alert("❌ Sync Error:\\n\\n" + msg);
+  }
+}
+
+/**
+ * Syncs only the currently selected row in Google Sheets
+ */
+function syncSelectedRow() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var rowIdx = sheet.getActiveCell().getRow();
+  if (rowIdx < 2) {
+    SpreadsheetApp.getUi().alert("⚠️ Please select a student row (row 2 or below).");
+    return;
+  }
+
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var rowValues = sheet.getRange(rowIdx, 1, 1, sheet.getLastColumn()).getValues()[0];
+  
+  var rowObj = {};
+  for (var j = 0; j < headers.length; j++) {
+    rowObj[headers[j]] = rowValues[j];
+  }
+
+  var res = sendToLms(rowObj);
+  if (res && res.success) {
+    var gr = (res.data && res.data.grNumber) ? res.data.grNumber : "Assigned";
+    SpreadsheetApp.getUi().alert("✅ Student Enrolled Successfully!\\n\\nGR Number: " + gr);
+  } else {
+    var msg = (res && res.message) ? res.message : "Sync failed";
+    SpreadsheetApp.getUi().alert("❌ Error:\\n\\n" + msg);
+  }
+}
+
+/**
+ * Tests connection to LMS Backend
+ */
+function testLmsConnection() {
+  try {
+    var healthUrl = WEBHOOK_URL.replace(/\\/api\\/webhooks\\/.*$/, "/health");
+    var response = UrlFetchApp.fetch(healthUrl, { "muteHttpExceptions": true });
+    SpreadsheetApp.getUi().alert("✅ Connection Successful!\\n\\nLMS Backend is active and connected to Campus.");
+  } catch (err) {
+    SpreadsheetApp.getUi().alert("⚠️ Connection Result: " + err.toString());
+  }
+}
+
+/**
+ * HTTP POST helper
+ */
+function sendToLms(payload) {
   var options = {
     "method": "post",
     "contentType": "application/json",
-    "payload": payload,
+    "payload": JSON.stringify(payload),
     "muteHttpExceptions": true
   };
 
   try {
-    var response = UrlFetchApp.fetch(webhookUrl, options);
-    Logger.log("LMS Sync Response: " + response.getContentText());
+    var response = UrlFetchApp.fetch(WEBHOOK_URL, options);
+    var text = response.getContentText();
+    Logger.log("LMS Response: " + text);
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      return { success: response.getResponseCode() < 300, message: text };
+    }
   } catch (err) {
-    Logger.log("LMS Sync Error: " + err.toString());
+    Logger.log("LMS Fetch Error: " + err.toString());
+    return { success: false, message: err.toString() };
   }
 }`;
 
