@@ -191,16 +191,16 @@ const notifyParent = async (challan, updated) => {
 
 // Header aliases dictionary to match any variations of Google Form questions
 const STUDENT_HEADER_MAP = {
-  name: ["fullname", "name", "studentname", "full_name", "student_name", "student", "nameofstudent", "studentfullname", "studentsname", "candidatefullname"],
-  email: ["email", "studentemail", "student_email", "mail", "emailaddress"],
-  phone: ["phone", "phonenumber", "contact", "studentphone", "mobile", "cell", "contactnumber", "studentcontact", "studentphonenumber"],
-  class: ["class", "classname", "class_name", "grade", "standard", "currentclass", "admissionclass", "enrolledclass", "whichclass"],
-  section: ["section", "sec"],
+  name: ["fullname", "name", "studentname", "full_name", "student_name", "student", "nameofstudent", "studentfullname", "studentsname", "candidatefullname", "applicantname"],
+  email: ["email", "studentemail", "student_email", "mail", "emailaddress", "studentmail"],
+  phone: ["phone", "phonenumber", "contact", "studentphone", "mobile", "cell", "contactnumber", "studentcontact", "studentphonenumber", "mobileno", "cellno"],
+  class: ["class", "classname", "class_name", "grade", "standard", "currentclass", "admissionclass", "enrolledclass", "whichclass", "applyingforclass", "admissionforclass"],
+  section: ["section", "sec", "group", "stream"],
   gender: ["gender", "sex"],
-  guardian: ["guardian", "fathername", "father_name", "fathersname", "guardianname", "parentname", "parent_name", "parent", "fatherguardiansname", "fatherorguardianname", "fatherguardianname", "fatherguardian"],
-  parentPhone: ["parentphone", "parent_phone", "fatherphone", "father_phone", "guardianphone", "guardian_phone", "emergencyphone", "parentscontact", "parentscontactnumber", "fatherscontact", "parentsphonenumber", "whatsappnumber", "guardianphone"],
-  parentEmail: ["parentemail", "parent_email", "fatheremail", "father_email", "guardianemail", "parentsemail"],
-  address: ["address", "residentialaddress", "city", "homeaddress"],
+  guardian: ["guardian", "fathername", "father_name", "fathersname", "guardianname", "parentname", "parent_name", "parent", "fatherguardiansname", "fatherorguardianname", "fatherguardianname", "fatherguardian", "fatherguardianfullname"],
+  parentPhone: ["parentphone", "parent_phone", "fatherphone", "father_phone", "guardianphone", "guardian_phone", "emergencyphone", "parentscontact", "parentscontactnumber", "fatherscontact", "parentsphonenumber", "whatsappnumber", "guardianphone", "fatherwhatsapp", "parentwhatsapp", "whatsapp", "emergencycontact"],
+  parentEmail: ["parentemail", "parent_email", "fatheremail", "father_email", "guardianemail", "parentsemail", "fathersemail"],
+  address: ["address", "residentialaddress", "city", "homeaddress", "postaladdress", "permanentaddress"],
 };
 
 /**
@@ -217,6 +217,7 @@ const normalizeKey = (key) =>
  * name, class, section, guardian, parentPhone, etc.
  */
 const normalizeGoogleFormRow = (raw) => {
+  if (!raw || typeof raw !== "object") return {};
   const normalized = {};
   for (const [canonicalKey, aliases] of Object.entries(STUDENT_HEADER_MAP)) {
     for (const [rawKey, rawVal] of Object.entries(raw)) {
@@ -229,6 +230,41 @@ const normalizeGoogleFormRow = (raw) => {
       }
     }
   }
+
+  // Fallback check for student name if header was unique
+  if (!normalized.name) {
+    for (const [k, v] of Object.entries(raw)) {
+      const cleanKey = normalizeKey(k);
+      if (cleanKey.includes("name") && !cleanKey.includes("father") && !cleanKey.includes("guardian") && !cleanKey.includes("parent") && v) {
+        normalized.name = Array.isArray(v) ? v[0] : v;
+        break;
+      }
+    }
+  }
+
+  // Fallback for father / guardian
+  if (!normalized.guardian) {
+    for (const [k, v] of Object.entries(raw)) {
+      const cleanKey = normalizeKey(k);
+      if ((cleanKey.includes("father") || cleanKey.includes("guardian") || cleanKey.includes("parent")) && cleanKey.includes("name") && v) {
+        normalized.guardian = Array.isArray(v) ? v[0] : v;
+        break;
+      }
+    }
+  }
+
+  // Fallback for phone / contact
+  if (!normalized.parentPhone && !normalized.phone) {
+    for (const [k, v] of Object.entries(raw)) {
+      const cleanKey = normalizeKey(k);
+      if ((cleanKey.includes("phone") || cleanKey.includes("contact") || cleanKey.includes("mobile") || cleanKey.includes("whatsapp") || cleanKey.includes("number")) && v) {
+        const val = Array.isArray(v) ? v[0] : v;
+        normalized.parentPhone = String(val).trim();
+        break;
+      }
+    }
+  }
+
   return normalized;
 };
 
@@ -238,6 +274,7 @@ const Campus = require("../models/Campus");
 /**
  * POST /api/webhooks/admissions/:campusId
  * Public admissions webhook called in real-time by Google Apps Script.
+ * Supports both single row submissions and bulk row arrays.
  */
 const googleFormAdmission = asyncHandler(async (req, res) => {
   // 1. Extract and validate target Campus ID from URL parameter
@@ -251,22 +288,29 @@ const googleFormAdmission = asyncHandler(async (req, res) => {
     throw new ApiError(404, `Campus with ID ${campusId} not found`);
   }
 
-  // 2. Parse payload from Google Apps Script (e.namedValues or body)
+  // 2. Parse payload from Google Apps Script (e.namedValues, single row, or batch rows)
   const rawBody = req.body || {};
-  const rawData = rawBody.namedValues || rawBody.data || rawBody;
-  const normalizedRow = normalizeGoogleFormRow(rawData);
+  let rawRows = [];
 
-  // Fallback check for student name if header was unique
-  if (!normalizedRow.name) {
-    for (const [k, v] of Object.entries(rawData)) {
-      if (k.toLowerCase().includes("name") && v) {
-        normalizedRow.name = Array.isArray(v) ? v[0] : v;
-        break;
-      }
-    }
+  if (Array.isArray(rawBody)) {
+    rawRows = rawBody;
+  } else if (Array.isArray(rawBody.rows)) {
+    rawRows = rawBody.rows;
+  } else if (Array.isArray(rawBody.data)) {
+    rawRows = rawBody.data;
+  } else if (rawBody.namedValues) {
+    rawRows = [rawBody.namedValues];
+  } else if (rawBody.data && typeof rawBody.data === "object") {
+    rawRows = [rawBody.data];
+  } else {
+    rawRows = [rawBody];
   }
 
-  if (!normalizedRow.name) {
+  const normalizedRows = rawRows
+    .map((r) => normalizeGoogleFormRow(r))
+    .filter((r) => r && r.name && String(r.name).trim().length > 0);
+
+  if (normalizedRows.length === 0) {
     throw new ApiError(400, "Student Name could not be found in submission data");
   }
 
@@ -281,7 +325,7 @@ const googleFormAdmission = asyncHandler(async (req, res) => {
   const result = await bulkImportStudents({
     actor: mockActor,
     campusId: campus._id,
-    rows: [normalizedRow],
+    rows: normalizedRows,
   });
 
   if (result.failed > 0 && result.imported === 0) {
@@ -297,8 +341,15 @@ const googleFormAdmission = asyncHandler(async (req, res) => {
       studentId: createdStudent?.id || "",
       studentName: createdStudent?.name || "",
       status: "enrolled",
+      total: result.total,
+      imported: result.imported,
+      failed: result.failed,
+      students: result.students,
+      errors: result.errors,
     },
-    `Student ${createdStudent?.name} enrolled successfully with GR ${createdStudent?.grNumber}`,
+    result.students.length === 1
+      ? `Student ${createdStudent?.name} enrolled successfully with GR ${createdStudent?.grNumber}`
+      : `Successfully enrolled ${result.imported} students`,
     201
   );
 });
