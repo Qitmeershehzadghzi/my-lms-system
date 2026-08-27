@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const FeeStructure = require("../models/FeeStructure");
 const FeeCollection = require("../models/FeeCollection");
 const User = require("../models/User.model");
@@ -90,7 +91,7 @@ const collectFee = asyncHandler(async (req, res) => {
     throw new ApiError(403, "Fee structure is outside your school");
   }
 
-  const receiptNo = "REC-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+  const receiptNo = `REC-${new Date().toISOString().slice(0, 7).replace("-", "")}-${crypto.randomInt(100000, 999999)}`;
   const paid = Number(amountPaid);
   const total = Number(feeStructure.amount);
   const status = paid >= total ? "paid" : "partial";

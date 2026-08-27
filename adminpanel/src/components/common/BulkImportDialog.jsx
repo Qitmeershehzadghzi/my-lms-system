@@ -112,7 +112,7 @@ export function BulkImportDialog({
     extractId(admin?.campus) ||
     extractId(activeSchool?.campusId) ||
     extractId(localCampuses?.[0]) ||
-    "main";
+    null;
 
   const backendBaseUrl =
     typeof window !== "undefined" && window.location.origin.includes("localhost")
@@ -120,7 +120,9 @@ export function BulkImportDialog({
       : (import.meta.env.VITE_API_BASE_URL
           ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, "")
           : "https://my-lms-back-alpha.vercel.app");
-  const webhookUrl = `${backendBaseUrl}/api/webhooks/admissions/${effectiveCampusId}`;
+  const webhookUrl = effectiveCampusId
+    ? `${backendBaseUrl}/api/webhooks/admissions/${effectiveCampusId}`
+    : "";
 
   const appsScriptCode = `/**
  * ══════════════════════════════════════════════════════════════════════
@@ -577,22 +579,31 @@ function sendToLms(payload) {
                 {/* Campus Webhook URL */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold">1. Your Unique Campus Webhook URL:</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      readOnly
-                      value={webhookUrl}
-                      className="w-full text-xs font-mono bg-background p-2 rounded border border-border"
-                    />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="shrink-0 gap-1.5 text-xs"
-                      onClick={() => handleCopy(webhookUrl, "url")}
-                    >
-                      {copiedUrl ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
-                      {copiedUrl ? "Copied!" : "Copy URL"}
-                    </Button>
-                  </div>
+                  {!webhookUrl ? (
+                    <div className="flex items-center gap-2 p-2 rounded border border-amber-300 bg-amber-50 dark:bg-amber-950/30">
+                      <AlertTriangle className="size-4 text-amber-500 shrink-0" />
+                      <p className="text-xs text-amber-700 dark:text-amber-300">
+                        No campus selected. Please select a campus above to generate the webhook URL.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <input
+                        readOnly
+                        value={webhookUrl}
+                        className="w-full text-xs font-mono bg-background p-2 rounded border border-border"
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="shrink-0 gap-1.5 text-xs"
+                        onClick={() => handleCopy(webhookUrl, "url")}
+                      >
+                        {copiedUrl ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+                        {copiedUrl ? "Copied!" : "Copy URL"}
+                      </Button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Google Apps Script Code */}

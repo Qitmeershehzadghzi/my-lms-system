@@ -204,17 +204,22 @@ const logout = asyncHandler(async (req, res) => {
 
 /**
  * POST /api/auth/forgot-password — issues a one-time reset OTP.
- * body: { email } — generic response regardless of whether the email exists.
+ * body: { email } — ALWAYS returns the same generic response to avoid
+ * email-enumeration attacks (attacker cannot tell if the email exists).
  */
 const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
   if (!email || !email.trim()) throw new ApiError(400, "Email address is required");
-  
+
+  // Always return the same message regardless of whether the email exists.
+  // This prevents attackers from enumerating valid accounts.
+  const GENERIC_MSG = "If an account exists with this email, a 6-digit password reset OTP has been sent.";
+
   const user = await User.findOne({ email: email.trim().toLowerCase() });
   if (!user) {
-    throw new ApiError(404, "No registered account found with this email address");
+    return success(res, { email }, GENERIC_MSG);
   }
-  
+
   const otp = crypto.randomInt(100000, 999999).toString();
   user.otpHash = await bcrypt.hash(otp, 10);
   user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
@@ -224,11 +229,7 @@ const forgotPassword = asyncHandler(async (req, res) => {
 
   await sendPasswordReset(user.email, otp);
 
-  return success(
-    res,
-    { email: user.email },
-    "A 6-digit password reset OTP has been sent to your registered email address"
-  );
+  return success(res, { email: user.email }, GENERIC_MSG);
 });
 
 /**

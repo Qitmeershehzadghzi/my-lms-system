@@ -69,19 +69,10 @@ class JazzCashGateway {
     const txnRef = `JC-${Date.now()}-${crypto.randomInt(1000, 9999)}`;
 
     if (!this.isLive) {
-      // Sandbox / Demo Simulation
-      logger.info(`[JazzCash Sandbox] Initiated payment for Challan #${challan.challanNo} - Amount: PKR ${amount} on ${sanitizedMobile}`);
-      return {
-        success: true,
-        isSandbox: true,
-        provider: "jazzcash",
-        transactionRef: txnRef,
-        status: "paid",
-        message: "JazzCash demo payment confirmed successfully (Sandbox Mode)",
-        paidAmount: amount,
-        paidDate: new Date(),
-        rawResponse: { pp_ResponseCode: "000", pp_ResponseMessage: "Approved" },
-      };
+      throw new ApiError(
+        400,
+        "Direct JazzCash gateway is not active. Please use 'Raast / Bank Transfer' to transfer to the school's account and submit your Transaction ID (TID)."
+      );
     }
 
     // In live mode, invoke the JazzCash REST API / HTTP Post
@@ -140,18 +131,10 @@ class EasypaisaGateway {
     const txnRef = `EP-${Date.now()}-${crypto.randomInt(1000, 9999)}`;
 
     if (!this.isLive) {
-      logger.info(`[Easypaisa Sandbox] Initiated payment for Challan #${challan.challanNo} - Amount: PKR ${amount} on ${sanitizedMobile}`);
-      return {
-        success: true,
-        isSandbox: true,
-        provider: "easypaisa",
-        transactionRef: txnRef,
-        status: "paid",
-        message: "Easypaisa demo payment confirmed successfully (Sandbox Mode)",
-        paidAmount: amount,
-        paidDate: new Date(),
-        rawResponse: { responseCode: "0000", responseDesc: "SUCCESS" },
-      };
+      throw new ApiError(
+        400,
+        "Direct Easypaisa gateway is not active. Please use 'Raast / Bank Transfer' to transfer to the school's account and submit your Transaction ID (TID)."
+      );
     }
 
     // Live Easypaisa API request implementation
@@ -185,18 +168,10 @@ class CardGateway {
     const txnRef = `CARD-${Date.now()}-${crypto.randomInt(1000, 9999)}`;
 
     if (!this.isLive) {
-      logger.info(`[Card Sandbox] Processing ${cardBrand} payment ending in ${cardLast4 || "4242"} for Challan #${challan.challanNo}`);
-      return {
-        success: true,
-        isSandbox: true,
-        provider: "card",
-        transactionRef: txnRef,
-        paymentMode: `${cardBrand} (**** ${cardLast4 || "4242"})`,
-        status: "paid",
-        message: `Card payment of PKR ${amount} confirmed successfully (Sandbox Mode)`,
-        paidAmount: amount,
-        paidDate: new Date(),
-      };
+      throw new ApiError(
+        400,
+        "Online Card gateway is not active. Please use 'Raast / Bank Transfer' to transfer to the school's account and submit your Transaction ID (TID)."
+      );
     }
 
     return {

@@ -357,4 +357,5 @@ const googleFormAdmission = asyncHandler(async (req, res) => {
 module.exports = {
   paymentUpdate,
   googleFormAdmission,
+  normalizeGoogleFormRow,
 };

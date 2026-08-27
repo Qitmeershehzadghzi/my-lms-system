@@ -38,6 +38,12 @@ const { generateUniqueQrString } = require("./qr.service");
 const cleanStr = (val) => (val !== undefined && val !== null ? String(val).trim() : "");
 
 /**
+ * Escapes special regex characters in a string so it can be safely used in
+ * new RegExp() without unintended pattern matching.
+ */
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
  * Helper: Resolves or auto-creates a Class ID for a student row.
  * 
  * @param {ObjectId} schoolId - Target School ID
@@ -64,13 +70,14 @@ const resolveClassId = async (schoolId, campusId, row, classCache) => {
   }
 
   // 3. Search database for an existing matching class in this campus
+  const escapedClass = escapeRegex(rawClass);
   let classDoc = await Class.findOne({
     schoolId,
     campusId,
     $or: [
-      { name: new RegExp(`^${rawClass}$`, "i") },
-      { grade: new RegExp(`^${rawClass}$`, "i"), section: rawSection },
-      { name: new RegExp(rawClass, "i") },
+      { name: new RegExp(`^${escapedClass}$`, "i") },
+      { grade: new RegExp(`^${escapedClass}$`, "i"), section: rawSection },
+      { name: new RegExp(escapedClass, "i") },
     ],
   });
 
