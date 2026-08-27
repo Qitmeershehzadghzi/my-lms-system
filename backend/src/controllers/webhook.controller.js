@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const FeeChallan = require("../models/FeeChallan");
 const FeeCollection = require("../models/FeeCollection");
 const User = require("../models/User.model");
@@ -76,7 +77,7 @@ const paymentUpdate = asyncHandler(async (req, res) => {
         paidAmount: expected,
         paidDate: new Date(parsed.paidAt || Date.now()),
         paymentMethod: "Online",
-        receiptNo: `REC-ONL-${Date.now()}-${String(Math.abs(Math.floor(parsed.amount * 100))).slice(0, 6)}`,
+        receiptNo: `REC-ONL-${new Date().toISOString().slice(0, 7).replace("-", "")}-${crypto.randomInt(100000, 999999)}`,
         collectedBy: null,
         remarks: challan.remarks || "Paid via automated payment",
         "payment.provider": "1bill",

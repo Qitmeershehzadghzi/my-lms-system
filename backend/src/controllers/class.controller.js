@@ -4,6 +4,7 @@ const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
 const { resolveTenantTarget } = require("../services/tenant.service");
+const escapeRegex = require("../utils/escapeRegex");
 
 const getClasses = asyncHandler(async (req, res) => {
   const { campusId, search } = req.query;
@@ -11,9 +12,9 @@ const getClasses = asyncHandler(async (req, res) => {
   if (campusId) filter.campusId = campusId;
   if (search) {
     filter.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { grade: { $regex: search, $options: "i" } },
-      { section: { $regex: search, $options: "i" } },
+      { name: { $regex: escapeRegex(search), $options: "i" } },
+      { grade: { $regex: escapeRegex(search), $options: "i" } },
+      { section: { $regex: escapeRegex(search), $options: "i" } },
     ];
   }
 

@@ -19,6 +19,7 @@ const {
 const { bulkImportTeachers: bulkImportTeachersService } = require("../services/import.service");
 const { generateUniqueQrString } = require("../services/qr.service");
 const { sendNotification } = require("../services/notification.service");
+const escapeRegex = require("../utils/escapeRegex");
 
 /**
  * POST /campuses/:campusId/teachers  (campus-scoped, primary)
@@ -83,9 +84,9 @@ const getTeachers = asyncHandler(async (req, res) => {
   if (status) filter.isActive = status === "active";
   if (search) {
     filter.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { employeeNo: { $regex: search, $options: "i" } },
-      { grNumber: { $regex: search, $options: "i" } },
+      { name: { $regex: escapeRegex(search), $options: "i" } },
+      { employeeNo: { $regex: escapeRegex(search), $options: "i" } },
+      { grNumber: { $regex: escapeRegex(search), $options: "i" } },
     ];
   }
 

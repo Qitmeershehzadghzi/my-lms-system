@@ -3,6 +3,7 @@ const ApiError = require("../utils/apiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { success } = require("../utils/apiResponse");
 const { resolveTenantTarget } = require("../services/tenant.service");
+const escapeRegex = require("../utils/escapeRegex");
 
 const getExpenses = asyncHandler(async (req, res) => {
   const { category, startDate, endDate, paymentMethod, campusId, search } = req.query;
@@ -24,9 +25,9 @@ const getExpenses = asyncHandler(async (req, res) => {
 
   if (search) {
     filter.$or = [
-      { title: { $regex: search, $options: "i" } },
-      { paidTo: { $regex: search, $options: "i" } },
-      { referenceNo: { $regex: search, $options: "i" } },
+      { title: { $regex: escapeRegex(search), $options: "i" } },
+      { paidTo: { $regex: escapeRegex(search), $options: "i" } },
+      { referenceNo: { $regex: escapeRegex(search), $options: "i" } },
     ];
   }
 

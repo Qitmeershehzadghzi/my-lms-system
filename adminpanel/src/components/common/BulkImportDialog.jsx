@@ -155,6 +155,21 @@ function onOpen() {
  * Real-time trigger when a student or parent submits the Google Form
  */
 function onFormSubmit(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var lastRow = sheet.getLastRow();
+    if (lastRow >= 2) {
+      var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+      var rowValues = sheet.getRange(lastRow, 1, 1, sheet.getLastColumn()).getValues()[0];
+      var rowObj = {};
+      for (var j = 0; j < headers.length; j++) {
+        rowObj[headers[j]] = rowValues[j];
+      }
+      sendToLms(rowObj);
+      return;
+    }
+  } catch (err) {}
+
   var payload = e && e.namedValues ? e.namedValues : (e || {});
   sendToLms(payload);
 }

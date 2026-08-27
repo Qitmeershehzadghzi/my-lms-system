@@ -19,6 +19,7 @@ const {
 const { bulkImportStudents: bulkImportStudentsService } = require("../services/import.service");
 const { generateUniqueQrString } = require("../services/qr.service");
 const { sendNotification } = require("../services/notification.service");
+const escapeRegex = require("../utils/escapeRegex");
 
 /**
  * Resolves the target campus for an admission:
@@ -122,8 +123,8 @@ const getStudents = asyncHandler(async (req, res) => {
   if (status && status !== "all" && status !== "undefined") filter.isActive = status === "active";
   if (search) {
     filter.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { grNumber: { $regex: search, $options: "i" } },
+      { name: { $regex: escapeRegex(search), $options: "i" } },
+      { grNumber: { $regex: escapeRegex(search), $options: "i" } },
     ];
   }
 
