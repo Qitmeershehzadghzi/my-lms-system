@@ -67,7 +67,15 @@ export const feeApi = {
     return apiFetch("/schools/bank-details");
   },
   getChallanPdfUrl(id) {
-    const baseUrl = import.meta.env.VITE_API_BASE_URL || "/api";
-    return `${baseUrl}/fees/challans/${id}/pdf`;
+    const baseUrl =
+      import.meta.env.VITE_API_BASE_URL ||
+      (typeof window !== "undefined" && window.location.origin.includes("vercel.app")
+        ? "https://my-lms-back-alpha.vercel.app/api"
+        : "http://localhost:5000/api");
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("lms.auth.token") || localStorage.getItem("token") || ""
+        : "";
+    return `${baseUrl}/fees/challans/${id}/pdf${token ? `?token=${encodeURIComponent(token)}` : ""}`;
   },
 };
