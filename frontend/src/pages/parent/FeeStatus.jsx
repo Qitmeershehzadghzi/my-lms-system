@@ -80,7 +80,7 @@ export default function ParentFeeStatus() {
   );
 
   const { data: bankData } = useFetch(() => feeApi.getBankDetails(), []);
-  const bankDetails = bankData?.data || {};
+  const bankDetails = bankData?.data || bankData || {};
 
   const loading = challansLoading || paymentsLoading;
   if (loading)
@@ -463,8 +463,8 @@ function PayOnlineModal({ challan, bankDetails, onClose, onSuccess }) {
             <div className="space-y-4">
               <div className="p-3.5 bg-primary/5 rounded-xl border border-primary/20 space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">School Bank Account</span>
-                  <span className="font-bold text-foreground">{bankDetails.bankName || "Meezan Bank"}</span>
+                  <span className="text-muted-foreground">School Bank / Wallet</span>
+                  <span className="font-bold text-foreground">{bankDetails.bankName || "EasyPaisa / Bank Transfer"}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">Account Title</span>
@@ -474,20 +474,28 @@ function PayOnlineModal({ challan, bankDetails, onClose, onSuccess }) {
                 {/* Raast ID Box */}
                 <div className="flex items-center justify-between p-2.5 bg-card rounded-lg border border-border">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-primary block">Raast ID / IBAN</span>
+                    <span className="text-[10px] uppercase font-bold text-primary block">Account No / Raast ID / IBAN</span>
                     <span className="font-mono text-xs font-bold text-foreground">
-                      {bankDetails.raastId || bankDetails.iban || "03001234567"}
+                      {bankDetails.raastId || bankDetails.iban || bankDetails.accountNumber || "03053158512"}
                     </span>
                   </div>
                   <button
                     type="button"
-                    onClick={() => copyToClipboard(bankDetails.raastId || bankDetails.iban || "03001234567", "Raast ID")}
+                    onClick={() => copyToClipboard(bankDetails.raastId || bankDetails.iban || bankDetails.accountNumber || "03053158512", "Account ID")}
                     className="p-1.5 text-xs text-muted-foreground hover:text-primary rounded-md bg-muted transition flex items-center gap-1"
                   >
-                    {copiedField === "Raast ID" ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
-                    <span>{copiedField === "Raast ID" ? "Copied" : "Copy"}</span>
+                    {copiedField === "Account ID" ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
+                    <span>{copiedField === "Account ID" ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
+
+                {/* Instructions from Admin */}
+                {bankDetails.instructions && (
+                  <div className="p-2 bg-blue-500/10 border border-blue-500/20 rounded-lg text-xs text-blue-600 dark:text-blue-400">
+                    <p className="font-semibold">⚠️ Note:</p>
+                    <p className="mt-0.5">{bankDetails.instructions}</p>
+                  </div>
+                )}
               </div>
 
               {/* 1-Tap App Deep Link Switchers */}
