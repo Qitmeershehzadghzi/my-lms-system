@@ -86,13 +86,11 @@ export function FeeChallans() {
       ? challansData
       : [];
 
-  // 4. Fetch Bank Details (Only when on settings tab)
-  const isSettingsTab = activeTab === "settings";
-  const { data: bankData, refetch: refetchBank } = useFetch(
-    () => (isSettingsTab ? feeApi.getBankDetails() : Promise.resolve({ data: null })),
-    [isSettingsTab]
+  // 4. Fetch Bank Details
+  const { data: bankData, loading: bankLoading, refetch: refetchBank } = useFetch(
+    () => feeApi.getBankDetails(),
+    []
   );
-  const initialBank = bankData?.data || {};
 
   // 5. Fetch Defaulters (Only when on defaulters tab)
   const isDefaultersTab = activeTab === "defaulters";
@@ -152,10 +150,20 @@ export function FeeChallans() {
 
   // Load bank details into state when data arrives
   useEffect(() => {
-    if (initialBank && Object.keys(initialBank).length > 0) {
-      setBankForm((prev) => ({ ...prev, ...initialBank }));
+    const details = bankData?.data || bankData;
+    if (details && typeof details === "object" && Object.keys(details).length > 0) {
+      setBankForm({
+        bankName: details.bankName || "",
+        accountTitle: details.accountTitle || "",
+        accountNumber: details.accountNumber || "",
+        iban: details.iban || "",
+        raastId: details.raastId || "",
+        jazzcashNumber: details.jazzcashNumber || "",
+        easypaisaNumber: details.easypaisaNumber || "",
+        instructions: details.instructions || "",
+      });
     }
-  }, [initialBank]);
+  }, [bankData]);
 
   const handleGenerate = async () => {
     if (genTarget === "class" && !targetClassId) {
@@ -649,14 +657,22 @@ export function FeeChallans() {
       {activeTab === "settings" && (
         <Card className="p-6 border border-border max-w-3xl">
           <form onSubmit={handleSaveBankSettings} className="space-y-4">
-            <div>
-              <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-                <Building2 className="size-5 text-primary" />
-                School Bank Account & Raast Settings
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                These bank details will be shown to parents on their fee portal and printed on 3-part bank challans.
-              </p>
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-bold text-base text-foreground flex items-center gap-2">
+                  <Building2 className="size-5 text-primary" />
+                  School Bank Account & Raast Settings
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  These bank details are shown to parents on the portal and printed on 3-part bank challans.
+                </p>
+              </div>
+              {bankForm.bankName && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Account Configured
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -730,7 +746,7 @@ export function FeeChallans() {
             <div className="pt-2 flex justify-end">
               <Button type="submit" disabled={savingBank} className="font-bold text-xs">
                 {savingBank ? <Loader2 className="size-4 animate-spin mr-1.5" /> : <Check className="size-4 mr-1.5" />}
-                Save Payment Settings
+                {bankForm.bankName ? "Update Payment Settings" : "Save Payment Settings"}
               </Button>
             </div>
           </form>
