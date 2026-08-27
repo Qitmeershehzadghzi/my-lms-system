@@ -351,6 +351,8 @@ export function AppRoutes() {
 
       <Route path="/parent" element={<ParentLayout />}>
         <Route index element={<Navigate to="/parent/dashboard" replace />} />
+        <Route path="child/:id" element={<Navigate to="/parent/dashboard" replace />} />
+        <Route path="child" element={<Navigate to="/parent/dashboard" replace />} />
         <Route
           path="dashboard"
           element={

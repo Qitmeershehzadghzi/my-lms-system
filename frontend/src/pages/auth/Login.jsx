@@ -125,19 +125,13 @@ export default function Login() {
 
     toast.success("Welcome back");
 
-    // Parent with child GR → go directly to that child's page
     const actualRole = user?.role ?? role;
-    if (actualRole === "parent" && childGr.trim()) {
-      navigate(`/parent/child/${childGr.trim().toUpperCase()}`);
-      return;
-    }
-
     const home = {
       student: "/student/dashboard",
       teacher: "/teacher/dashboard",
       parent: "/parent/dashboard",
-    }[actualRole];
-    navigate(home);
+    }[actualRole] || "/login";
+    navigate(home, { replace: true });
   };
 
   return (
