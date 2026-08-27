@@ -16,6 +16,7 @@ const {
 } = require("../services/user.service");
 const { generateUniqueQrString } = require("../services/qr.service");
 const { sendNotification } = require("../services/notification.service");
+const escapeRegex = require("../utils/escapeRegex");
 
 /** Enriches a parent with linked children details. */
 const parentRow = async (p) => {
@@ -44,8 +45,8 @@ const getParents = asyncHandler(async (req, res) => {
   const filter = { ...req.tenantFilter, role: "parent" };
   if (search) {
     filter.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { email: { $regex: search, $options: "i" } },
+      { name: { $regex: escapeRegex(search), $options: "i" } },
+      { email: { $regex: escapeRegex(search), $options: "i" } },
     ];
   }
   const parents = await User.find(filter).sort({ createdAt: -1 });

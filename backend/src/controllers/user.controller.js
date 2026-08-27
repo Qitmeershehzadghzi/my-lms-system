@@ -8,6 +8,7 @@ const { publicUser, generateTemporaryPassword, generateGRNumber, resolveCampusFo
 const { generateUniqueQrString } = require("../services/qr.service");
 const { normalizeRole } = require("../utils/normalizeRole");
 const { sendNotification } = require("../services/notification.service");
+const escapeRegex = require("../utils/escapeRegex");
 
 /** Roles manageable through this controller. */
 const MANAGED_ROLES = ["admin", "principal", "teacher"];
@@ -95,7 +96,7 @@ const getUsers = asyncHandler(async (req, res) => {
   if (campusId) filter.campusId = campusId;
   if (status) filter.isActive = status === "active";
   if (search) {
-    filter.$or = [{ name: { $regex: search, $options: "i" } }, { email: { $regex: search, $options: "i" } }];
+    filter.$or = [{ name: { $regex: escapeRegex(search), $options: "i" } }, { email: { $regex: escapeRegex(search), $options: "i" } }];
   }
 
   const users = await User.find(filter).sort({ createdAt: -1 });

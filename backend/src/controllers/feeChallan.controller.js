@@ -30,6 +30,7 @@ const { generateConsumerNumber } = require("../services/payment.service");
 const { processPayment } = require("../services/paymentGateway.service");
 const { log: audit } = require("../services/audit.service");
 const whatsapp = require("../services/whatsapp.service");
+const escapeRegex = require("../utils/escapeRegex");
 
 /**
  * Helper: Formats an official receipt number: RCT-YYYYMM-XXXXXX
@@ -292,8 +293,8 @@ const getChallans = asyncHandler(async (req, res) => {
 
   if (search) {
     filter.$or = [
-      { challanNo: { $regex: search, $options: "i" } },
-      { "paymentProof.transactionId": { $regex: search, $options: "i" } },
+      { challanNo: { $regex: escapeRegex(search), $options: "i" } },
+      { "paymentProof.transactionId": { $regex: escapeRegex(search), $options: "i" } },
     ];
   }
 

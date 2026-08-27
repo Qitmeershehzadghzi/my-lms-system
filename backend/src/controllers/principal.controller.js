@@ -16,6 +16,7 @@ const {
 } = require("../services/user.service");
 const { generateUniqueQrString } = require("../services/qr.service");
 const { sendNotification } = require("../services/notification.service");
+const escapeRegex = require("../utils/escapeRegex");
 
 /** Enriches a principal with its campus assignment (batch-friendly). */
 const campusView = (c) => ({
@@ -121,9 +122,9 @@ const getPrincipals = asyncHandler(async (req, res) => {
   if (status) filter.isActive = status === "active";
   if (search) {
     filter.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { email: { $regex: search, $options: "i" } },
-      { grNumber: { $regex: search, $options: "i" } },
+      { name: { $regex: escapeRegex(search), $options: "i" } },
+      { email: { $regex: escapeRegex(search), $options: "i" } },
+      { grNumber: { $regex: escapeRegex(search), $options: "i" } },
     ];
   }
 

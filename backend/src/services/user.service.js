@@ -185,8 +185,8 @@ const createOrLinkParent = async ({
   studentId,
 }) => {
   const existing =
-    (email && (await User.findOne({ schoolId, email, role: "parent" }))) ||
-    (phone && (await User.findOne({ schoolId, phone, role: "parent" })));
+    (email && (await User.findOne({ email, role: "parent" }))) ||
+    (phone && (await User.findOne({ phone, role: "parent" })));
 
   if (existing) {
     if (studentId && !existing.childrenIds.some((id) => id.toString() === studentId.toString())) {
@@ -200,11 +200,32 @@ const createOrLinkParent = async ({
     throw new ApiError(400, "Parent email or phone is required to create a parent account");
   }
 
+  let parentEmail = email;
+  if (!parentEmail && phone) {
+    const cleanPhone = String(phone).replace(/[^0-9]/g, "");
+    parentEmail = `parent_${cleanPhone || Date.now()}@parent.local`;
+  }
+
+  // Ensure unique email across users collection
+  let existingUser = parentEmail ? await User.findOne({ email: parentEmail }) : null;
+  while (existingUser) {
+    if (existingUser.role === "parent") {
+      if (studentId && !existingUser.childrenIds.some((id) => id.toString() === studentId.toString())) {
+        existingUser.childrenIds.push(studentId);
+        await existingUser.save();
+      }
+      return { parent: existingUser, tempPassword: null, created: false };
+    }
+    const rand = crypto.randomInt(100, 999);
+    parentEmail = `${parentEmail.split("@")[0]}${rand}@${parentEmail.split("@")[1] || "parent.local"}`;
+    existingUser = await User.findOne({ email: parentEmail });
+  }
+
   // Plan: default password for every user is "123" (configurable via env).
   const tempPassword = env.defaultUserPassword;
   const parent = await User.create({
     name: name || "Parent",
-    email,
+    email: parentEmail,
     phone: phone || "",
     role: "parent",
     schoolId,

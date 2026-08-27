@@ -36,10 +36,10 @@ export const studentApi = {
       method: "DELETE",
     });
   },
-  async resetPassword(id) {
+  async resetPassword(id, body = {}) {
     return apiFetch(`/students/${id}/reset-password`, {
       method: "PUT",
-      body: JSON.stringify({}),
+      body: JSON.stringify(body),
     });
   },
 };

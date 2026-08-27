@@ -170,11 +170,14 @@ const bulkImportStudents = async ({ actor, campusId, rows = [] }) => {
         email = `${cleanName}${rand}@${school.code.toLowerCase()}.student.local`;
       }
 
-      // Check if email already exists in this school; append digits if necessary to avoid conflicts
-      const existingStudent = await User.findOne({ schoolId: school._id, email });
-      if (existingStudent) {
-        const rand = crypto.randomInt(1000, 9999);
-        email = `${email.split("@")[0]}_${rand}@${email.split("@")[1] || "student.local"}`;
+      // Check if email already exists globally; append digits if necessary to avoid conflicts
+      let existingUser = await User.findOne({ email });
+      while (existingUser) {
+        const rand = crypto.randomInt(100, 999);
+        const namePart = email.split("@")[0];
+        const domainPart = email.split("@")[1] || "student.local";
+        email = `${namePart}${rand}@${domainPart}`;
+        existingUser = await User.findOne({ email });
       }
 
       // 3. Resolve Class, GR Number, and QR String
